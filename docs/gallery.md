@@ -23,7 +23,29 @@ committed gallery output matching the generator. Existing renderer bounds and
 semantic/contrast tests still apply. CI rebuilds all examples once per Node
 matrix entry and rejects drift; no additional workflow is needed.
 
-## Manual review checklist (not yet performed)
+## Recorded keyboard check
+
+On 29 November 2026, the examples at revision
+`78e53a052bb459d3f06457d17277c33e6671abc7` were checked in headless
+Chromium 159.0.8154.6 with Playwright 1.65.1.
+
+- [Slate light, comfortable](../examples/generated/gallery/slate-light-comfortable.html):
+  at 360 and 1280 CSS pixels, Tab reached the four named table regions in
+  the order shown below. All four had a computed solid 3 px focus outline.
+  At 360 px, ArrowRight scrolled the first table region without moving the
+  page horizontally; at 1280 px the table fit.
+- [Arabic slate report](../examples/generated/rtl-report-slate.html): at
+  360 CSS pixels, both named table regions received Tab focus with the same
+  outline. ArrowLeft scrolled the first region without moving the page
+  horizontally.
+- As a negative control, removing the first gallery region from the tab
+  order made the actual keyboard check fail at the first stop.
+
+This covers only those example pages, widths and one browser engine. It
+does not certify the index, all variants, print, assistive technology, or
+how the outline looks on a physical display.
+
+## Manual review checklist
 
 When browser review is permitted, inspect:
 
