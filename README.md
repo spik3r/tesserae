@@ -1,6 +1,6 @@
 # Tesserae
 
-Reusable presentation components and themes, starting with **plain HTML/CSS**. Foundry is a future consumer, not the owner of this library. All demonstration content is fictional.
+Reusable presentation components and themes, starting with **plain HTML/CSS**. Tesserae can render a verified [Foundry dashboard export](test/fixtures/foundry/README.md); the two projects own separate contracts. All demonstration content is fictional.
 
 ## Layers
 
@@ -48,6 +48,12 @@ node bin/tesserae.js - < examples/dashboard.json > dashboard.html
 ```
 
 The CLI accepts one filepath or `-` for stdin, allows up to 1 MiB of strict UTF-8 JSON, and writes standalone HTML to stdout. Shell redirection creates or truncates the destination; choose a separate path from the input. See [CLI limits and errors](html/README.md#json-command-line-interface).
+
+To try the fictional dashboard produced by Foundry, run this from the Tesserae checkout. Rendering the checked-in export needs Node 22+, but no Go or dependencies. Use the [fixture guide](test/fixtures/foundry/README.md) if you want to regenerate and compare the JSON.
+
+```sh
+node bin/tesserae.js test/fixtures/foundry/dashboard-producer-export.json > foundry-dashboard.html
+```
 
 For non-English documents, set `lang` (for example, `fr` or `ar`) and independently set `dir: 'rtl'` when needed. Defaults remain English with no explicit direction. [Language and direction](html/README.md#document-language-and-direction) describes validation, built-in English labels and current limits. The [fictional Arabic report](examples/rtl-report.json) works with the same CLI.
 
