@@ -1,0 +1,68 @@
+{
+  "version": "tesserae/v1",
+  "title": "Weekly remediation snapshot",
+  "subtitle": "Fictional example for internal readers",
+  "kind": "report",
+  "components": [
+    {
+      "type": "metadata",
+      "title": "Reporting context",
+      "entries": [
+        {
+          "label": "Period ending (UTC)",
+          "value": "2026-11-22"
+        },
+        {
+          "label": "Coverage",
+          "value": "Fictional Platform and Documentation queues only"
+        }
+      ]
+    },
+    {
+      "type": "section",
+      "title": "Decision needed",
+      "paragraphs": [
+        "Assign a reviewer to the Platform verification queue before the next update."
+      ]
+    },
+    {
+      "type": "metric",
+      "title": "Verified closures this period",
+      "value": 0
+    },
+    {
+      "type": "metric",
+      "title": "Overdue items",
+      "state": "unknown"
+    },
+    {
+      "type": "table",
+      "title": "Queue summary",
+      "rowHeaders": true,
+      "columns": [
+        "Queue",
+        "Fixes awaiting verification",
+        "Status"
+      ],
+      "rows": [
+        [
+          "Platform",
+          "2",
+          "Awaiting reviewer"
+        ],
+        [
+          "Documentation",
+          "0",
+          "No pending verification"
+        ]
+      ]
+    },
+    {
+      "type": "section",
+      "title": "What these counts mean",
+      "paragraphs": [
+        "A closure counts only after verification for the stated scope. Unknown is not zero. Values are supplied by an approved reviewer, not calculated by the renderer."
+      ]
+    }
+  ]
+}
