@@ -388,3 +388,17 @@ test('CLI handles controlled writable callbacks without claiming success after o
   }
   assert.equal(readFileSync(file,'utf8'),input);
 });
+
+test('documented weekly queue rows preserve unknown and measured zero through the CLI', () => {
+  const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8');
+  const section = readme.split('## Make a weekly remediation snapshot')[1];
+  const rows = JSON.parse(section.match(new RegExp('```json\\n([\\s\\S]*?)\\n```'))[1]);
+  const snapshot = JSON.parse(readFileSync(new URL('../examples/remediation-snapshot-a.json', import.meta.url), 'utf8'));
+  const table = snapshot.components.find(component => component.title === 'Queue summary');
+  table.rows = rows;
+  const rendered = run(['-'], JSON.stringify(snapshot));
+  success(rendered, renderPage(snapshot));
+  assert.match(rendered.stdout, /<th scope="col">Fixes awaiting verification<\/th>/);
+  assert.match(rendered.stdout, /<th scope="row">Example intake<\/th><td>Unknown<\/td><td>Inventory review pending<\/td>/);
+  assert.match(rendered.stdout, /<th scope="row">Example operations<\/th><td>0<\/td><td>No pending verification<\/td>/);
+});

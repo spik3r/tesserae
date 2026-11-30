@@ -64,7 +64,19 @@ a starting point and compare it with the [next period](examples/remediation-snap
 Keep the headings and columns fixed. Replace the period, scope, decision, counts
 and rows with reviewed values for that period. Leave unmeasured metrics as
 `"state": "unknown"`; supply `"value": 0` only when zero was established.
-Table cells are text, including displayed counts.
+Table cells are text, including displayed counts. Use `"Unknown"` when a
+queue count was not measured; use `"0"` only for a measured zero. Keep the
+status explicit so the distinction survives printing or reading without colour.
+
+For example, replace the Queue summary's `rows` array with these two fictional
+rows once the report scope reflects the new queues:
+
+```json
+[
+  ["Example intake", "Unknown", "Inventory review pending"],
+  ["Example operations", "0", "No pending verification"]
+]
+```
 
 ```sh
 node bin/tesserae.js examples/remediation-snapshot-b.json > remediation-snapshot.html
