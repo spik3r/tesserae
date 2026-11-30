@@ -75,6 +75,11 @@ audience-cleared information only. Keep individual findings and evidence in the
 approved restricted record. The renderer formats supplied data; it does not
 calculate counts, check evidence, or decide what can be shared.
 
+Open the generated HTML and use the browser’s **Print → Save as PDF** to create
+an A4 copy. Check the print preview before sharing. Longer tables may span pages;
+check that their column headings repeat. Use an editable document when reviewers
+need to revise the wording.
+
 ## Component gallery
 
 [Open the gallery index](examples/generated/gallery/index.html) for all 12 theme/mode/density combinations using identical fictional data. Every supported component, explicit empty states, metric absence states, long text and escaped markup are included. See [the review checklist](docs/gallery.md) for the manual checks still needed.
