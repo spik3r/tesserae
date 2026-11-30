@@ -57,6 +57,24 @@ node bin/tesserae.js test/fixtures/foundry/dashboard-producer-export.json > foun
 
 For non-English documents, set `lang` (for example, `fr` or `ar`) and independently set `dir: 'rtl'` when needed. Defaults remain English with no explicit direction. [Language and direction](html/README.md#document-language-and-direction) describes validation, built-in English labels and current limits. The [fictional Arabic report](examples/rtl-report.json) works with the same CLI.
 
+## Make a weekly remediation snapshot
+
+Use the [first fictional snapshot](examples/remediation-snapshot-a.json) as
+a starting point and compare it with the [next period](examples/remediation-snapshot-b.json).
+Keep the headings and columns fixed. Replace the period, scope, decision, counts
+and rows with reviewed values for that period. Leave unmeasured metrics as
+`"state": "unknown"`; supply `"value": 0` only when zero was established.
+Table cells are text, including displayed counts.
+
+```sh
+node bin/tesserae.js examples/remediation-snapshot-b.json > remediation-snapshot.html
+```
+
+Scan the rendered page for stale rows and dates before sharing. Use aggregate,
+audience-cleared information only. Keep individual findings and evidence in the
+approved restricted record. The renderer formats supplied data; it does not
+calculate counts, check evidence, or decide what can be shared.
+
 ## Component gallery
 
 [Open the gallery index](examples/generated/gallery/index.html) for all 12 theme/mode/density combinations using identical fictional data. Every supported component, explicit empty states, metric absence states, long text and escaped markup are included. See [the review checklist](docs/gallery.md) for the manual checks still needed.
