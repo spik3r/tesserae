@@ -3,14 +3,23 @@ import {renderPage} from '../html/index.js';
 import {pathToFileURL} from 'node:url';
 import {galleryAssets} from './gallery.js';
 import {articleNavigationAssets} from './article-navigation.js';
-const metrics = [
- {type:'metric',title:'Example items',value:12},
- {type:'metric',title:'Open tasks',value:0},
- {type:'metric',title:'Historical baseline',state:'unknown'},
- {type:'status',title:'Review state',label:'Illustrative only',tone:'neutral'},
- {type:'progress',title:'Sample checklist',label:'Steps demonstrated',value:3,max:5},
- {type:'table',title:'Invented work items',columns:['Record','Description','State'],rows:[['DEMO-A','Review sample wording','Open'],['DEMO-B','Check fictional layout','Complete']]}
-];
+const dashboard = {
+ version:'tesserae/v1',
+ title:'Fictional help-centre support handoff',
+ subtitle:'10 September 2026. Two requests from the help-centre update; no other queues are in scope.',
+ kind:'dashboard',
+ components:[
+  {type:'metric',title:'Requests recorded in this handoff',value:2},
+  {type:'metric',title:'Escalations awaiting handoff',value:0,description:'The two requests were checked; neither requires escalation.'},
+  {type:'metric',title:'Previous shift queue depth',state:'unknown',description:'The previous shift’s count was not available.'},
+  {type:'status',title:'Handoff state',label:'Routine follow-up in progress',tone:'warning'},
+  {type:'progress',title:'Update verification checklist',label:'Checks completed',value:3,max:5},
+  {type:'table',title:'Help-centre request queue',columns:['Request','Follow-up','State'],rows:[
+   ['SYN-41','Support lead to confirm the revised opening hours against the approved schedule.','Open'],
+   ['SYN-42','Billing-contact link checked against the approved help-centre update.','Complete']
+  ]}
+ ]
+};
 const report = [
  {type:'metadata',title:'Report context',entries:[{label:'Prepared by',value:'Example review team'},{label:'Edition',value:'Demonstration 1'},{label:'Audience',value:'Fictional engineering team'}]},
  {type:'section',title:'01 / Summary',paragraphs:['This invented handover demonstrates reusable presentation components. No operational conclusions are intended.']},
@@ -23,8 +32,8 @@ const report = [
 /** One manifest drives writing and read-only verification of every example. */
 export function exampleAssets() {
  const assets = new Map();
- for (const [name,components,kind] of [['dashboard',metrics,'dashboard'],['report',report,'report']]) {
-  const model={version:'tesserae/v1',title:`Fictional ${name}`,subtitle:'Reusable components, synthetic data',kind,components};
+ const models = [['dashboard',dashboard],['report',{version:'tesserae/v1',title:'Fictional report',subtitle:'Reusable components, synthetic data',kind:'report',components:report}]];
+ for (const [name,model] of models) {
   assets.set(`examples/${name}.json`,JSON.stringify(model,null,2)+'\n');
   for(const theme of ['slate','sand']) assets.set(`examples/generated/${name}-${theme}.html`,renderPage({...model,theme}));
  }
