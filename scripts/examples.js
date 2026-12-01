@@ -21,18 +21,27 @@ const dashboard = {
  ]
 };
 const report = [
- {type:'metadata',title:'Report context',entries:[{label:'Prepared by',value:'Example review team'},{label:'Edition',value:'Demonstration 1'},{label:'Audience',value:'Fictional engineering team'}]},
- {type:'section',title:'01 / Summary',paragraphs:['This invented handover demonstrates reusable presentation components. No operational conclusions are intended.']},
- {type:'callout',title:'Recommendation',text:'Use this as an example of layout, not as evidence of any real system.'},
- {type:'table',title:'Synthetic evidence',description:'Fictional comparison only. Observations are illustrative, not operational evidence.',rowHeaders:true,columns:['Record','Observation','Next step'],rows:[['SAMPLE-1','Example instructions are ambiguous','Clarify the invented wording'],['SAMPLE-2','Example glossary is complete','No change needed']]},
- {type:'grouped-table',title:'Grouped review observations',description:'Each group shares the same column meanings. These are invented records, not findings about a real product.',rowHeaders:true,columns:['Record','Observation','Next step'],groups:[{title:'Example documentation',rows:[['DEMO-A','Synthetic setup instructions need a label','Clarify the example'],['DEMO-B','Sample glossary entry is missing','Write an invented definition']]},{title:'Example packaging',description:'An explicitly reviewed empty demonstration group.',rows:[]}]},
- {type:'recommendations',title:'Suggested demonstration actions',items:[{title:'Clarify sample instructions',action:'Replace the invented ambiguous instruction with a labelled example.',rationale:'Distinguish demonstration content from operational evidence.',owner:'Fictional documentation team',status:'Proposed, not approved'},{title:'Review the fictional glossary',action:'Check example definitions before reusing this template.'}]},
- {type:'section',title:'02 / Method and limits',paragraphs:['All names, records and observations are invented. This renderer does not calculate the truth of a report or run any analysis.']}
+ {type:'metadata',title:'Report context',entries:[{label:'Prepared by',value:'Support lead'},{label:'Review date',value:'10 September 2026'},{label:'Audience',value:'Incoming support shift'}]},
+ {type:'section',title:'01 / Summary',paragraphs:['Two help-centre requests were reviewed; neither requires escalation. Three of five update checks are complete. The opening-hours check is still open; the billing-contact link has been checked.']},
+ {type:'callout',title:'Handoff decision',text:'Leave the published opening hours unchanged until the support lead confirms the revised wording against the approved schedule.'},
+ {type:'table',title:'Help-centre requests reviewed',description:'Only the two requests from this fictional update are in scope.',rowHeaders:true,columns:['Request','Observation','Next step'],rows:[
+  ['SYN-41','Open: revised opening hours have not been confirmed.','Support lead to compare the wording with the approved schedule.'],
+  ['SYN-42','Complete: billing-contact link matched the approved update.','Keep the checked link in place.']
+ ]},
+ {type:'grouped-table',title:'Review evidence by group',description:'Selected completed checks and the escalation review. This is not the full checklist.',rowHeaders:true,columns:['Record','Observation','Next step'],groups:[
+  {title:'Completed checks',rows:[['CHECK-01','The billing-contact link matched the approved update (SYN-42).','No follow-up for this check.'],['CHECK-02','Both in-scope requests were assigned a follow-up state.','Carry the open hours check into the next shift.']]},
+  {title:'Escalations awaiting handoff',description:'Both requests were checked; neither requires escalation. This verified empty group does not describe the wider queue.',rows:[]}
+ ]},
+ {type:'recommendations',title:'Actions for the next shift',items:[
+  {title:'Confirm the revised opening hours',action:'Compare the proposed wording with the approved schedule and record the outcome on SYN-41.',rationale:'The revised hours should not replace the published hours before verification.',owner:'Support lead',status:'Open'},
+  {title:'Recover the previous shift count',action:'Record the prior queue depth if the handoff log is available; otherwise leave it unknown.'}
+ ]},
+ {type:'section',title:'02 / Method and limits',paragraphs:['This fictional review covers only the two requests from the help-centre update. Previous-shift queue depth was not available and is not a measured zero. The renderer presents supplied observations; it does not verify them.']}
 ];
 /** One manifest drives writing and read-only verification of every example. */
 export function exampleAssets() {
  const assets = new Map();
- const models = [['dashboard',dashboard],['report',{version:'tesserae/v1',title:'Fictional report',subtitle:'Reusable components, synthetic data',kind:'report',components:report}]];
+ const models = [['dashboard',dashboard],['report',{version:'tesserae/v1',title:'Fictional help-centre support handoff report',subtitle:'Decision and evidence for the two requests reviewed on 10 September 2026.',kind:'report',components:report}]];
  for (const [name,model] of models) {
   assets.set(`examples/${name}.json`,JSON.stringify(model,null,2)+'\n');
   for(const theme of ['slate','sand']) assets.set(`examples/generated/${name}-${theme}.html`,renderPage({...model,theme}));
