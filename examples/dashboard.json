@@ -1,54 +1,56 @@
 {
   "version": "tesserae/v1",
-  "title": "Fictional dashboard",
-  "subtitle": "Reusable components, synthetic data",
+  "title": "Fictional help-centre support handoff",
+  "subtitle": "10 September 2026. Two requests from the help-centre update; no other queues are in scope.",
   "kind": "dashboard",
   "components": [
     {
       "type": "metric",
-      "title": "Example items",
-      "value": 12
+      "title": "Requests recorded in this handoff",
+      "value": 2
     },
     {
       "type": "metric",
-      "title": "Open tasks",
-      "value": 0
+      "title": "Escalations awaiting handoff",
+      "value": 0,
+      "description": "The two requests were checked; neither requires escalation."
     },
     {
       "type": "metric",
-      "title": "Historical baseline",
-      "state": "unknown"
+      "title": "Previous shift queue depth",
+      "state": "unknown",
+      "description": "The previous shift’s count was not available."
     },
     {
       "type": "status",
-      "title": "Review state",
-      "label": "Illustrative only",
-      "tone": "neutral"
+      "title": "Handoff state",
+      "label": "Routine follow-up in progress",
+      "tone": "warning"
     },
     {
       "type": "progress",
-      "title": "Sample checklist",
-      "label": "Steps demonstrated",
+      "title": "Update verification checklist",
+      "label": "Checks completed",
       "value": 3,
       "max": 5
     },
     {
       "type": "table",
-      "title": "Invented work items",
+      "title": "Help-centre request queue",
       "columns": [
-        "Record",
-        "Description",
+        "Request",
+        "Follow-up",
         "State"
       ],
       "rows": [
         [
-          "DEMO-A",
-          "Review sample wording",
+          "SYN-41",
+          "Support lead to confirm the revised opening hours against the approved schedule.",
           "Open"
         ],
         [
-          "DEMO-B",
-          "Check fictional layout",
+          "SYN-42",
+          "Billing-contact link checked against the approved help-centre update.",
           "Complete"
         ]
       ]
