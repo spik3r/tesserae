@@ -1,11 +1,51 @@
 <!doctype html>
 <html lang="en" data-theme="slate" data-mode="auto" data-density="comfortable">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Fictional plain HTML example</title><link rel="stylesheet" href="./tesserae.css"></head>
-<body><main class="ts-page ts-dashboard">
-<header class="ts-header"><p class="ts-eyebrow">Synthetic demonstration</p><h1>Plain HTML, shared theme</h1><p>No framework or client script is required.</p></header>
-<div class="ts-grid">
-<section class="ts-card ts-metric"><h2>Sample tasks remaining</h2><p class="ts-value">0</p></section>
-<section class="ts-card"><h2>Review state</h2><p class="ts-status" data-tone="neutral">Illustrative only</p></section>
-<aside class="ts-card ts-callout ts-wide"><h2>Example only</h2><p>These values do not describe a real project.</p></aside>
-</div><footer>Synthetic demonstration data. Not operational evidence.</footer>
-</main></body></html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Fictional trail-sign handoff</title>
+  <link rel="stylesheet" href="./tesserae.css">
+</head>
+<body>
+<main class="ts-page ts-dashboard">
+  <header class="ts-header">
+    <p class="ts-eyebrow">Synthetic demonstration</p>
+    <h1>Fictional trail-sign handoff</h1>
+    <p>10 September 2026. Scope: trail signs on the north and south loops.</p>
+  </header>
+  <div class="ts-grid">
+    <section class="ts-card ts-metric">
+      <h2>South loop repairs awaiting verification</h2>
+      <p class="ts-value">0</p>
+      <p>Measured for the south loop only; its queue was checked.</p>
+    </section>
+    <section class="ts-card ts-metric">
+      <h2>North loop repairs awaiting verification</h2>
+      <p class="ts-value">Unknown</p>
+      <p>The north loop inspection sheet was not available, so its queue count was not verified.</p>
+    </section>
+    <section class="ts-card">
+      <h2>Handoff state</h2>
+      <p class="ts-status" data-tone="warning">Waiting for north loop count</p>
+    </section>
+    <section class="ts-card ts-wide">
+      <div class="ts-table-scroll" role="region" tabindex="0" aria-label="Trail-sign queue">
+        <table>
+          <caption>Trail-sign queue</caption>
+          <thead><tr><th scope="col">Loop</th><th scope="col">Repairs awaiting verification</th><th scope="col">Queue check</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">South loop</th><td>0</td><td>Queue checked</td></tr>
+            <tr><th scope="row">North loop</th><td>Unknown</td><td>Inspection sheet pending</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+    <aside class="ts-card ts-callout ts-wide">
+      <h2>Next action</h2>
+      <p>Record the north loop count before closing the handoff. Until the sheet arrives, leave the count unknown.</p>
+    </aside>
+  </div>
+  <footer>Synthetic demonstration data. Not operational evidence.</footer>
+</main>
+</body>
+</html>

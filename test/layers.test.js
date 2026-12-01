@@ -33,6 +33,16 @@ test('CSS-only example loads an existing local bundle without scripts', () => {
   assert.doesNotMatch(html, /<script|https?:\/\//);
   assert.equal((html.match(/<main\b/g) || []).length, 1);
   assert.match(html, /Synthetic demonstration/);
+  assert.equal((html.match(/<h1\b/g) || []).length, 1);
+  assert.match(html, /Fictional trail-sign handoff/);
+  assert.match(html, /10 September 2026/);
+  assert.match(html, /<h2>South loop repairs awaiting verification<\/h2>\s*<p class="ts-value">0<\/p>/);
+  assert.match(html, /<h2>North loop repairs awaiting verification<\/h2>\s*<p class="ts-value">Unknown<\/p>/);
+  assert.match(html, /<caption>Trail-sign queue<\/caption>/);
+  assert.equal((html.match(/<th scope="col">/g) || []).length, 3);
+  assert.match(html, /<th scope="row">South loop<\/th>\s*<td>0<\/td>/);
+  assert.match(html, /<th scope="row">North loop<\/th>\s*<td>Unknown<\/td>/);
+  assert.match(html, /Record the north loop count before closing the handoff/);
 });
 
 test('only implemented layers are exported; reserved adapters are honest', async () => {
