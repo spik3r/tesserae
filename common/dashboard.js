@@ -124,10 +124,14 @@ export function englishAttributes(lang) {
   return /^en(?:-|$)/i.test(lang) ? {} : {lang: 'en', dir: 'ltr'};
 }
 
-export function normalizeDashboard(model) {
-  const options = pageOptions(model, ['dashboard']);
+export function normalizePageModel(model, kind, normalizeComponent) {
+  const options = pageOptions(model, [kind]);
   const subtitle = optionalText(model.subtitle, '$.subtitle');
   const components = list(model.components, 64, '$.components').map((component, index) =>
-    normalizeDashboardComponent(component, `$.components[${index}]`));
+    normalizeComponent(component, `$.components[${index}]`));
   return {version: 'tesserae/v1', ...options, ...pageCopy(model), subtitle, components};
+}
+
+export function normalizeDashboard(model) {
+  return normalizePageModel(model, 'dashboard', normalizeDashboardComponent);
 }
