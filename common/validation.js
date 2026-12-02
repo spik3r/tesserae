@@ -35,6 +35,12 @@ export function metricHeadingTag(level = 2) {
   return `h${choice(level, [1, 2, 3, 4, 5, 6], '$.headingLevel')}`;
 }
 
+// Leave two native heading ranks for cards and recommendation items.
+export function pageHeadingTags(level = 1) {
+  const rank = choice(level, [1, 2, 3, 4], '$.headingLevel');
+  return {title: `h${rank}`, card: `h${rank + 1}`, item: `h${rank + 2}`};
+}
+
 export function language(value, path) {
   if (typeof value !== 'string' || value.length > 128) invalid(TypeError, 'Expected bounded language tag', path);
   try { Intl.getCanonicalLocales(value); }

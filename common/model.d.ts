@@ -110,6 +110,7 @@ export interface ReportModel extends PageModel {
 export interface PageProps<Model extends DashboardModel | ReportModel> {
   model: Model;
   as?: 'main' | 'section' | undefined;
+  headingLevel?: 1 | 2 | 3 | 4 | undefined;
 }
 
 export interface CardProps<Component extends ReportComponent> {
