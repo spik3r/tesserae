@@ -110,3 +110,7 @@ The browser checks cover those client builds. Separately, a packed install of
 resolution and rendered a standalone `Metric` as `h3` on the server in both
 frameworks. The server and hydration proofs run in CI with React 19.3.1 and
 Solid 1.9.14.
+
+For A4 output, set paper and margins in the host's print stylesheet. A
+Chromium replay checks page breaks, repeated table headings and metric
+states in both framework reports. [A4 report print check](framework-print.md)
