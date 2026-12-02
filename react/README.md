@@ -70,3 +70,7 @@ ReactDOM 19.3.0 or 19.3.1 as a matching pair:
 ```sh
 node react/verify-dashboard.mjs --deps-manifest /absolute/path/to/trusted/package.json
 ```
+
+TypeScript 5 consumers can import `DashboardModel`, `ReportModel` and the
+individual card model types from `tesserae/react`. Install `@types/react` in a
+TypeScript React app. Runtime validation still checks input read from JSON.

@@ -15,29 +15,7 @@ import type {
   TableComponent,
 } from '../common/model.js';
 
-export type {
-  CalloutComponent,
-  CardProps,
-  ColorMode,
-  DashboardComponent,
-  DashboardModel,
-  Density,
-  Direction,
-  GroupedTableComponent,
-  MetadataComponent,
-  MetricComponent,
-  MetricState,
-  PageProps,
-  ProgressComponent,
-  RecommendationsComponent,
-  ReportComponent,
-  ReportModel,
-  SectionComponent,
-  StatusComponent,
-  StatusTone,
-  TableComponent,
-  Theme,
-} from '../common/model.js';
+export type * from '../common/model.js';
 
 export function Dashboard(props: PageProps<DashboardModel>): ReactElement;
 export function Report(props: PageProps<ReportModel>): ReactElement;

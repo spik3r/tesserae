@@ -3,8 +3,8 @@ import { createSignal } from 'solid-js';
 import type { Component, ComponentProps, JSX } from 'solid-js';
 import {
   Callout, Dashboard, GroupedTable, Metadata, Metric, Progress, Recommendations, Report, Section, Status, Table,
-} from './index.js';
-import type { DashboardModel, ReportModel, TableComponent } from './index.js';
+} from 'tesserae/solid';
+import type { DashboardModel, ReportModel, TableComponent } from 'tesserae/solid';
 
 const table = {
   type: 'table', title: 'Evidence', columns: ['Name', 'Note'], rows: [['Example', 'Pending']], rowHeaders: true,

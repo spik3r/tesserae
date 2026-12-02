@@ -53,8 +53,8 @@ test('package export targets exist without loading framework peers', () => {
       assert.ok(existsSync(new URL(`../${path}`, import.meta.url)), `${name} resolves to ${path}`);
     }
   }
-  assert.equal(pkg.exports['./react'], './react/index.js');
-  assert.deepEqual(Object.keys(pkg.exports['./solid']), ['browser', 'default']);
+  assert.deepEqual(Object.keys(pkg.exports['./react']), ['types', 'default']);
+  assert.deepEqual(Object.keys(pkg.exports['./solid']), ['types', 'browser', 'default']);
   for (const peer of ['react', 'solid-js']) assert.equal(pkg.peerDependenciesMeta[peer].optional, true);
 });
 
