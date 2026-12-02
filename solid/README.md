@@ -1,9 +1,9 @@
-# Solid dashboard adapter
+# Solid adapter
 
 Install Solid in the consuming app and import the dashboard from `tesserae/solid`.
 Use the same `tesserae/v1` dashboard model on the server and at hydration. The
 adapter renders native elements and plain text in the order supplied by the
-model. It supports metric, status, progress and table cards.
+model. `Dashboard` supports metric, status, progress and table cards.
 
 ```jsx
 import { Dashboard } from 'tesserae/solid';
@@ -20,10 +20,17 @@ landmark, use `<Dashboard model={model} as="section" />` to give the section the
 model title as its accessible name. The app owns the document title and shell.
 Language, direction, theme, mode and density apply to the dashboard subtree.
 
+Use `<Report model={model} />` for a model with `kind: 'report'`. `Report`
+accepts the same `as` prop and uses the report layout. It supports dashboard
+cards as well as prose sections, callouts, metadata, grouped tables and
+ordered recommendations.
+
 The same export provides `Metric`, `Status`, `Progress` and `Table` for use in
 custom layouts. Give each a `component` prop containing the corresponding
 typed model object. A wrapper with class `ts-scope` applies the shared styles
-to standalone cards. Each card accepts `lang` to set its section language.
+to standalone cards. Report cards are `Section`, `Callout`, `Metadata`,
+`GroupedTable` and `Recommendations`. Each card accepts `lang` to set the
+language on its outer element.
 By default, supplied text inherits the app language. Built-in states such as
 `Unknown` and `No records` get English language and direction attributes
 unless the card has an explicit English language.
@@ -56,14 +63,15 @@ for unsupported shapes. The model contract and text budgets are described in
 npm ci --ignore-scripts
 node solid/build.mjs --check
 node solid/verify-dashboard.mjs
+node solid/verify-report.mjs
 ```
 
-The proof uses Solid's server renderer and browser runtime with JSDOM. It
-compares five fixtures, including the pinned Foundry export, against the
-HTML adapter. It checks plain-text escaping, native table and progress
-semantics, validation paths, hydration of existing DOM, and reactive updates.
-The check covers DOM behavior. Visual layout, print and assistive technology
-need separate checks in the consuming app.
+The proofs use Solid's server renderer and browser runtime with JSDOM. They
+compare the pinned Foundry dashboard export, the worked dashboard and report,
+and the remediation snapshots against the HTML adapter. They check plain-text
+escaping, native table, progress, definition-list and recommendation semantics,
+validation paths, hydration of existing DOM, and reactive updates. Visual layout,
+print and assistive technology need separate checks in the consuming app.
 
 Edit `index.jsx` and regenerate both ESM targets with `node solid/build.mjs`.
 Both generated entries expose the same components.

@@ -1,11 +1,12 @@
 import { createMemo, Index, Show } from 'solid-js';
 import { Dynamic } from 'solid-js/web';
 import { englishAttributes, normalizeDashboard, normalizeDashboardComponent } from '../common/dashboard.js';
+import { normalizeReport, normalizeReportComponent } from '../common/report.js';
 import { choice, invalid, language } from '../common/validation.js';
 
-function standaloneCard(Card, props, type) {
+function standaloneCard(Card, props, type, normalizeComponent = normalizeDashboardComponent) {
   const data = createMemo(() => {
-    const component = normalizeDashboardComponent(props.component);
+    const component = normalizeComponent(props.component);
     if (component.type !== type) invalid(TypeError, `Expected ${type} component`, '$.type');
     return component;
   });
@@ -90,6 +91,86 @@ function TableCard(props) {
   );
 }
 
+function SectionCard(props) {
+  return (
+    <section class="ts-card ts-wide" lang={props.sectionLang}>
+      <h2>{props.data.title}</h2>
+      <Index each={props.data.paragraphs}>{paragraph => <p>{paragraph()}</p>}</Index>
+    </section>
+  );
+}
+
+function CalloutCard(props) {
+  return (
+    <aside class="ts-card ts-callout ts-wide" lang={props.sectionLang}>
+      <h2>{props.data.title}</h2>
+      <p>{props.data.text}</p>
+    </aside>
+  );
+}
+
+function MetadataCard(props) {
+  const english = createMemo(() => englishAttributes(props.lang));
+  return (
+    <section class="ts-card ts-wide" lang={props.sectionLang}>
+      <h2>{props.data.title}</h2>
+      <dl class="ts-metadata">
+        <Index each={props.data.entries}>{entry => <div><dt>{entry().label}</dt><dd>{entry().value}</dd></div>}</Index>
+      </dl>
+      <Show when={!props.data.entries.length}>
+        <p lang={english().lang} dir={english().dir}>No metadata</p>
+      </Show>
+    </section>
+  );
+}
+
+function GroupedTableCard(props) {
+  const english = createMemo(() => englishAttributes(props.lang));
+  return (
+    <section class="ts-card ts-wide ts-table-group" lang={props.sectionLang}>
+      <h2>{props.data.title}</h2>
+      <Show when={props.data.description}><p>{props.data.description}</p></Show>
+      <Show when={props.data.groups.length} fallback={<p lang={english().lang} dir={english().dir}>No groups</p>}>
+        <Index each={props.data.groups}>{group => <TableCard data={group()} lang={props.lang} />}</Index>
+      </Show>
+    </section>
+  );
+}
+
+function RecommendationsCard(props) {
+  const english = createMemo(() => englishAttributes(props.lang));
+  return (
+    <section class="ts-card ts-wide" lang={props.sectionLang}>
+      <h2>{props.data.title}</h2>
+      <Show when={props.data.items.length} fallback={
+        <p lang={english().lang} dir={english().dir}>No recommendations supplied</p>
+      }>
+        <ol class="ts-recommendations">
+          <Index each={props.data.items}>{item => (
+            <li>
+              <h3>{item().title}</h3>
+              <p>{item().action}</p>
+              <Show when={item().rationale}>
+                <p><strong lang={english().lang} dir={english().dir}>Rationale:</strong>{' '}{item().rationale}</p>
+              </Show>
+              <Show when={item().owner || item().status}>
+                <dl class="ts-metadata">
+                  <Show when={item().owner}>
+                    <div><dt lang={english().lang} dir={english().dir}>Owner</dt><dd>{item().owner}</dd></div>
+                  </Show>
+                  <Show when={item().status}>
+                    <div><dt lang={english().lang} dir={english().dir}>Status</dt><dd>{item().status}</dd></div>
+                  </Show>
+                </dl>
+              </Show>
+            </li>
+          )}</Index>
+        </ol>
+      </Show>
+    </section>
+  );
+}
+
 export function Metric(props) {
   return standaloneCard(MetricCard, props, 'metric');
 }
@@ -106,14 +187,44 @@ export function Table(props) {
   return standaloneCard(TableCard, props, 'table');
 }
 
-const cards = { metric: MetricCard, status: StatusCard, progress: ProgressCard, table: TableCard };
+export function Section(props) {
+  return standaloneCard(SectionCard, props, 'section', normalizeReportComponent);
+}
 
-export function Dashboard(props) {
-  const model = createMemo(() => normalizeDashboard(props.model));
+export function Callout(props) {
+  return standaloneCard(CalloutCard, props, 'callout', normalizeReportComponent);
+}
+
+export function Metadata(props) {
+  return standaloneCard(MetadataCard, props, 'metadata', normalizeReportComponent);
+}
+
+export function GroupedTable(props) {
+  return standaloneCard(GroupedTableCard, props, 'grouped-table', normalizeReportComponent);
+}
+
+export function Recommendations(props) {
+  return standaloneCard(RecommendationsCard, props, 'recommendations', normalizeReportComponent);
+}
+
+const cards = {
+  metric: MetricCard,
+  status: StatusCard,
+  progress: ProgressCard,
+  table: TableCard,
+  section: SectionCard,
+  callout: CalloutCard,
+  metadata: MetadataCard,
+  'grouped-table': GroupedTableCard,
+  recommendations: RecommendationsCard,
+};
+
+function Presentation(props) {
+  const model = () => props.model;
   const english = createMemo(() => englishAttributes(model().lang));
   const tag = createMemo(() => choice(props.as === undefined ? 'main' : props.as, ['main', 'section'], '$.as'));
   return (
-    <Dynamic component={tag()} class="ts-page ts-dashboard" lang={model().lang} dir={model().dir}
+    <Dynamic component={tag()} class={`ts-page ts-${model().kind}`} lang={model().lang} dir={model().dir}
       aria-label={tag() === 'section' ? model().title : undefined}
       data-theme={model().theme} data-mode={model().mode} data-density={model().density}>
       <header class="ts-header">
@@ -131,4 +242,14 @@ export function Dashboard(props) {
         dir={model().defaultFooter ? english().dir : undefined}>{model().footer}</footer>
     </Dynamic>
   );
+}
+
+export function Dashboard(props) {
+  const model = createMemo(() => normalizeDashboard(props.model));
+  return <Presentation model={model()} as={props.as} />;
+}
+
+export function Report(props) {
+  const model = createMemo(() => normalizeReport(props.model));
+  return <Presentation model={model()} as={props.as} />;
 }
