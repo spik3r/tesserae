@@ -13,15 +13,21 @@
     "./html/tesserae.css": "./html/tesserae.css",
     "./theme.css": "./html/tesserae.css",
     "./themes/tokens.css": "./themes/tokens.css",
-    "./common/options": "./common/options.js"
+    "./common/options": "./common/options.js",
+    "./framework.css": "./common/framework.css"
   },
   "scripts": {
     "test": "node scripts/styles.js --check && node scripts/check-examples.js && node --test",
     "build:styles": "node scripts/styles.js",
     "build:examples": "node scripts/styles.js && node scripts/examples.js",
-    "check:examples": "node scripts/check-examples.js"
+    "check:examples": "node scripts/check-examples.js",
+    "build:framework-styles": "node scripts/framework-styles.js",
+    "check:framework-styles": "node scripts/framework-styles.js --check"
   },
   "engines": {
     "node": ">=22"
+  },
+  "devDependencies": {
+    "postcss": "8.5.32"
   }
 }
