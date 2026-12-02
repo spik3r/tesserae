@@ -56,3 +56,7 @@ void app;
 <Table component={{type: 'table', title: 'Rows', columns: ['Name'], rows: [[1]]}} />;
 // @ts-expect-error Optional language overrides accept strings or undefined.
 <Recommendations component={report.components[2]} lang={null} />;
+
+<Metric component={{type: 'metric', title: 'Nested', value: 0}} headingLevel={3} />;
+// @ts-expect-error Only native numeric heading levels are supported.
+<Metric component={{type: 'metric', title: 'Nested', value: 0}} headingLevel={7} />;

@@ -74,3 +74,7 @@ node react/verify-dashboard.mjs --deps-manifest /absolute/path/to/trusted/packag
 TypeScript 5 consumers can import `DashboardModel`, `ReportModel` and the
 individual card model types from `tesserae/react`. Install `@types/react` in a
 TypeScript React app. Runtime validation still checks input read from JSON.
+
+A standalone `Metric` accepts `headingLevel={3}` (integers 1 through 6)
+when embedded below a host section heading. The default is `h2`; the option does
+not change a dashboard or report model.

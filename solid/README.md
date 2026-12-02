@@ -81,3 +81,7 @@ print and assistive technology need separate checks in the consuming app.
 
 Edit `index.jsx` and regenerate both ESM targets with `node solid/build.mjs`.
 Both generated entries expose the same components.
+
+A standalone `Metric` accepts `headingLevel={3}` (integers 1 through 6)
+when embedded below a host section heading. The default is `h2`; the option does
+not change a dashboard or report model.

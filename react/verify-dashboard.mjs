@@ -95,6 +95,16 @@ const unknown = {type: 'metric', title: 'Counts pending', state: 'unknown'};
 const renderCard = (Card, component) => renderToString(h(Card, {component, lang: 'ar'}));
 assert.match(renderCard(Metric, unknown), /class="ts-value" lang="en" dir="ltr">Unknown<\/p>/);
 const inheritingMetric = renderToString(h(Metric, {component: unknown}));
+for (const level of [1, 2, 3, 4, 5, 6]) {
+  const markup = renderToString(h(Metric, {component: unknown, headingLevel: level}));
+  assert.match(markup, new RegExp(`<h${level}>Counts pending</h${level}>`));
+}
+for (const headingLevel of [0, 7, 2.5, '3', null]) {
+  assert.throws(() => renderToString(h(Metric, {component: unknown, headingLevel})),
+    {code: 'ERR_TESSERAE_VALIDATION', path: '$.headingLevel'});
+}
+assert.match(inheritingMetric, /<h2>Counts pending<\/h2>/);
+
 assert.match(inheritingMetric, /^<section class="ts-card ts-metric">/);
 assert.match(inheritingMetric, /class="ts-value" lang="en" dir="ltr">Unknown<\/p>/);
 assert.match(renderCard(Status, {type: 'status', title: 'Next', label: 'Needs review'}),

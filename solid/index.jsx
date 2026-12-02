@@ -2,23 +2,25 @@ import { createMemo, Index, Show } from 'solid-js';
 import { Dynamic } from 'solid-js/web';
 import { englishAttributes, normalizeDashboard, normalizeDashboardComponent } from '../common/dashboard.js';
 import { normalizeReport, normalizeReportComponent } from '../common/report.js';
-import { choice, invalid, language } from '../common/validation.js';
+import { choice, invalid, language, metricHeadingTag } from '../common/validation.js';
 
-function standaloneCard(Card, props, type, normalizeComponent = normalizeDashboardComponent) {
+function standaloneCard(Card, props, type, normalizeComponent = normalizeDashboardComponent, headingTag) {
   const data = createMemo(() => {
     const component = normalizeComponent(props.component);
     if (component.type !== type) invalid(TypeError, `Expected ${type} component`, '$.type');
     return component;
   });
   const lang = createMemo(() => props.lang === undefined ? undefined : language(props.lang, '$.lang'));
-  return <Card data={data()} lang={lang()} sectionLang={lang()} />;
+  return <Card data={data()} lang={lang()} sectionLang={lang()} headingTag={headingTag?.()} />;
 }
 
 function MetricCard(props) {
   const absentLanguage = createMemo(() => props.data.state === 'value' ? {} : englishAttributes(props.lang));
   return (
     <section class="ts-card ts-metric" lang={props.sectionLang}>
-      <h2>{props.data.title}</h2>
+      {props.headingTag && props.headingTag !== 'h2'
+        ? <Dynamic component={props.headingTag}>{props.data.title}</Dynamic>
+        : <h2>{props.data.title}</h2>}
       <p class="ts-value" lang={absentLanguage().lang} dir={absentLanguage().dir}>
         {props.data.displayValue}
         <Show when={props.data.state === 'value' && props.data.unit}>
@@ -172,7 +174,7 @@ function RecommendationsCard(props) {
 }
 
 export function Metric(props) {
-  return standaloneCard(MetricCard, props, 'metric');
+  return standaloneCard(MetricCard, props, 'metric', normalizeDashboardComponent, () => metricHeadingTag(props.headingLevel));
 }
 
 export function Status(props) {

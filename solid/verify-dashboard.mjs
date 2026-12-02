@@ -44,6 +44,18 @@ async function verifyServer() {
 
   const metric = renderComponent(Metric, {component: {type: 'metric', title: 'Previous', state: 'missing'}});
   assert.equal(documentFor(metric).querySelector('.ts-value[lang=en][dir=ltr]').textContent, 'Missing');
+  const component = {type: 'metric', title: 'Measured', value: 0};
+  assert.equal(documentFor(metric).querySelector('h2').textContent, 'Previous');
+  for (const headingLevel of [1, 2, 3, 4, 5, 6]) {
+    const rendered = documentFor(renderComponent(Metric, {component, headingLevel}));
+    assert.equal(rendered.querySelector(`h${headingLevel}`).textContent, 'Measured');
+    assert.equal(rendered.querySelector('.ts-value').textContent, '0');
+  }
+  for (const headingLevel of [0, 7, 2.5, '3', null]) {
+    assert.throws(() => renderComponent(Metric, {component, headingLevel}),
+      {code: 'ERR_TESSERAE_VALIDATION', path: '$.headingLevel'});
+  }
+
   const status = renderComponent(Status, {component: {type: 'status', title: 'Service', label: '<ready>'}});
   assert.equal(documentFor(status).querySelector('[data-tone=neutral]').textContent, '<ready>');
   const progress = renderComponent(Progress, {component: {type: 'progress', title: 'Run', label: 'Jobs', value: 0, max: 10}});
@@ -117,11 +129,19 @@ async function verifyClient() {
   const client = document.getElementById('client');
   const [metric, changeMetric] = createSignal({type: 'metric', title: 'Requests', value: 0});
   const [lang, changeLang] = createSignal();
+  const [headingLevel, changeHeadingLevel] = createSignal(3);
   const unmount = render(() => createComponent(Metric, {
     get component() { return metric(); },
     get lang() { return lang(); },
+    get headingLevel() { return headingLevel(); },
   }), client);
   assert.equal(client.querySelector('.ts-value').textContent, '0');
+  assert.equal(client.querySelector('h3').textContent, 'Requests');
+  changeHeadingLevel(4);
+  assert.equal(client.querySelector('h3'), null);
+  assert.equal(client.querySelector('h4').textContent, 'Requests');
+  changeHeadingLevel(undefined);
+  assert.equal(client.querySelector('h2').textContent, 'Requests');
   assert.equal(client.firstElementChild.hasAttribute('lang'), false);
   changeMetric({type: 'metric', title: 'Requests', value: 2, unit: '<open>'});
   assert.equal(client.querySelector('.ts-value').textContent, '2 <open>');

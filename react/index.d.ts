@@ -5,7 +5,7 @@ import type {
   DashboardModel,
   GroupedTableComponent,
   MetadataComponent,
-  MetricComponent,
+  MetricProps,
   PageProps,
   ProgressComponent,
   RecommendationsComponent,
@@ -19,7 +19,7 @@ export type * from '../common/model.js';
 
 export function Dashboard(props: PageProps<DashboardModel>): ReactElement;
 export function Report(props: PageProps<ReportModel>): ReactElement;
-export function Metric(props: CardProps<MetricComponent>): ReactElement;
+export function Metric(props: MetricProps): ReactElement;
 export function Status(props: CardProps<StatusComponent>): ReactElement;
 export function Progress(props: CardProps<ProgressComponent>): ReactElement;
 export function Table(props: CardProps<TableComponent>): ReactElement;

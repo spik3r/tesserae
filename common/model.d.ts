@@ -116,3 +116,7 @@ export interface CardProps<Component extends ReportComponent> {
   component: Component;
   lang?: string | undefined;
 }
+
+export interface MetricProps extends CardProps<MetricComponent> {
+  headingLevel?: 1 | 2 | 3 | 4 | 5 | 6 | undefined;
+}
