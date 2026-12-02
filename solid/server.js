@@ -17,16 +17,31 @@ var _tmpl$ = ["<small", ">", "</small>"],
   _tmpl$0 = ["<tr", ">", "</tr>"],
   _tmpl$1 = ["<th", " scope=\"row\">", "</th>"],
   _tmpl$10 = ["<td", ">", "</td>"],
-  _tmpl$11 = ["<header", " class=\"ts-header\"><p class=\"ts-eyebrow\"", ">", "</p><h1>", "</h1><!--$-->", "<!--/--></header>"],
-  _tmpl$12 = ["<div", " class=\"ts-grid\">", "</div>"],
-  _tmpl$13 = ["<footer", ">", "</footer>"];
+  _tmpl$11 = ["<section", " class=\"ts-card ts-wide\"", "><h2>", "</h2><!--$-->", "<!--/--></section>"],
+  _tmpl$12 = ["<aside", " class=\"ts-card ts-callout ts-wide\"", "><h2>", "</h2><p>", "</p></aside>"],
+  _tmpl$13 = ["<p", ">No metadata</p>"],
+  _tmpl$14 = ["<section", " class=\"ts-card ts-wide\"", "><h2>", "</h2><dl class=\"ts-metadata\">", "</dl><!--$-->", "<!--/--></section>"],
+  _tmpl$15 = ["<div", "><dt>", "</dt><dd>", "</dd></div>"],
+  _tmpl$16 = ["<section", " class=\"ts-card ts-wide ts-table-group\"", "><h2>", "</h2><!--$-->", "<!--/--><!--$-->", "<!--/--></section>"],
+  _tmpl$17 = ["<p", ">No groups</p>"],
+  _tmpl$18 = ["<ol", " class=\"ts-recommendations\">", "</ol>"],
+  _tmpl$19 = ["<p", ">No recommendations supplied</p>"],
+  _tmpl$20 = ["<p", "><strong", ">Rationale:</strong> <!--$-->", "<!--/--></p>"],
+  _tmpl$21 = ["<div", "><dt", ">Owner</dt><dd>", "</dd></div>"],
+  _tmpl$22 = ["<div", "><dt", ">Status</dt><dd>", "</dd></div>"],
+  _tmpl$23 = ["<dl", " class=\"ts-metadata\"><!--$-->", "<!--/--><!--$-->", "<!--/--></dl>"],
+  _tmpl$24 = ["<li", "><h3>", "</h3><p>", "</p><!--$-->", "<!--/--><!--$-->", "<!--/--></li>"],
+  _tmpl$25 = ["<header", " class=\"ts-header\"><p class=\"ts-eyebrow\"", ">", "</p><h1>", "</h1><!--$-->", "<!--/--></header>"],
+  _tmpl$26 = ["<div", " class=\"ts-grid\">", "</div>"],
+  _tmpl$27 = ["<footer", ">", "</footer>"];
 import { createMemo, Index, Show } from 'solid-js';
 import { Dynamic } from 'solid-js/web';
 import { englishAttributes, normalizeDashboard, normalizeDashboardComponent } from '../common/dashboard.js';
+import { normalizeReport, normalizeReportComponent } from '../common/report.js';
 import { choice, invalid, language } from '../common/validation.js';
-function standaloneCard(Card, props, type) {
+function standaloneCard(Card, props, type, normalizeComponent = normalizeDashboardComponent) {
   const data = createMemo(() => {
-    const component = normalizeDashboardComponent(props.component);
+    const component = normalizeComponent(props.component);
     if (component.type !== type) invalid(TypeError, `Expected ${type} component`, '$.type');
     return component;
   });
@@ -114,6 +129,113 @@ function TableCard(props) {
     }
   })));
 }
+function SectionCard(props) {
+  return _$ssr(_tmpl$11, _$ssrHydrationKey(), _$ssrAttribute("lang", _$escape(props.sectionLang, true), false), _$escape(props.data.title), _$escape(_$createComponent(Index, {
+    get each() {
+      return props.data.paragraphs;
+    },
+    children: paragraph => _$ssr(_tmpl$2, _$ssrHydrationKey(), _$escape(paragraph()))
+  })));
+}
+function CalloutCard(props) {
+  return _$ssr(_tmpl$12, _$ssrHydrationKey(), _$ssrAttribute("lang", _$escape(props.sectionLang, true), false), _$escape(props.data.title), _$escape(props.data.text));
+}
+function MetadataCard(props) {
+  const english = createMemo(() => englishAttributes(props.lang));
+  return _$ssr(_tmpl$14, _$ssrHydrationKey(), _$ssrAttribute("lang", _$escape(props.sectionLang, true), false), _$escape(props.data.title), _$escape(_$createComponent(Index, {
+    get each() {
+      return props.data.entries;
+    },
+    children: entry => _$ssr(_tmpl$15, _$ssrHydrationKey(), _$escape(entry().label), _$escape(entry().value))
+  })), _$escape(_$createComponent(Show, {
+    get when() {
+      return !props.data.entries.length;
+    },
+    get children() {
+      return _$ssr(_tmpl$13, _$ssrHydrationKey() + _$ssrAttribute("lang", _$escape(english().lang, true), false) + _$ssrAttribute("dir", _$escape(english().dir, true), false));
+    }
+  })));
+}
+function GroupedTableCard(props) {
+  const english = createMemo(() => englishAttributes(props.lang));
+  return _$ssr(_tmpl$16, _$ssrHydrationKey(), _$ssrAttribute("lang", _$escape(props.sectionLang, true), false), _$escape(props.data.title), _$escape(_$createComponent(Show, {
+    get when() {
+      return props.data.description;
+    },
+    get children() {
+      return _$ssr(_tmpl$2, _$ssrHydrationKey(), _$escape(props.data.description));
+    }
+  })), _$escape(_$createComponent(Show, {
+    get when() {
+      return props.data.groups.length;
+    },
+    get fallback() {
+      return _$ssr(_tmpl$17, _$ssrHydrationKey() + _$ssrAttribute("lang", _$escape(english().lang, true), false) + _$ssrAttribute("dir", _$escape(english().dir, true), false));
+    },
+    get children() {
+      return _$createComponent(Index, {
+        get each() {
+          return props.data.groups;
+        },
+        children: group => _$createComponent(TableCard, {
+          get data() {
+            return group();
+          },
+          get lang() {
+            return props.lang;
+          }
+        })
+      });
+    }
+  })));
+}
+function RecommendationsCard(props) {
+  const english = createMemo(() => englishAttributes(props.lang));
+  return _$ssr(_tmpl$11, _$ssrHydrationKey(), _$ssrAttribute("lang", _$escape(props.sectionLang, true), false), _$escape(props.data.title), _$escape(_$createComponent(Show, {
+    get when() {
+      return props.data.items.length;
+    },
+    get fallback() {
+      return _$ssr(_tmpl$19, _$ssrHydrationKey() + _$ssrAttribute("lang", _$escape(english().lang, true), false) + _$ssrAttribute("dir", _$escape(english().dir, true), false));
+    },
+    get children() {
+      return _$ssr(_tmpl$18, _$ssrHydrationKey(), _$escape(_$createComponent(Index, {
+        get each() {
+          return props.data.items;
+        },
+        children: item => _$ssr(_tmpl$24, _$ssrHydrationKey(), _$escape(item().title), _$escape(item().action), _$escape(_$createComponent(Show, {
+          get when() {
+            return item().rationale;
+          },
+          get children() {
+            return _$ssr(_tmpl$20, _$ssrHydrationKey(), _$ssrAttribute("lang", _$escape(english().lang, true), false) + _$ssrAttribute("dir", _$escape(english().dir, true), false), _$escape(item().rationale));
+          }
+        })), _$escape(_$createComponent(Show, {
+          get when() {
+            return item().owner || item().status;
+          },
+          get children() {
+            return _$ssr(_tmpl$23, _$ssrHydrationKey(), _$escape(_$createComponent(Show, {
+              get when() {
+                return item().owner;
+              },
+              get children() {
+                return _$ssr(_tmpl$21, _$ssrHydrationKey(), _$ssrAttribute("lang", _$escape(english().lang, true), false) + _$ssrAttribute("dir", _$escape(english().dir, true), false), _$escape(item().owner));
+              }
+            })), _$escape(_$createComponent(Show, {
+              get when() {
+                return item().status;
+              },
+              get children() {
+                return _$ssr(_tmpl$22, _$ssrHydrationKey(), _$ssrAttribute("lang", _$escape(english().lang, true), false) + _$ssrAttribute("dir", _$escape(english().dir, true), false), _$escape(item().status));
+              }
+            })));
+          }
+        })))
+      })));
+    }
+  })));
+}
 export function Metric(props) {
   return standaloneCard(MetricCard, props, 'metric');
 }
@@ -126,21 +248,43 @@ export function Progress(props) {
 export function Table(props) {
   return standaloneCard(TableCard, props, 'table');
 }
+export function Section(props) {
+  return standaloneCard(SectionCard, props, 'section', normalizeReportComponent);
+}
+export function Callout(props) {
+  return standaloneCard(CalloutCard, props, 'callout', normalizeReportComponent);
+}
+export function Metadata(props) {
+  return standaloneCard(MetadataCard, props, 'metadata', normalizeReportComponent);
+}
+export function GroupedTable(props) {
+  return standaloneCard(GroupedTableCard, props, 'grouped-table', normalizeReportComponent);
+}
+export function Recommendations(props) {
+  return standaloneCard(RecommendationsCard, props, 'recommendations', normalizeReportComponent);
+}
 const cards = {
   metric: MetricCard,
   status: StatusCard,
   progress: ProgressCard,
-  table: TableCard
+  table: TableCard,
+  section: SectionCard,
+  callout: CalloutCard,
+  metadata: MetadataCard,
+  'grouped-table': GroupedTableCard,
+  recommendations: RecommendationsCard
 };
-export function Dashboard(props) {
-  const model = createMemo(() => normalizeDashboard(props.model));
+function Presentation(props) {
+  const model = () => props.model;
   const english = createMemo(() => englishAttributes(model().lang));
   const tag = createMemo(() => choice(props.as === undefined ? 'main' : props.as, ['main', 'section'], '$.as'));
   return _$createComponent(Dynamic, {
     get component() {
       return tag();
     },
-    "class": "ts-page ts-dashboard",
+    get ["class"]() {
+      return `ts-page ts-${model().kind}`;
+    },
     get lang() {
       return model().lang;
     },
@@ -160,14 +304,14 @@ export function Dashboard(props) {
       return model().density;
     },
     get children() {
-      return [_$ssr(_tmpl$11, _$ssrHydrationKey(), _$ssrAttribute("lang", model().defaultCategory ? _$escape(english().lang, true) : _$escape(undefined, true), false) + _$ssrAttribute("dir", model().defaultCategory ? _$escape(english().dir, true) : _$escape(undefined, true), false), _$escape(model().category), _$escape(model().title), _$escape(_$createComponent(Show, {
+      return [_$ssr(_tmpl$25, _$ssrHydrationKey(), _$ssrAttribute("lang", model().defaultCategory ? _$escape(english().lang, true) : _$escape(undefined, true), false) + _$ssrAttribute("dir", model().defaultCategory ? _$escape(english().dir, true) : _$escape(undefined, true), false), _$escape(model().category), _$escape(model().title), _$escape(_$createComponent(Show, {
         get when() {
           return model().subtitle;
         },
         get children() {
           return _$ssr(_tmpl$2, _$ssrHydrationKey(), _$escape(model().subtitle));
         }
-      }))), _$ssr(_tmpl$12, _$ssrHydrationKey(), _$escape(_$createComponent(Index, {
+      }))), _$ssr(_tmpl$26, _$ssrHydrationKey(), _$escape(_$createComponent(Index, {
         get each() {
           return model().components;
         },
@@ -182,7 +326,29 @@ export function Dashboard(props) {
             return model().lang;
           }
         })
-      }))), _$ssr(_tmpl$13, _$ssrHydrationKey() + _$ssrAttribute("lang", model().defaultFooter ? _$escape(english().lang, true) : _$escape(undefined, true), false) + _$ssrAttribute("dir", model().defaultFooter ? _$escape(english().dir, true) : _$escape(undefined, true), false), _$escape(model().footer))];
+      }))), _$ssr(_tmpl$27, _$ssrHydrationKey() + _$ssrAttribute("lang", model().defaultFooter ? _$escape(english().lang, true) : _$escape(undefined, true), false) + _$ssrAttribute("dir", model().defaultFooter ? _$escape(english().dir, true) : _$escape(undefined, true), false), _$escape(model().footer))];
+    }
+  });
+}
+export function Dashboard(props) {
+  const model = createMemo(() => normalizeDashboard(props.model));
+  return _$createComponent(Presentation, {
+    get model() {
+      return model();
+    },
+    get as() {
+      return props.as;
+    }
+  });
+}
+export function Report(props) {
+  const model = createMemo(() => normalizeReport(props.model));
+  return _$createComponent(Presentation, {
+    get model() {
+      return model();
+    },
+    get as() {
+      return props.as;
     }
   });
 }

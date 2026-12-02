@@ -1,29 +1,6 @@
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
-import { JSDOM } from 'jsdom';
-
-function documentFor(html) {
-  return new JSDOM(html).window.document;
-}
-
-function semanticTree(element) {
-  const attributes = [...element.attributes]
-    .filter(({name}) => name !== 'data-hk')
-    .map(({name, value}) => [name, name === 'class' ? value.trim() : value])
-    .sort(([left], [right]) => left < right ? -1 : Number(left > right));
-  const children = [];
-  for (const child of element.childNodes) {
-    if (child.nodeType === 1) {
-      children.push(semanticTree(child));
-    } else if (child.nodeType === 3 && !(element.classList.contains('ts-grid') && !child.data.trim())) {
-      if (typeof children.at(-1) === 'string') children[children.length - 1] += child.data;
-      else children.push(child.data);
-    }
-  }
-  return [element.localName, attributes, children];
-}
+import { assertStaticParity, clientDocument, documentFor, runClientProof, semanticTree } from './verify-helpers.mjs';
 
 async function verifyServer() {
   const { Dashboard, Metric, Status, Progress, Table } = await import('tesserae/solid');
@@ -49,13 +26,7 @@ async function verifyServer() {
     const snapshot = JSON.stringify(model);
     const markup = render(model);
     assert.equal(render(model), markup, 'identical server input gives identical output');
-    const main = documentFor(markup).querySelector('main');
-    const staticMain = documentFor(renderPage(model)).querySelector('main');
-    for (const name of ['lang', 'dir', 'data-theme', 'data-mode', 'data-density']) {
-      assert.equal(main.getAttribute(name), staticMain.ownerDocument.documentElement.getAttribute(name));
-      main.removeAttribute(name);
-    }
-    assert.deepEqual(semanticTree(main), semanticTree(staticMain), `HTML parity for ${model.title}`);
+    assertStaticParity(markup, renderPage(model), model.title);
     assert.equal(JSON.stringify(model), snapshot, 'render does not mutate the model');
   }
 
@@ -94,30 +65,14 @@ async function verifyServer() {
     {code: 'ERR_TESSERAE_VALIDATION', path: '$.components[0].rows[0]'});
   assert.throws(() => render({...worked, components: [{...table, title: 'x'.repeat(8001)}]}),
     {code: 'ERR_TESSERAE_VALIDATION', path: '$.components[0].title'});
-  const result = spawnSync(process.execPath, ['--conditions=browser', fileURLToPath(import.meta.url), '--client'], {
-    input: JSON.stringify({model: worked, html: render(worked), bootstrap: generateHydrationScript()}),
-    encoding: 'utf8',
-  });
-  if (result.error) throw result.error;
-  assert.equal(result.status, 0, result.stderr || result.stdout);
-  console.log(result.stdout.trim());
+  runClientProof(import.meta.url, {model: worked, html: render(worked), bootstrap: generateHydrationScript()});
   console.log('Solid server output matches static HTML across five fixtures');
 }
 
 async function verifyClient() {
-  const {model, html, bootstrap} = JSON.parse(readFileSync(0, 'utf8'));
-  const {window} = new JSDOM(`<!doctype html>${bootstrap}<div id="root">${html}</div><div id="client"></div>`, {
-    runScripts: 'outside-only',
-  });
-  window.eval(window.document.querySelector('script').textContent);
-  Object.assign(globalThis, {
-    window,
-    document: window.document,
-    Node: window.Node,
-    Element: window.Element,
-    HTMLElement: window.HTMLElement,
-    _$HY: window._$HY,
-  });
+  const payload = JSON.parse(readFileSync(0, 'utf8'));
+  const {model} = payload;
+  const window = clientDocument(payload);
   const {createComponent, createSignal} = await import('solid-js');
   const {hydrate, render} = await import('solid-js/web');
   const {Dashboard, Metric} = await import('tesserae/solid');
