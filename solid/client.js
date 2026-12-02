@@ -4,10 +4,10 @@ import { setProperty as _$setProperty } from "solid-js/web";
 import { setAttribute as _$setAttribute } from "solid-js/web";
 import { effect as _$effect } from "solid-js/web";
 import { getNextMarker as _$getNextMarker } from "solid-js/web";
-import { createComponent as _$createComponent } from "solid-js/web";
 import { getNextElement as _$getNextElement } from "solid-js/web";
 import { memo as _$memo } from "solid-js/web";
 import { insert as _$insert } from "solid-js/web";
+import { createComponent as _$createComponent } from "solid-js/web";
 var _tmpl$ = /*#__PURE__*/_$template(`<small>`),
   _tmpl$2 = /*#__PURE__*/_$template(`<p>`),
   _tmpl$3 = /*#__PURE__*/_$template(`<section class="ts-card ts-metric"><h2></h2><p class=ts-value><!$><!/><!$><!/></p><!$><!/>`),
@@ -27,15 +27,24 @@ import { createMemo, Index, Show } from 'solid-js';
 import { Dynamic } from 'solid-js/web';
 import { englishAttributes, normalizeDashboard, normalizeDashboardComponent } from '../common/dashboard.js';
 import { choice, invalid, language } from '../common/validation.js';
-function checkedComponent(props, type) {
-  return createMemo(() => {
+function standaloneCard(Card, props, type) {
+  const data = createMemo(() => {
     const component = normalizeDashboardComponent(props.component);
     if (component.type !== type) invalid(TypeError, `Expected ${type} component`, '$.type');
     return component;
   });
-}
-function cardLanguage(lang) {
-  return lang === undefined ? undefined : language(lang, '$.lang');
+  const lang = createMemo(() => props.lang === undefined ? undefined : language(props.lang, '$.lang'));
+  return _$createComponent(Card, {
+    get data() {
+      return data();
+    },
+    get lang() {
+      return lang();
+    },
+    get sectionLang() {
+      return lang();
+    }
+  });
 }
 function MetricCard(props) {
   const absentLanguage = createMemo(() => props.data.state === 'value' ? {} : englishAttributes(props.lang));
@@ -74,14 +83,17 @@ function MetricCard(props) {
       }
     }), _el$1, _co$3);
     _$effect(_p$ => {
-      var _v$ = absentLanguage().lang,
-        _v$2 = absentLanguage().dir;
-      _v$ !== _p$.e && _$setAttribute(_el$3, "lang", _p$.e = _v$);
-      _v$2 !== _p$.t && _$setAttribute(_el$3, "dir", _p$.t = _v$2);
+      var _v$ = props.sectionLang,
+        _v$2 = absentLanguage().lang,
+        _v$3 = absentLanguage().dir;
+      _v$ !== _p$.e && _$setAttribute(_el$, "lang", _p$.e = _v$);
+      _v$2 !== _p$.t && _$setAttribute(_el$3, "lang", _p$.t = _v$2);
+      _v$3 !== _p$.a && _$setAttribute(_el$3, "dir", _p$.a = _v$3);
       return _p$;
     }, {
       e: undefined,
-      t: undefined
+      t: undefined,
+      a: undefined
     });
     return _el$;
   })();
@@ -93,7 +105,16 @@ function StatusCard(props) {
       _el$12 = _el$11.nextSibling;
     _$insert(_el$11, () => props.data.title);
     _$insert(_el$12, () => props.data.label);
-    _$effect(() => _$setAttribute(_el$12, "data-tone", props.data.tone));
+    _$effect(_p$ => {
+      var _v$4 = props.sectionLang,
+        _v$5 = props.data.tone;
+      _v$4 !== _p$.e && _$setAttribute(_el$10, "lang", _p$.e = _v$4);
+      _v$5 !== _p$.t && _$setAttribute(_el$12, "data-tone", _p$.t = _v$5);
+      return _p$;
+    }, {
+      e: undefined,
+      t: undefined
+    });
     return _el$10;
   })();
 }
@@ -111,7 +132,16 @@ function ProgressCard(props) {
     _$insert(_el$15, () => props.data.label, _el$18, _co$4);
     _$insert(_el$16, range);
     _$insert(_el$19, range);
-    _$effect(() => _$setAttribute(_el$16, "max", props.data.max));
+    _$effect(_p$ => {
+      var _v$6 = props.sectionLang,
+        _v$7 = props.data.max;
+      _v$6 !== _p$.e && _$setAttribute(_el$13, "lang", _p$.e = _v$6);
+      _v$7 !== _p$.t && _$setAttribute(_el$16, "max", _p$.t = _v$7);
+      return _p$;
+    }, {
+      e: undefined,
+      t: undefined
+    });
     _$effect(() => _$setProperty(_el$16, "value", props.data.value));
     return _el$13;
   })();
@@ -162,12 +192,12 @@ function TableCard(props) {
           var _el$33 = _$getNextElement(_tmpl$9),
             _el$34 = _el$33.firstChild;
           _$effect(_p$ => {
-            var _v$3 = props.data.columns.length,
-              _v$4 = english().lang,
-              _v$5 = english().dir;
-            _v$3 !== _p$.e && _$setAttribute(_el$34, "colspan", _p$.e = _v$3);
-            _v$4 !== _p$.t && _$setAttribute(_el$34, "lang", _p$.t = _v$4);
-            _v$5 !== _p$.a && _$setAttribute(_el$34, "dir", _p$.a = _v$5);
+            var _v$0 = props.data.columns.length,
+              _v$1 = english().lang,
+              _v$10 = english().dir;
+            _v$0 !== _p$.e && _$setAttribute(_el$34, "colspan", _p$.e = _v$0);
+            _v$1 !== _p$.t && _$setAttribute(_el$34, "lang", _p$.t = _v$1);
+            _v$10 !== _p$.a && _$setAttribute(_el$34, "dir", _p$.a = _v$10);
             return _p$;
           }, {
             e: undefined,
@@ -211,49 +241,30 @@ function TableCard(props) {
         });
       }
     }));
-    _$effect(() => _$setAttribute(_el$21, "aria-label", props.data.title));
+    _$effect(_p$ => {
+      var _v$8 = props.sectionLang,
+        _v$9 = props.data.title;
+      _v$8 !== _p$.e && _$setAttribute(_el$20, "lang", _p$.e = _v$8);
+      _v$9 !== _p$.t && _$setAttribute(_el$21, "aria-label", _p$.t = _v$9);
+      return _p$;
+    }, {
+      e: undefined,
+      t: undefined
+    });
     return _el$20;
   })();
 }
 export function Metric(props) {
-  const component = checkedComponent(props, 'metric');
-  const lang = createMemo(() => cardLanguage(props.lang));
-  return _$createComponent(MetricCard, {
-    get data() {
-      return component();
-    },
-    get lang() {
-      return lang();
-    }
-  });
+  return standaloneCard(MetricCard, props, 'metric');
 }
 export function Status(props) {
-  const component = checkedComponent(props, 'status');
-  return _$createComponent(StatusCard, {
-    get data() {
-      return component();
-    }
-  });
+  return standaloneCard(StatusCard, props, 'status');
 }
 export function Progress(props) {
-  const component = checkedComponent(props, 'progress');
-  return _$createComponent(ProgressCard, {
-    get data() {
-      return component();
-    }
-  });
+  return standaloneCard(ProgressCard, props, 'progress');
 }
 export function Table(props) {
-  const component = checkedComponent(props, 'table');
-  const lang = createMemo(() => cardLanguage(props.lang));
-  return _$createComponent(TableCard, {
-    get data() {
-      return component();
-    },
-    get lang() {
-      return lang();
-    }
-  });
+  return standaloneCard(TableCard, props, 'table');
 }
 const cards = {
   metric: MetricCard,
@@ -308,10 +319,10 @@ export function Dashboard(props) {
           }
         }), _el$43, _co$7);
         _$effect(_p$ => {
-          var _v$6 = model().defaultCategory ? english().lang : undefined,
-            _v$7 = model().defaultCategory ? english().dir : undefined;
-          _v$6 !== _p$.e && _$setAttribute(_el$39, "lang", _p$.e = _v$6);
-          _v$7 !== _p$.t && _$setAttribute(_el$39, "dir", _p$.t = _v$7);
+          var _v$11 = model().defaultCategory ? english().lang : undefined,
+            _v$12 = model().defaultCategory ? english().dir : undefined;
+          _v$11 !== _p$.e && _$setAttribute(_el$39, "lang", _p$.e = _v$11);
+          _v$12 !== _p$.t && _$setAttribute(_el$39, "dir", _p$.t = _v$12);
           return _p$;
         }, {
           e: undefined,
@@ -341,10 +352,10 @@ export function Dashboard(props) {
         var _el$45 = _$getNextElement(_tmpl$13);
         _$insert(_el$45, () => model().footer);
         _$effect(_p$ => {
-          var _v$8 = model().defaultFooter ? english().lang : undefined,
-            _v$9 = model().defaultFooter ? english().dir : undefined;
-          _v$8 !== _p$.e && _$setAttribute(_el$45, "lang", _p$.e = _v$8);
-          _v$9 !== _p$.t && _$setAttribute(_el$45, "dir", _p$.t = _v$9);
+          var _v$13 = model().defaultFooter ? english().lang : undefined,
+            _v$14 = model().defaultFooter ? english().dir : undefined;
+          _v$13 !== _p$.e && _$setAttribute(_el$45, "lang", _p$.e = _v$13);
+          _v$14 !== _p$.t && _$setAttribute(_el$45, "dir", _p$.t = _v$14);
           return _p$;
         }, {
           e: undefined,

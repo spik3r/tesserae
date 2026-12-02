@@ -80,6 +80,13 @@ async function verifyServer() {
   const emptyTable = renderComponent(Table, {component: empty.components[0], lang: 'en-AU'});
   assert.equal(documentFor(emptyTable).querySelector('tbody td').textContent, 'No records');
   assert.equal(documentFor(emptyTable).querySelector('tbody td').hasAttribute('lang'), false);
+  for (const [Card, type] of [[Metric, 'metric'], [Status, 'status'], [Progress, 'progress'], [Table, 'table']]) {
+    const component = worked.components.find(component => component.type === type);
+    const section = documentFor(renderComponent(Card, {component, lang: 'ar'})).querySelector('section');
+    assert.equal(section.getAttribute('lang'), 'ar');
+    assert.throws(() => renderComponent(Card, {component, lang: null}),
+      {code: 'ERR_TESSERAE_VALIDATION', path: '$.lang'});
+  }
 
   assert.throws(() => render({...worked, kind: 'report'}), {code: 'ERR_TESSERAE_VALIDATION', path: '$.kind'});
   assert.throws(() => render(worked, 'article'), {code: 'ERR_TESSERAE_VALIDATION', path: '$.as'});
@@ -87,8 +94,6 @@ async function verifyServer() {
     {code: 'ERR_TESSERAE_VALIDATION', path: '$.components[0].rows[0]'});
   assert.throws(() => render({...worked, components: [{...table, title: 'x'.repeat(8001)}]}),
     {code: 'ERR_TESSERAE_VALIDATION', path: '$.components[0].title'});
-  assert.throws(() => renderComponent(Metric, {component: worked.components[0], lang: null}),
-    {code: 'ERR_TESSERAE_VALIDATION', path: '$.lang'});
   const result = spawnSync(process.execPath, ['--conditions=browser', fileURLToPath(import.meta.url), '--client'], {
     input: JSON.stringify({model: worked, html: render(worked), bootstrap: generateHydrationScript()}),
     encoding: 'utf8',
@@ -156,11 +161,20 @@ async function verifyClient() {
 
   const client = document.getElementById('client');
   const [metric, changeMetric] = createSignal({type: 'metric', title: 'Requests', value: 0});
-  const unmount = render(() => createComponent(Metric, {get component() { return metric(); }}), client);
+  const [lang, changeLang] = createSignal();
+  const unmount = render(() => createComponent(Metric, {
+    get component() { return metric(); },
+    get lang() { return lang(); },
+  }), client);
   assert.equal(client.querySelector('.ts-value').textContent, '0');
+  assert.equal(client.firstElementChild.hasAttribute('lang'), false);
   changeMetric({type: 'metric', title: 'Requests', value: 2, unit: '<open>'});
   assert.equal(client.querySelector('.ts-value').textContent, '2 <open>');
   assert.equal(client.querySelector('open'), null);
+  changeLang('ar');
+  assert.equal(client.firstElementChild.getAttribute('lang'), 'ar');
+  changeMetric({type: 'metric', title: 'Requests', state: 'unknown'});
+  assert.equal(client.querySelector('.ts-value[lang=en][dir=ltr]').textContent, 'Unknown');
   unmount();
   dispose();
   window.close();

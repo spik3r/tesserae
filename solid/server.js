@@ -1,17 +1,17 @@
 // Generated from solid/index.jsx by node solid/build.mjs.
-import { createComponent as _$createComponent } from "solid-js/web";
 import { ssr as _$ssr } from "solid-js/web";
 import { memo as _$memo } from "solid-js/web";
 import { ssrAttribute as _$ssrAttribute } from "solid-js/web";
 import { escape as _$escape } from "solid-js/web";
 import { ssrHydrationKey as _$ssrHydrationKey } from "solid-js/web";
+import { createComponent as _$createComponent } from "solid-js/web";
 var _tmpl$ = ["<small", ">", "</small>"],
   _tmpl$2 = ["<p", ">", "</p>"],
-  _tmpl$3 = ["<section", " class=\"ts-card ts-metric\"><h2>", "</h2><p class=\"ts-value\"", "><!--$-->", "<!--/--><!--$-->", "<!--/--></p><!--$-->", "<!--/--></section>"],
-  _tmpl$4 = ["<section", " class=\"ts-card\"><h2>", "</h2><p class=\"ts-status\"", ">", "</p></section>"],
-  _tmpl$5 = ["<section", " class=\"ts-card\"><h2>", "</h2><label><!--$-->", "<!--/--><progress", ">", "</progress></label><p>", "</p></section>"],
+  _tmpl$3 = ["<section", " class=\"ts-card ts-metric\"", "><h2>", "</h2><p class=\"ts-value\"", "><!--$-->", "<!--/--><!--$-->", "<!--/--></p><!--$-->", "<!--/--></section>"],
+  _tmpl$4 = ["<section", " class=\"ts-card\"", "><h2>", "</h2><p class=\"ts-status\"", ">", "</p></section>"],
+  _tmpl$5 = ["<section", " class=\"ts-card\"", "><h2>", "</h2><label><!--$-->", "<!--/--><progress", ">", "</progress></label><p>", "</p></section>"],
   _tmpl$6 = ["<span", " class=\"ts-table-description\">", "</span>"],
-  _tmpl$7 = ["<section", " class=\"ts-card ts-wide\"><div class=\"ts-table-scroll\" role=\"region\" tabindex=\"0\"", "><table><caption><!--$-->", "<!--/--><!--$-->", "<!--/--></caption><thead><tr>", "</tr></thead><tbody>", "</tbody></table></div></section>"],
+  _tmpl$7 = ["<section", " class=\"ts-card ts-wide\"", "><div class=\"ts-table-scroll\" role=\"region\" tabindex=\"0\"", "><table><caption><!--$-->", "<!--/--><!--$-->", "<!--/--></caption><thead><tr>", "</tr></thead><tbody>", "</tbody></table></div></section>"],
   _tmpl$8 = ["<th", " scope=\"col\">", "</th>"],
   _tmpl$9 = ["<tr", "><td", ">No records</td></tr>"],
   _tmpl$0 = ["<tr", ">", "</tr>"],
@@ -24,19 +24,28 @@ import { createMemo, Index, Show } from 'solid-js';
 import { Dynamic } from 'solid-js/web';
 import { englishAttributes, normalizeDashboard, normalizeDashboardComponent } from '../common/dashboard.js';
 import { choice, invalid, language } from '../common/validation.js';
-function checkedComponent(props, type) {
-  return createMemo(() => {
+function standaloneCard(Card, props, type) {
+  const data = createMemo(() => {
     const component = normalizeDashboardComponent(props.component);
     if (component.type !== type) invalid(TypeError, `Expected ${type} component`, '$.type');
     return component;
   });
-}
-function cardLanguage(lang) {
-  return lang === undefined ? undefined : language(lang, '$.lang');
+  const lang = createMemo(() => props.lang === undefined ? undefined : language(props.lang, '$.lang'));
+  return _$createComponent(Card, {
+    get data() {
+      return data();
+    },
+    get lang() {
+      return lang();
+    },
+    get sectionLang() {
+      return lang();
+    }
+  });
 }
 function MetricCard(props) {
   const absentLanguage = createMemo(() => props.data.state === 'value' ? {} : englishAttributes(props.lang));
-  return _$ssr(_tmpl$3, _$ssrHydrationKey(), _$escape(props.data.title), _$ssrAttribute("lang", _$escape(absentLanguage().lang, true), false) + _$ssrAttribute("dir", _$escape(absentLanguage().dir, true), false), _$escape(props.data.displayValue), _$escape(_$createComponent(Show, {
+  return _$ssr(_tmpl$3, _$ssrHydrationKey(), _$ssrAttribute("lang", _$escape(props.sectionLang, true), false), _$escape(props.data.title), _$ssrAttribute("lang", _$escape(absentLanguage().lang, true), false) + _$ssrAttribute("dir", _$escape(absentLanguage().dir, true), false), _$escape(props.data.displayValue), _$escape(_$createComponent(Show, {
     get when() {
       return _$memo(() => props.data.state === 'value')() && props.data.unit;
     },
@@ -53,15 +62,15 @@ function MetricCard(props) {
   })));
 }
 function StatusCard(props) {
-  return _$ssr(_tmpl$4, _$ssrHydrationKey(), _$escape(props.data.title), _$ssrAttribute("data-tone", _$escape(props.data.tone, true), false), _$escape(props.data.label));
+  return _$ssr(_tmpl$4, _$ssrHydrationKey(), _$ssrAttribute("lang", _$escape(props.sectionLang, true), false), _$escape(props.data.title), _$ssrAttribute("data-tone", _$escape(props.data.tone, true), false), _$escape(props.data.label));
 }
 function ProgressCard(props) {
   const range = () => `${props.data.value} / ${props.data.max}`;
-  return _$ssr(_tmpl$5, _$ssrHydrationKey(), _$escape(props.data.title), _$escape(props.data.label), _$ssrAttribute("max", _$escape(props.data.max, true), false) + _$ssrAttribute("value", _$escape(props.data.value, true), false), _$escape(range()), _$escape(range()));
+  return _$ssr(_tmpl$5, _$ssrHydrationKey(), _$ssrAttribute("lang", _$escape(props.sectionLang, true), false), _$escape(props.data.title), _$escape(props.data.label), _$ssrAttribute("max", _$escape(props.data.max, true), false) + _$ssrAttribute("value", _$escape(props.data.value, true), false), _$escape(range()), _$escape(range()));
 }
 function TableCard(props) {
   const english = createMemo(() => englishAttributes(props.lang));
-  return _$ssr(_tmpl$7, _$ssrHydrationKey(), _$ssrAttribute("aria-label", _$escape(props.data.title, true), false), _$escape(props.data.title), _$escape(_$createComponent(Show, {
+  return _$ssr(_tmpl$7, _$ssrHydrationKey(), _$ssrAttribute("lang", _$escape(props.sectionLang, true), false), _$ssrAttribute("aria-label", _$escape(props.data.title, true), false), _$escape(props.data.title), _$escape(_$createComponent(Show, {
     get when() {
       return props.data.description;
     },
@@ -106,44 +115,16 @@ function TableCard(props) {
   })));
 }
 export function Metric(props) {
-  const component = checkedComponent(props, 'metric');
-  const lang = createMemo(() => cardLanguage(props.lang));
-  return _$createComponent(MetricCard, {
-    get data() {
-      return component();
-    },
-    get lang() {
-      return lang();
-    }
-  });
+  return standaloneCard(MetricCard, props, 'metric');
 }
 export function Status(props) {
-  const component = checkedComponent(props, 'status');
-  return _$createComponent(StatusCard, {
-    get data() {
-      return component();
-    }
-  });
+  return standaloneCard(StatusCard, props, 'status');
 }
 export function Progress(props) {
-  const component = checkedComponent(props, 'progress');
-  return _$createComponent(ProgressCard, {
-    get data() {
-      return component();
-    }
-  });
+  return standaloneCard(ProgressCard, props, 'progress');
 }
 export function Table(props) {
-  const component = checkedComponent(props, 'table');
-  const lang = createMemo(() => cardLanguage(props.lang));
-  return _$createComponent(TableCard, {
-    get data() {
-      return component();
-    },
-    get lang() {
-      return lang();
-    }
-  });
+  return standaloneCard(TableCard, props, 'table');
 }
 const cards = {
   metric: MetricCard,

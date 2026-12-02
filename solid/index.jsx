@@ -3,22 +3,20 @@ import { Dynamic } from 'solid-js/web';
 import { englishAttributes, normalizeDashboard, normalizeDashboardComponent } from '../common/dashboard.js';
 import { choice, invalid, language } from '../common/validation.js';
 
-function checkedComponent(props, type) {
-  return createMemo(() => {
+function standaloneCard(Card, props, type) {
+  const data = createMemo(() => {
     const component = normalizeDashboardComponent(props.component);
     if (component.type !== type) invalid(TypeError, `Expected ${type} component`, '$.type');
     return component;
   });
-}
-
-function cardLanguage(lang) {
-  return lang === undefined ? undefined : language(lang, '$.lang');
+  const lang = createMemo(() => props.lang === undefined ? undefined : language(props.lang, '$.lang'));
+  return <Card data={data()} lang={lang()} sectionLang={lang()} />;
 }
 
 function MetricCard(props) {
   const absentLanguage = createMemo(() => props.data.state === 'value' ? {} : englishAttributes(props.lang));
   return (
-    <section class="ts-card ts-metric">
+    <section class="ts-card ts-metric" lang={props.sectionLang}>
       <h2>{props.data.title}</h2>
       <p class="ts-value" lang={absentLanguage().lang} dir={absentLanguage().dir}>
         {props.data.displayValue}
@@ -35,7 +33,7 @@ function MetricCard(props) {
 
 function StatusCard(props) {
   return (
-    <section class="ts-card">
+    <section class="ts-card" lang={props.sectionLang}>
       <h2>{props.data.title}</h2>
       <p class="ts-status" data-tone={props.data.tone}>{props.data.label}</p>
     </section>
@@ -45,7 +43,7 @@ function StatusCard(props) {
 function ProgressCard(props) {
   const range = () => `${props.data.value} / ${props.data.max}`;
   return (
-    <section class="ts-card">
+    <section class="ts-card" lang={props.sectionLang}>
       <h2>{props.data.title}</h2>
       <label>
         {props.data.label}
@@ -59,7 +57,7 @@ function ProgressCard(props) {
 function TableCard(props) {
   const english = createMemo(() => englishAttributes(props.lang));
   return (
-    <section class="ts-card ts-wide">
+    <section class="ts-card ts-wide" lang={props.sectionLang}>
       <div class="ts-table-scroll" role="region" tabindex="0" aria-label={props.data.title}>
         <table>
           <caption>
@@ -93,25 +91,19 @@ function TableCard(props) {
 }
 
 export function Metric(props) {
-  const component = checkedComponent(props, 'metric');
-  const lang = createMemo(() => cardLanguage(props.lang));
-  return <MetricCard data={component()} lang={lang()} />;
+  return standaloneCard(MetricCard, props, 'metric');
 }
 
 export function Status(props) {
-  const component = checkedComponent(props, 'status');
-  return <StatusCard data={component()} />;
+  return standaloneCard(StatusCard, props, 'status');
 }
 
 export function Progress(props) {
-  const component = checkedComponent(props, 'progress');
-  return <ProgressCard data={component()} />;
+  return standaloneCard(ProgressCard, props, 'progress');
 }
 
 export function Table(props) {
-  const component = checkedComponent(props, 'table');
-  const lang = createMemo(() => cardLanguage(props.lang));
-  return <TableCard data={component()} lang={lang()} />;
+  return standaloneCard(TableCard, props, 'table');
 }
 
 const cards = { metric: MetricCard, status: StatusCard, progress: ProgressCard, table: TableCard };

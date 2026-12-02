@@ -23,10 +23,10 @@ Language, direction, theme, mode and density apply to the dashboard subtree.
 The same export provides `Metric`, `Status`, `Progress` and `Table` for use in
 custom layouts. Give each a `component` prop containing the corresponding
 typed model object. A wrapper with class `ts-scope` applies the shared styles
-to standalone cards. `Metric` and `Table` also accept `lang` when the app
-knows the inherited language. Built-in states such as `Unknown` and
-`No records` get English language and direction attributes when the inherited
-language is unknown or non-English.
+to standalone cards. Each card accepts `lang` to set its section language.
+By default, supplied text inherits the app language. Built-in states such as
+`Unknown` and `No records` get English language and direction attributes
+unless the card has an explicit English language.
 
 ```jsx
 import { Metric } from 'tesserae/solid';
