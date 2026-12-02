@@ -3,7 +3,7 @@ import {readFileSync} from 'node:fs';
 import {createRequire} from 'node:module';
 import {isAbsolute} from 'node:path';
 import {renderPage} from '../html/index.js';
-import {createDashboard, createDashboardComponents} from './dashboard.js';
+import {createDashboard, createPresentationComponents} from './dashboard.js';
 
 const [flag, manifest, ...rest] = process.argv.slice(2);
 if (flag !== undefined && (flag !== '--deps-manifest' || !manifest || !isAbsolute(manifest) || rest.length)) {
@@ -15,10 +15,10 @@ const versions = ['react', 'react-dom'].map(name => require(`${name}/package.jso
 assert.equal(versions[0], versions[1], 'Use matching React and ReactDOM versions');
 assert.ok((manifest ? ['19.3.0', '19.3.1'] : ['19.3.1']).includes(versions[0]), 'Use the pinned React and ReactDOM pair');
 
-const {act, createElement: h} = require('react');
+const {createElement: h} = require('react');
 const {renderToString} = require('react-dom/server');
 const {Dashboard, Metric, Status, Progress, Table} = manifest
-  ? createDashboardComponents(h)
+  ? createPresentationComponents(h)
   : await import('tesserae/react');
 const render = (model, props) => renderToString(h(Dashboard, {model, ...props}));
 const load = path => JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8'));
@@ -112,57 +112,25 @@ if (!manifest) {
 console.log(`PASS: Node ${process.version}, React/ReactDOM ${versions[0]}: dashboard SSR and native semantics${manifest ? '' : ', hydration and model replacement'}.`);
 
 async function verifyHydration() {
-  const {JSDOM} = require('jsdom');
-  const dom = new JSDOM(`<!doctype html><div id="root">${render(fixture)}</div>`);
-  const {window} = dom;
-  const container = window.document.getElementById('root');
-  const originalPage = container.firstElementChild;
-  const originalHeading = container.querySelector('h1');
-  const errors = [];
-  const consoleError = console.error;
-  console.error = (...messages) => errors.push(messages);
-  globalThis.window = window;
-  globalThis.document = window.document;
-  globalThis.IS_REACT_ACT_ENVIRONMENT = true;
-  let root;
-  try {
-    const {hydrateRoot} = require('react-dom/client');
-    await act(async () => {
-      root = hydrateRoot(container, h(Dashboard, {model: fixture}), {
-        onRecoverableError: error => errors.push(error),
-      });
-    });
-    assert.equal(container.firstElementChild, originalPage);
-    assert.equal(container.querySelector('h1'), originalHeading);
-
-    await act(async () => { root.render(h(Dashboard, {model: rtlEmpty})); });
-    assert.equal(container.firstElementChild, originalPage);
-    assert.equal(originalPage.lang, 'ar');
-    assert.equal(originalPage.dir, 'rtl');
-    assert.equal(originalPage.dataset.theme, 'sand');
-    assert.equal(originalPage.dataset.mode, 'dark');
-    assert.equal(originalPage.dataset.density, 'compact');
+  const {withHydratedPage} = await import('./verify-hydration.mjs');
+  await withHydratedPage(h(Dashboard, {model: fixture}), async ({container, page, heading, update}) => {
+    await update(h(Dashboard, {model: rtlEmpty}));
+    assert.equal(container.firstElementChild, page);
+    assert.equal(page.lang, 'ar');
+    assert.equal(page.dir, 'rtl');
+    assert.equal(page.dataset.theme, 'sand');
+    assert.equal(page.dataset.mode, 'dark');
+    assert.equal(page.dataset.density, 'compact');
     assert.equal(container.querySelector('.ts-value'), null);
     assert.equal(container.querySelector('tbody').textContent, 'No records');
     assert.equal(container.querySelector('tbody td').colSpan, 3);
 
-    await act(async () => { root.render(h(Dashboard, {model: foundry})); });
-    assert.equal(originalPage.hasAttribute('dir'), false);
-    assert.equal(originalHeading.textContent, foundry.title);
+    await update(h(Dashboard, {model: foundry}));
+    assert.equal(page.hasAttribute('dir'), false);
+    assert.equal(heading.textContent, foundry.title);
     assert.deepEqual([...container.querySelectorAll('tbody td')].map(cell => cell.textContent),
       ['1.25', 'A <script> & only text', '0', 'Empty']);
     assert.deepEqual([...container.querySelectorAll('.ts-value')].map(value => value.textContent), ['0.375', '0']);
     assert.equal(container.querySelector('script'), null);
-  } finally {
-    try {
-      if (root) await act(async () => { root.unmount(); });
-    } finally {
-      window.close();
-      console.error = consoleError;
-      delete globalThis.IS_REACT_ACT_ENVIRONMENT;
-      delete globalThis.document;
-      delete globalThis.window;
-    }
-  }
-  assert.deepEqual(errors, [], 'hydration and updates emit no React errors');
+  });
 }

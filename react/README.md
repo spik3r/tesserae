@@ -1,9 +1,10 @@
-# React dashboard components
+# React dashboards and reports
 
-Use `tesserae/react` from a pinned Tesserae checkout in a React 19 app. The
-adapter exposes `Dashboard`, `Metric`, `Status`, `Progress` and `Table`. It
-takes the same `tesserae/v1` dashboard JSON as the static renderer and renders
-plain text and native elements in model order. [Foundry dashboard fixtures](../test/fixtures/foundry/README.md)
+Use `tesserae/react` from a pinned Tesserae checkout in a React 19 app. Both
+layouts take `tesserae/v1` JSON and render plain text and native elements in
+model order. `Dashboard` accepts metric, status, progress and table cards.
+`Report` requires `kind: 'report'` and also accepts section, callout, metadata,
+grouped table and recommendations cards. [Foundry dashboard fixtures](../test/fixtures/foundry/README.md)
 
 ```jsx
 import { Dashboard } from 'tesserae/react';
@@ -14,18 +15,20 @@ export function App({model}) {
 }
 ```
 
-`Dashboard` uses a `<main>` by default. Pass `as="section"` to place it inside
-an existing main landmark. The section takes its accessible name from the
-model title. The host app owns its document title and supplies the same model
-for server rendering and the first hydrated render. Pass a new model prop for
-updates. Theme, density, colour mode, language and direction apply to the
-dashboard subtree.
+`Dashboard` and `Report` use a `<main>` by default. Pass `as="section"` to place
+either inside an existing main landmark. The section takes its accessible name
+from the model title. The host app owns its document title and supplies the same
+model for server rendering and the first hydrated render. Pass a new model prop
+for updates. Theme, density, colour mode, language and direction apply to the
+layout subtree. [Example report model](../examples/report.json)
 
-For one card, pass an object of the corresponding `type` from `model.components`
-as the `component` prop. Use a `.ts-scope` host to apply the same styles outside
-a dashboard. Cards inherit language from the host unless you pass `lang` to
-the component. Built-in absence and empty-state labels are marked as English
-when the supplied language is non-English or the card inherits its language.
+For one card, import `Metric`, `Status`, `Progress`, `Table`, `Section`,
+`Callout`, `Metadata`, `GroupedTable` or `Recommendations`. Pass an object of
+the corresponding `type` from `model.components` as the `component` prop. Use
+a `.ts-scope` host to apply the same styles outside a layout. Cards inherit
+language from the host unless you pass `lang` to the component. Built-in labels
+are marked as English when the supplied language is non-English or the card
+inherits its language.
 
 ```jsx
 import { Metric } from 'tesserae/react';
@@ -40,9 +43,9 @@ export function QueueCount({measurement}) {
 }
 ```
 
-Shared validation checks dashboard fields, component types and table limits.
+Shared validation checks model fields, component types and collection limits.
 Validation errors expose `ERR_TESSERAE_VALIDATION` and the model path. Use the
-static renderer for `kind: 'report'` or to produce a standalone HTML document.
+static renderer to produce a standalone HTML document.
 [Tesserae model contract](../docs/architecture.md)
 
 ## Verify rendering
@@ -51,13 +54,15 @@ From the Tesserae checkout with the repository test dependencies installed:
 
 ```sh
 node react/verify-dashboard.mjs
+node react/verify-report.mjs
 ```
 
-The proof uses React and ReactDOM 19.3.1. Server rendering checks the worked
-dashboard and pinned Foundry fixtures against the static renderer. The jsdom
-check hydrates existing markup and replaces the model twice, covering native
-table semantics, empty rows, literal text, direction and theme updates. Browser
-appearance, print and assistive technology still need manual checks.
+The proofs use React and ReactDOM 19.3.1. Server rendering checks the worked
+dashboard, pinned Foundry fixtures, and worked, Arabic and remediation reports
+against the static renderer. The jsdom checks hydrate existing markup and
+replace models, covering native table and list semantics, empty rows, literal
+text, direction and theme updates. Report browser appearance, print and
+assistive technology still need manual checks.
 
 For an SSR-only replay against a trusted project that provides React and
 ReactDOM 19.3.0 or 19.3.1 as a matching pair:

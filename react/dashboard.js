@@ -1,7 +1,9 @@
 import { englishAttributes, normalizeDashboard, normalizeDashboardComponent } from '../common/dashboard.js';
+import { normalizeReport, normalizeReportComponent } from '../common/report.js';
 import { choice, invalid, language } from '../common/validation.js';
+import { createReportRenderers } from './report.js';
 
-export function createDashboardComponents(h) {
+export function createPresentationComponents(h) {
   if (typeof h !== 'function') throw new TypeError('Provide React.createElement');
 
   function metric(component, english, attributes) {
@@ -49,16 +51,16 @@ export function createDashboardComponents(h) {
             h('td', {colSpan: columns.length, ...english}, 'No records'))))));
   }
 
-  const renderers = {metric, status, progress, table};
+  const renderers = {metric, status, progress, table, ...createReportRenderers(h, table)};
 
-  function Dashboard({model, as = 'main'}) {
+  function renderPage(normalize, {model, as = 'main'}) {
     const landmark = choice(as, ['main', 'section'], '$.as');
-    const page = normalizeDashboard(model);
+    const page = normalize(model);
     const english = englishAttributes(page.lang);
     const cards = page.components.map((component, index) =>
       renderers[component.type](component, english, {key: index}));
     return h(landmark, {
-      className: 'ts-page ts-dashboard',
+      className: `ts-page ts-${page.kind}`,
       lang: page.lang,
       dir: page.dir,
       'aria-label': landmark === 'section' ? page.title : undefined,
@@ -74,22 +76,30 @@ export function createDashboardComponents(h) {
       h('footer', page.defaultFooter ? english : null, page.footer));
   }
 
-  function renderComponent(component, lang, type) {
-    const normalized = normalizeDashboardComponent(component);
+  function Dashboard(props) { return renderPage(normalizeDashboard, props); }
+  function Report(props) { return renderPage(normalizeReport, props); }
+
+  function renderComponent({component, lang}, type, normalize = normalizeDashboardComponent) {
+    const normalized = normalize(component);
     if (normalized.type !== type) invalid(TypeError, `Expected a ${type} component`, '$.type');
     const locale = lang === undefined ? undefined : language(lang, '$.lang');
     return renderers[type](normalized, englishAttributes(locale), {lang: locale});
   }
 
-  function Metric({component, lang}) { return renderComponent(component, lang, 'metric'); }
-  function Status({component, lang}) { return renderComponent(component, lang, 'status'); }
-  function Progress({component, lang}) { return renderComponent(component, lang, 'progress'); }
-  function Table({component, lang}) { return renderComponent(component, lang, 'table'); }
+  function Metric(props) { return renderComponent(props, 'metric'); }
+  function Status(props) { return renderComponent(props, 'status'); }
+  function Progress(props) { return renderComponent(props, 'progress'); }
+  function Table(props) { return renderComponent(props, 'table'); }
+  function Section(props) { return renderComponent(props, 'section', normalizeReportComponent); }
+  function Callout(props) { return renderComponent(props, 'callout', normalizeReportComponent); }
+  function Metadata(props) { return renderComponent(props, 'metadata', normalizeReportComponent); }
+  function GroupedTable(props) { return renderComponent(props, 'grouped-table', normalizeReportComponent); }
+  function Recommendations(props) { return renderComponent(props, 'recommendations', normalizeReportComponent); }
 
-  return {Dashboard, Metric, Status, Progress, Table};
+  return {Dashboard, Report, Metric, Status, Progress, Table, Section, Callout, Metadata, GroupedTable, Recommendations};
 }
 
 // Keep the experimental direct-source entry point usable with a supplied React runtime.
 export function createDashboard(h) {
-  return createDashboardComponents(h).Dashboard;
+  return createPresentationComponents(h).Dashboard;
 }
