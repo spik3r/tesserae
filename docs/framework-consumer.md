@@ -14,7 +14,7 @@ from a reviewed Git revision and commit the app lockfile. This revision includes
 both adapters and their TypeScript declarations.
 
 ```sh
-TESSERAE_REF=acc7d845d26c5abe1c616fd933f318f33a63ac33
+TESSERAE_REF=fc565702aef0a5de2be99ec1c17177311ae92a49
 npm install "git+https://github.com/spik3r/tesserae.git#${TESSERAE_REF}"
 ```
 
@@ -33,7 +33,7 @@ import 'tesserae/framework.css';
 import model from './dashboard.json';
 
 export function Handoff() {
-  return <Dashboard as="section" model={model} />;
+  return <Dashboard as="section" headingLevel={2} model={model} />;
 }
 ```
 
@@ -45,16 +45,21 @@ import 'tesserae/framework.css';
 import model from './dashboard.json';
 
 export function Handoff() {
-  return <Dashboard as="section" model={model} />;
+  return <Dashboard as="section" headingLevel={2} model={model} />;
 }
 ```
 
-Omit `as` if the adapter should supply the document's main landmark. Import
-the scoped stylesheet through the host's usual CSS pipeline. When rendering
-a single card, place it inside a `.ts-scope` wrapper and apply your chosen
-theme to that wrapper. With the pin above, use `headingLevel={3}` on a
-standalone `Metric` under a host `h2`. It defaults to `h2` and does not change
-the headings of cards rendered from a dashboard or report model.
+Omit `as` if the adapter should supply the document's main landmark.
+`Dashboard` and `Report` default to a level-one title. In an app with its
+own `h1`, pass `headingLevel={2}` for the embedded title. The component
+sets titled cards one rank below it and recommendation items two ranks
+below it. The option supports levels 1 through 4. Tables keep their native
+captions. [W3C heading guidance](https://www.w3.org/WAI/tutorials/page-structure/headings/)
+
+Load the scoped stylesheet through the host's CSS pipeline. When rendering
+a single card, place it inside a `.ts-scope` wrapper and apply the theme
+there. A standalone `Metric` defaults to `h2` and accepts explicit heading
+levels 1 through 6.
 
 Make the exact model used for server rendering available to the host's first
 client render. For later data, pass a replacement model prop in React or

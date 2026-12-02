@@ -22,6 +22,11 @@ model for server rendering and the first hydrated render. Pass a new model prop
 for updates. Theme, density, colour mode, language and direction apply to the
 layout subtree. [Example report model](../examples/report.json)
 
+Set `headingLevel={2}` on an embedded `Dashboard` or `Report` beneath the
+host's `h1`. Titles default to rank 1 and accept ranks 1 through 4. Titled
+cards sit one rank lower and recommendation items sit two ranks lower.
+Tables use their native captions.
+
 For one card, import `Metric`, `Status`, `Progress`, `Table`, `Section`,
 `Callout`, `Metadata`, `GroupedTable` or `Recommendations`. Pass an object of
 the corresponding `type` from `model.components` as the `component` prop. Use
