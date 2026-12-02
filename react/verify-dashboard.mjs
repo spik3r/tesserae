@@ -19,7 +19,7 @@ const {act, createElement: h} = require('react');
 const {renderToString} = require('react-dom/server');
 const {Dashboard, Metric, Status, Progress, Table} = manifest
   ? createDashboardComponents(h)
-  : await import('./index.js');
+  : await import('tesserae/react');
 const render = (model, props) => renderToString(h(Dashboard, {model, ...props}));
 const load = path => JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8'));
 const fixture = load('../examples/dashboard.json');

@@ -31,8 +31,7 @@ contract keys only, and diagnostic messages never interpolate submitted values.
 The CLI adds these internally recorded locations to its existing render-failure
 prefix while retaining generic errors for parser, asset and unexpected failures.
 See [validation locations](../html/README.md#validation-locations) for examples
-and the first-failure/JavaScript-object limitations. This adds diagnostics to the
-existing HTML validator, not a new shared validator or accepted input shape.
+and the first-failure/JavaScript-object limitations. The React dashboard adapter shares the HTML validator for page options and the four dashboard primitives.
 
 ## Foundry boundary
 
@@ -47,11 +46,11 @@ This verifies one dashboard handoff. It does not establish report conversion, an
 ```text
 common/ + themes/
        ├── html/     (implemented: CSS + build-time Node renderer)
-       ├── react/    (planned)
+       ├── react/    (dashboard and cards for React 19)
        ├── solid/    (planned)
        └── jekyll/   (experimental proof; synthetic builds verified)
 ```
 
-Dependencies point from adapters to shared layers, never the reverse or sideways to another adapter. The shared CSS token contract is already reusable; runtime component validation remains HTML-specific until another adapter proves a shared validator useful. Layouts and framework lifecycle belong to their adapters. Framework-neutral does not mean one HTML string renderer must serve every framework.
+Dependencies point from adapters to shared layers, never the reverse or sideways to another adapter. Static HTML and React share input validation for dashboard cards. Layouts and framework lifecycle belong to their adapters. Framework-neutral does not mean one HTML string renderer must serve every framework.
 
-The checked-in HTML stylesheet is a deterministic build of theme tokens and HTML styles. The renderer and CSS-only example use the same artifact. Existing package-root and `theme.css` exports remain aliases for HTML consumers; source imports should now use `html/index.js` rather than the former `src/index.js`. Framework directories are clearly labelled plans and are not package exports.
+The checked-in HTML stylesheet is a deterministic build of theme tokens and HTML styles. The renderer and CSS-only example use the same artifact. Existing package-root and `theme.css` exports remain aliases for HTML consumers; source imports should now use `html/index.js` rather than the former `src/index.js`. React dashboards and cards use the `tesserae/react` export and the scoped `tesserae/framework.css` stylesheet.
