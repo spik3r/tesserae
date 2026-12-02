@@ -43,7 +43,9 @@ export function QueueSummary() {
 
 Use Solid's normal SSR and hydration setup. If the app owns the shell and
 calls `renderToString` directly, add Solid's hydration script to that shell
-and call `hydrate` with the same initial model. After mount, replace model
+and call `hydrate` with the same initial model. The package export selects the
+client build in bundlers that resolve the `browser` condition and the server
+build in Node. After mount, replace model
 objects through a signal or store. Validation reports the failing model path
 for unsupported shapes. The model contract and text budgets are described in
 [the architecture guide](../docs/architecture.md).
@@ -64,5 +66,4 @@ The check covers DOM behavior. Visual layout, print and assistive technology
 need separate checks in the consuming app.
 
 Edit `index.jsx` and regenerate both ESM targets with `node solid/build.mjs`.
-Solid-aware tools can compile the source. The generated server and browser
-entries provide the same components for consumers of the built modules.
+Both generated entries expose the same components.

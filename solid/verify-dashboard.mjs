@@ -26,7 +26,7 @@ function semanticTree(element) {
 }
 
 async function verifyServer() {
-  const { Dashboard, Metric, Status, Progress, Table } = await import('./server.js');
+  const { Dashboard, Metric, Status, Progress, Table } = await import('tesserae/solid');
   const { createComponent } = await import('solid-js');
   const { generateHydrationScript, renderToString } = await import('solid-js/web');
   const { renderPage } = await import('../html/index.js');
@@ -120,7 +120,7 @@ async function verifyClient() {
   });
   const {createComponent, createSignal} = await import('solid-js');
   const {hydrate, render} = await import('solid-js/web');
-  const {Dashboard, Metric} = await import('./client.js');
+  const {Dashboard, Metric} = await import('tesserae/solid');
 
   const root = document.getElementById('root');
   const main = root.firstElementChild;
