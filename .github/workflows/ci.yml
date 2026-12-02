@@ -57,3 +57,5 @@ jobs:
         run: npm run check:framework-styles
       - name: Verify React package export, SSR and hydration
         run: npm run test:react
+      - name: Verify Solid build, package exports, SSR and hydration
+        run: npm run test:solid

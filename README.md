@@ -9,11 +9,11 @@ common/    Framework-neutral vocabulary and component contract
 themes/   Shared semantic CSS tokens, skins, density and colour modes
 html/     Implemented: plain CSS assets and a static Node HTML renderer
 react/    React 19 dashboards and standalone cards
-solid/    Planned: Solid components (not implemented or exported)
+solid/    Solid 1.9 dashboards and standalone cards
 jekyll/   Experimental Liquid proof + tested synthetic fixture (not exported)
 ```
 
-The [React adapter](react/README.md) shares dashboard validation and tokens with HTML. It owns its React markup and lifecycle. The HTML renderer and CLI run without React, Solid or Ruby.
+The React and Solid adapters share dashboard validation and tokens with HTML. Each owns its framework markup and lifecycle. [React](react/README.md) · [Solid](solid/README.md) The HTML renderer and CLI run without React, Solid or Ruby.
 
 - **[Shared contract](common/README.md):** metrics, status, progress, narrative sections, callouts, metadata, grouped tables and ordered recommendations.
 - **[Themes](themes/README.md):** slate/sand skins; independent light/dark/auto modes and compact/comfortable density.
