@@ -22,6 +22,14 @@ across four pages. The check also distinguishes omitted cards from explicit
 missing, unknown and measured zero. Replay it when report layout, print CSS
 or the intended host's paper settings change. [Check and replay](framework-print.md)
 
+## Embedded heading hierarchy, 2 December 2026
+
+The two framework page components accept an explicit starting heading level.
+The title, card titles and recommendation items follow the host's outline,
+and tables retain their captions. The default level is 1. Verify native
+heading ranks, matching rendered styles and updates after hydration when
+changing how report or dashboard titles render. [Host example](framework-consumer.md)
+
 ## Next work, 1 December 2026
 
 Reviewed against main `3818826607295deac6161bfcaeccae710cdf9fc4`.

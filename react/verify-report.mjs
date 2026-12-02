@@ -12,7 +12,7 @@ const report = load('report');
 const rtl = load('rtl-report');
 const snapshotA = load('remediation-snapshot-a');
 const snapshotB = load('remediation-snapshot-b');
-const reportElement = (model, as) => h(Report, {model, as});
+const reportElement = (model, as, headingLevel) => h(Report, {model, as, headingLevel});
 const render = model => renderToString(reportElement(model));
 const byType = (model, type) => model.components.find(component => component.type === type);
 
@@ -45,6 +45,18 @@ assert.match(rtlHtml, /<td colspan="2" lang="en" dir="ltr">No records<\/td>/i);
 const embedded = renderToString(reportElement(report, 'section'));
 assert.match(embedded, /^<section class="ts-page ts-report"[^>]*aria-label="Fictional help-centre support handoff report"/);
 assert.doesNotMatch(embedded, /<main\b/);
+assert.equal(renderToString(reportElement(report, 'section', 1)), embedded);
+const nested = JSDOM.fragment(renderToString(reportElement(report, 'section', 4))).firstElementChild;
+assert.equal(nested.querySelector('h4.ts-page-heading').textContent, report.title);
+assert.deepEqual([...nested.querySelectorAll('.ts-grid > .ts-card > h5.ts-card-heading')].map(node => node.textContent),
+  report.components.filter(component => component.type !== 'table').map(component => component.title));
+assert.deepEqual([...nested.querySelectorAll('.ts-recommendations h6.ts-item-heading')].map(node => node.textContent),
+  byType(report, 'recommendations').items.map(item => item.title));
+assert.equal(nested.querySelector('.ts-table-group table caption').textContent, 'Completed checks');
+assert.equal(nested.querySelectorAll('table caption').length, 3);
+assert.equal(nested.querySelector('table h5, table h6'), null);
+assert.throws(() => renderToString(reportElement(report, 'section', 5)),
+  {code: 'ERR_TESSERAE_VALIDATION', path: '$.headingLevel'});
 
 const cards = [
   [Section, 'section', /<h2>01 \/ Summary<\/h2><p>Two help-centre requests/],
@@ -115,6 +127,21 @@ await withHydratedPage(reportElement(report), async ({container, page, heading, 
   const expected = JSDOM.fragment(reportContent(renderPage(snapshotB)));
   assert.deepEqual(actual, cells(expected));
   assert.deepEqual(actual, ['Platform', '1', 'Review scheduled', 'Service Reliability', '0', 'No pending verification']);
+});
+
+await withHydratedPage(reportElement(report, 'section', 2), async ({page, heading, update}) => {
+  const group = page.querySelector('.ts-table-group');
+  const caption = group.querySelector('caption');
+  assert.equal(heading.tagName, 'H2');
+  await update(reportElement(report, 'section', 4));
+  assert.equal(page.querySelector('h4.ts-page-heading').textContent, report.title);
+  assert.equal(group.querySelector('h5.ts-card-heading').textContent, byType(report, 'grouped-table').title);
+  assert.equal(group.querySelector('caption'), caption);
+  assert.equal(page.querySelector('h6.ts-item-heading').textContent, 'Confirm the revised opening hours');
+  await update(reportElement(report, 'section'));
+  assert.equal(page.querySelector('h1').textContent, report.title);
+  assert.equal(page.querySelector('.ts-page-heading, .ts-card-heading, .ts-item-heading'), null);
+  assert.equal(page.querySelector('.ts-recommendations h3').textContent, 'Confirm the revised opening hours');
 });
 
 console.log(`PASS: Node ${process.version}: React report SSR, native semantics, validation, hydration and model replacement.`);

@@ -32,7 +32,8 @@ const report = {
 
 export const layouts: readonly ReactElement[] = [
   <Dashboard model={dashboard} />,
-  <Report as="section" model={report} />,
+  <Dashboard as="section" model={dashboard} headingLevel={2} />,
+  <Report as="section" model={report} headingLevel={4} />,
 ];
 
 export const cards = <>
@@ -54,6 +55,10 @@ export const cards = <>
 <Dashboard model={report} />;
 // @ts-expect-error Dashboard's component list excludes report-only cards.
 <Dashboard model={{...dashboard, components: [report.components[1]]}} />;
+// @ts-expect-error A page needs two remaining native levels for cards and recommendation items.
+<Dashboard model={dashboard} headingLevel={5} />;
+// @ts-expect-error Page heading levels use numeric literals.
+<Report model={report} headingLevel="2" />;
 // @ts-expect-error A table needs a table model.
 <Table component={dashboard.components[0]} />;
 // @ts-expect-error An unknown measurement cannot carry a value.

@@ -81,6 +81,21 @@ assert.match(render(literal), /<h1>&lt;draft&gt; &amp; notes<\/h1>/);
 const embedded = render(literal, {as: 'section'});
 assert.match(embedded, /^<section\b[^>]*aria-label="&lt;draft&gt; &amp; notes"/);
 assert.doesNotMatch(embedded, /<main\b/);
+assert.equal(render(literal, {as: 'section', headingLevel: 1}), embedded);
+for (const headingLevel of [2, 3, 4]) {
+  const nested = render(literal, {as: 'section', headingLevel});
+  const cardLevel = headingLevel + 1;
+  assert.match(nested, new RegExp(`<h${headingLevel} class="ts-page-heading">&lt;draft&gt; &amp; notes</h${headingLevel}>`));
+  const cardHeadings = nested.matchAll(new RegExp(`<h${cardLevel} class="ts-card-heading">([^<]+)</h${cardLevel}>`, 'g'));
+  assert.deepEqual([...cardHeadings].map(([, title]) => title), [
+    'Requests recorded in this handoff', 'Escalations awaiting handoff', 'Previous shift queue depth',
+    'Handoff state', 'Update verification checklist',
+  ]);
+  assert.match(nested, /<caption>Help-centre request queue<\/caption>/);
+}
+for (const headingLevel of [0, 5, 2.5, '2', null]) {
+  assert.throws(() => render(fixture, {headingLevel}), {code: 'ERR_TESSERAE_VALIDATION', path: '$.headingLevel'});
+}
 assert.throws(() => render(fixture, {as: 'script'}), {code: 'ERR_TESSERAE_VALIDATION', path: '$.as'});
 assert.throws(() => render({...fixture, kind: 'report'}), {code: 'ERR_TESSERAE_VALIDATION', path: '$.kind'});
 assert.throws(() => render({...fixture, version: 'unrecognised'}), {code: 'ERR_TESSERAE_VALIDATION', path: '$.version'});
@@ -142,5 +157,18 @@ async function verifyHydration() {
       ['1.25', 'A <script> & only text', '0', 'Empty']);
     assert.deepEqual([...container.querySelectorAll('.ts-value')].map(value => value.textContent), ['0.375', '0']);
     assert.equal(container.querySelector('script'), null);
+  });
+
+  const embedded = {model: foundry, as: 'section'};
+  await withHydratedPage(h(Dashboard, {...embedded, headingLevel: 2}), async ({page, heading, update}) => {
+    const table = page.querySelector('table');
+    assert.equal(heading.tagName, 'H2');
+    await update(h(Dashboard, {...embedded, headingLevel: 3}));
+    assert.equal(page.querySelector('h3.ts-page-heading').textContent, foundry.title);
+    assert.deepEqual([...page.querySelectorAll('h4.ts-card-heading')].map(node => node.textContent), ['Ratio', 'Count']);
+    assert.equal(page.querySelector('table'), table);
+    await update(h(Dashboard, embedded));
+    assert.equal(page.querySelector('h1').textContent, foundry.title);
+    assert.equal(page.querySelector('.ts-page-heading, .ts-card-heading'), null);
   });
 }

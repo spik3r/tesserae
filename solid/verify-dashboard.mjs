@@ -21,11 +21,12 @@ async function verifyServer() {
   ]};
 
   const renderComponent = (component, props) => renderToString(() => createComponent(component, props));
-  const render = (model, as) => renderComponent(Dashboard, {model, as});
+  const render = (model, as, headingLevel) => renderComponent(Dashboard, {model, as, headingLevel});
   for (const model of [worked, producer, boundary, empty, rtl]) {
     const snapshot = JSON.stringify(model);
     const markup = render(model);
     assert.equal(render(model), markup, 'identical server input gives identical output');
+    assert.equal(render(model, undefined, 1), markup, 'explicit rank one matches the default');
     assertStaticParity(markup, renderPage(model), model.title);
     assert.equal(JSON.stringify(model), snapshot, 'render does not mutate the model');
   }
@@ -35,6 +36,17 @@ async function verifyServer() {
   assert.equal(embed.querySelector('main > section').getAttribute('aria-label'), producer.title);
   assert.equal(embed.querySelector('main > section h1').textContent, producer.title);
   assert.equal(embed.querySelector('script'), null);
+  for (const level of [2, 3, 4]) {
+    const embedded = documentFor(`<main>${render(worked, 'section', level)}</main>`);
+    assert.equal(embedded.querySelectorAll('main').length, 1);
+    const section = embedded.querySelector('main > section');
+    assert.equal(section.getAttribute('aria-label'), worked.title);
+    assert.equal(section.querySelector(`h${level}.ts-page-heading`).textContent, worked.title);
+    const headings = [...section.querySelectorAll('.ts-card-heading')];
+    assert.deepEqual(headings.map(heading => [heading.localName, heading.textContent]),
+      worked.components.filter(card => card.type !== 'table').map(card => [`h${level + 1}`, card.title]));
+    assert.equal(section.querySelector('caption').textContent, table.title);
+  }
   const ar = documentFor(render(rtl));
   assert.equal(ar.querySelector('.ts-value').textContent, '0 requests');
   assert.equal(ar.querySelector('.ts-value[lang=en][dir=ltr]').textContent, 'Unknown');
@@ -48,7 +60,9 @@ async function verifyServer() {
   assert.equal(documentFor(metric).querySelector('h2').textContent, 'Previous');
   for (const headingLevel of [1, 2, 3, 4, 5, 6]) {
     const rendered = documentFor(renderComponent(Metric, {component, headingLevel}));
-    assert.equal(rendered.querySelector(`h${headingLevel}`).textContent, 'Measured');
+    const heading = rendered.querySelector(`h${headingLevel}`);
+    assert.equal(heading.textContent, 'Measured');
+    assert.equal(heading.hasAttribute('class'), false);
     assert.equal(rendered.querySelector('.ts-value').textContent, '0');
   }
   for (const headingLevel of [0, 7, 2.5, '3', null]) {
@@ -73,6 +87,9 @@ async function verifyServer() {
 
   assert.throws(() => render({...worked, kind: 'report'}), {code: 'ERR_TESSERAE_VALIDATION', path: '$.kind'});
   assert.throws(() => render(worked, 'article'), {code: 'ERR_TESSERAE_VALIDATION', path: '$.as'});
+  for (const level of [0, 5, 2.5, '2', null]) {
+    assert.throws(() => render(worked, 'section', level), {code: 'ERR_TESSERAE_VALIDATION', path: '$.headingLevel'});
+  }
   assert.throws(() => render({...worked, components: [{...table, rows: [['short']]}]}),
     {code: 'ERR_TESSERAE_VALIDATION', path: '$.components[0].rows[0]'});
   assert.throws(() => render({...worked, components: [{...table, title: 'x'.repeat(8001)}]}),
@@ -95,11 +112,28 @@ async function verifyClient() {
   const initialRow = main.querySelector('tbody tr');
   const initialTree = semanticTree(main);
   const [current, replace] = createSignal(model);
-  const dispose = hydrate(() => createComponent(Dashboard, {get model() { return current(); }}), root);
+  const [pageRank, changePageRank] = createSignal();
+  const dispose = hydrate(() => createComponent(Dashboard, {
+    get model() { return current(); },
+    get headingLevel() { return pageRank(); },
+  }), root);
   assert.equal(root.firstElementChild, main, 'hydration keeps the existing main');
   assert.equal(root.querySelector('.ts-metric'), firstMetric, 'hydration keeps existing cards');
   assert.equal(root.querySelector('tbody tr'), initialRow, 'hydration keeps existing rows');
   assert.deepEqual(semanticTree(main), initialTree, 'hydration leaves semantics intact');
+  const caption = main.querySelector('caption');
+  changePageRank(2);
+  assert.equal(main.querySelector('h2.ts-page-heading').textContent, model.title);
+  assert.equal(firstMetric.querySelector('h3.ts-card-heading').textContent, model.components[0].title);
+  changePageRank(4);
+  assert.equal(main.querySelector('h4.ts-page-heading').textContent, model.title);
+  assert.equal(firstMetric.querySelector('h5.ts-card-heading').textContent, model.components[0].title);
+  assert.equal(root.firstElementChild, main);
+  assert.equal(main.querySelector('.ts-metric'), firstMetric);
+  assert.equal(main.querySelector('caption'), caption);
+  assert.equal(main.querySelector('tbody tr'), initialRow);
+  changePageRank(1);
+  assert.deepEqual(semanticTree(main), initialTree, 'restoring the default restores native heading markup');
 
   const table = model.components.find(component => component.type === 'table');
   const progress = model.components.find(component => component.type === 'progress');

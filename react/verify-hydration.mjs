@@ -8,7 +8,8 @@ export async function withHydratedPage(element, verify) {
   const {window} = dom;
   const container = window.document.getElementById('root');
   const page = container.firstElementChild;
-  const heading = container.querySelector('h1');
+  const titleSelector = '.ts-header > :is(h1, h2, h3, h4)';
+  const heading = container.querySelector(titleSelector);
   const errors = [];
   const consoleError = console.error;
   console.error = (...messages) => errors.push(messages);
@@ -22,7 +23,8 @@ export async function withHydratedPage(element, verify) {
       root = hydrateRoot(container, element, {onRecoverableError: error => errors.push(error)});
     });
     assert.equal(container.firstElementChild, page);
-    assert.equal(container.querySelector('h1'), heading);
+    assert.ok(heading, 'page has a native title before hydration');
+    assert.equal(container.querySelector(titleSelector), heading);
     const update = nextElement => act(async () => { root.render(nextElement); });
     await verify({container, page, heading, update});
   } finally {

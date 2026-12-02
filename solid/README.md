@@ -25,6 +25,11 @@ accepts the same `as` prop and uses the report layout. It supports dashboard
 cards as well as prose sections, callouts, metadata, grouped tables and
 ordered recommendations.
 
+Set `headingLevel={2}` on an embedded `Dashboard` or `Report` beneath the
+host's `h1`. Titles default to rank 1 and accept ranks 1 through 4. Titled
+cards sit one rank lower and recommendation items sit two ranks lower.
+Tables use their native captions.
+
 The same export provides `Metric`, `Status`, `Progress` and `Table` for use in
 custom layouts. Give each a `component` prop containing the corresponding
 typed model object. A wrapper with class `ts-scope` applies the shared styles
