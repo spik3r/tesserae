@@ -57,6 +57,12 @@ objects through a signal or store. Validation reports the failing model path
 for unsupported shapes. The model contract and text budgets are described in
 [the architecture guide](../docs/architecture.md).
 
+TypeScript consumers can import `DashboardModel`, `ReportModel` and individual
+card types from `tesserae/solid`. The types accept readonly fixture arrays.
+Use `satisfies DashboardModel` or `satisfies ReportModel` to check an inline
+model while preserving its component literals. Runtime validation still
+checks bounds, language tags and other constraints that types cannot express.
+
 ## Verify the adapter
 
 ```sh

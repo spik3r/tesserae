@@ -15,8 +15,12 @@
     "./themes/tokens.css": "./themes/tokens.css",
     "./common/options": "./common/options.js",
     "./framework.css": "./common/framework.css",
-    "./react": "./react/index.js",
+    "./react": {
+      "types": "./react/index.d.ts",
+      "default": "./react/index.js"
+    },
     "./solid": {
+      "types": "./solid/index.d.ts",
       "browser": "./solid/client.js",
       "default": "./solid/server.js"
     }
@@ -29,19 +33,22 @@
     "build:framework-styles": "node scripts/framework-styles.js",
     "check:framework-styles": "node scripts/framework-styles.js --check",
     "test:react": "node react/verify-dashboard.mjs && node react/verify-report.mjs",
-    "test:solid": "node solid/build.mjs --check && node solid/verify-dashboard.mjs && node solid/verify-report.mjs"
+    "test:solid": "node solid/build.mjs --check && node solid/verify-dashboard.mjs && node solid/verify-report.mjs",
+    "test:types": "tsc -p tsconfig.frameworks.json && tsc -p tsconfig.frameworks.json --module ESNext --moduleResolution Bundler --customConditions browser"
   },
   "engines": {
     "node": ">=22"
   },
   "devDependencies": {
     "@babel/core": "7.29.13",
+    "@types/react": "19.3.3",
     "babel-preset-solid": "1.9.12",
     "jsdom": "25.0.1",
     "postcss": "8.5.32",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "solid-js": "1.9.14"
+    "solid-js": "1.9.14",
+    "typescript": "5.9.3"
   },
   "peerDependencies": {
     "react": "^19.0.0",
