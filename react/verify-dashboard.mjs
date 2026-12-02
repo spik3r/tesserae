@@ -1,34 +1,49 @@
-// Optional, explicit proof. Do not import this from the dependency-free test suite.
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createRequire} from 'node:module';
 import {isAbsolute} from 'node:path';
 import {renderPage} from '../html/index.js';
-import {createDashboard} from './dashboard.js';
+import {createDashboard, createDashboardComponents} from './dashboard.js';
 
 const [flag, manifest, ...rest] = process.argv.slice(2);
-if (flag !== '--deps-manifest' || !manifest || !isAbsolute(manifest) || rest.length) {
-  throw new TypeError('Usage: node react/verify-dashboard.mjs --deps-manifest /absolute/path/to/trusted/package.json');
+if (flag !== undefined && (flag !== '--deps-manifest' || !manifest || !isAbsolute(manifest) || rest.length)) {
+  throw new TypeError('Usage: node react/verify-dashboard.mjs [--deps-manifest /absolute/path/to/trusted/package.json]');
 }
-JSON.parse(readFileSync(manifest, 'utf8'));
-const supplied = createRequire(manifest);
-const versions = ['react', 'react-dom'].map(name => supplied(`${name}/package.json`).version);
-assert.deepEqual(versions, ['19.3.0', '19.3.0'], 'Use the exact React and ReactDOM pilot pair');
-const React = supplied('react');
-const {renderToString} = supplied('react-dom/server');
-const Dashboard = createDashboard(React.createElement);
-const render = model => renderToString(React.createElement(Dashboard, {model}));
-const fixture = JSON.parse(readFileSync(new URL('../examples/dashboard.json', import.meta.url), 'utf8'));
-const snapshot = JSON.stringify(fixture);
+const require = createRequire(manifest ?? import.meta.url);
+if (manifest) JSON.parse(readFileSync(manifest, 'utf8'));
+const versions = ['react', 'react-dom'].map(name => require(`${name}/package.json`).version);
+assert.equal(versions[0], versions[1], 'Use matching React and ReactDOM versions');
+assert.ok((manifest ? ['19.3.0', '19.3.1'] : ['19.3.1']).includes(versions[0]), 'Use the pinned React and ReactDOM pair');
+
+const {act, createElement: h} = require('react');
+const {renderToString} = require('react-dom/server');
+const {Dashboard, Metric, Status, Progress, Table} = manifest
+  ? createDashboardComponents(h)
+  : await import('./index.js');
+const render = (model, props) => renderToString(h(Dashboard, {model, ...props}));
+const load = path => JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8'));
+const fixture = load('../examples/dashboard.json');
+const foundry = load('../test/fixtures/foundry/dashboard-producer-export.json');
+const table = fixture.components.find(component => component.type === 'table');
+
 function project(markup) {
-  const reactBoundariesRemoved = markup.replaceAll('<!-- -->', '');
-  const main = reactBoundariesRemoved.match(/<main\b[^>]*>([\s\S]*?)<\/main>/);
-  assert.ok(main, 'one dashboard main landmark is required');
-  assert.equal((markup.match(/<main\b/g) || []).length, 1);
+  const normalized = markup.replaceAll('<!-- -->', '').replaceAll('colSpan=', 'colspan=');
+  const main = normalized.match(/<main\b[^>]*>([\s\S]*?)<\/main>/);
+  assert.ok(main, 'requires one dashboard main landmark');
+  assert.equal((normalized.match(/<main\b/g) || []).length, 1);
   return main[1].replace(/>\s+</g, '><');
 }
+
+for (const model of [fixture, foundry, load('../test/fixtures/foundry/dashboard-empty-table.json')]) {
+  const snapshot = JSON.stringify(model);
+  const output = render(model);
+  assert.equal(render(model), output, 'same model yields the same SSR bytes');
+  assert.equal(project(output), project(renderPage(model)), 'matches the static dashboard content and source order');
+  assert.equal(JSON.stringify(model), snapshot, 'does not change the model');
+}
+
 const html = render(fixture);
-assert.equal(project(html), project(renderPage(fixture)), 'dashboard semantic markup and source order match static HTML');
+assert.equal(renderToString(h(createDashboard(h), {model: fixture})), html);
 assert.match(html, /<main\b[^>]+data-theme="slate"[^>]+data-mode="auto"[^>]+data-density="comfortable"/);
 assert.match(html, /<h2>Escalations awaiting handoff<\/h2><p class="ts-value">0<\/p>/);
 assert.match(html, /<h2>Previous shift queue depth<\/h2><p class="ts-value">Unknown<\/p>/);
@@ -37,22 +52,117 @@ assert.match(html, /role="region" tabindex="0" aria-label="Help-centre request q
 assert.match(html, /<caption>Help-centre request queue<\/caption>/);
 assert.match(html, /<th scope="col">Request<\/th>/);
 assert.ok(html.indexOf('SYN-41') < html.indexOf('SYN-42'));
-const table = fixture.components.find(c => c.type === 'table');
+
+const foundryHtml = render(foundry);
+assert.match(foundryHtml, /A &lt;script&gt; &amp; only text/);
+assert.doesNotMatch(foundryHtml, /<script\b/);
+const position = ['<caption>Records<', '<h2>Ratio<', '<h2>Count<'].map(mark => foundryHtml.indexOf(mark));
+assert.ok(position[0] >= 0 && position[0] < position[1] && position[1] < position[2]);
+assert.match(foundryHtml, /<h2>Ratio<\/h2><p class="ts-value">0\.375<\/p>/);
+assert.match(foundryHtml, /<h2>Count<\/h2><p class="ts-value">0<\/p>/);
+
 const rowFixture = {...fixture, components: [{...table, rowHeaders: true}]};
 assert.match(render(rowFixture), /<th scope="row">SYN-41<\/th>/);
 assert.equal(project(render(rowFixture)), project(renderPage(rowFixture)));
-const rtlEmpty = {...fixture, lang: 'ar', dir: 'rtl', theme: 'sand', mode: 'dark', density: 'compact',
-  components: [{...table, description: 'Queue & review', rows: []}]};
+
+const rtlEmpty = {
+  ...fixture, lang: 'ar', dir: 'rtl', theme: 'sand', mode: 'dark', density: 'compact',
+  components: [{...table, description: 'Queue & review', rows: []}],
+};
+delete rtlEmpty.category;
+delete rtlEmpty.footer;
 const rtl = render(rtlEmpty);
 assert.match(rtl, /<main\b[^>]+lang="ar"[^>]+dir="rtl"[^>]+data-theme="sand"[^>]+data-mode="dark"[^>]+data-density="compact"/);
 assert.match(rtl, /<td colSpan="3" lang="en" dir="ltr">No records<\/td>/i);
-assert.equal(project(rtl).replaceAll('colSpan=', 'colspan='), project(renderPage(rtlEmpty)));
+assert.equal(project(rtl), project(renderPage(rtlEmpty)));
+
 const literal = {...fixture, title: '<draft> & notes'};
 assert.match(render(literal), /<h1>&lt;draft&gt; &amp; notes<\/h1>/);
+const embedded = render(literal, {as: 'section'});
+assert.match(embedded, /^<section\b[^>]*aria-label="&lt;draft&gt; &amp; notes"/);
+assert.doesNotMatch(embedded, /<main\b/);
+assert.throws(() => render(fixture, {as: 'script'}), {code: 'ERR_TESSERAE_VALIDATION', path: '$.as'});
+assert.throws(() => render({...fixture, kind: 'report'}), {code: 'ERR_TESSERAE_VALIDATION', path: '$.kind'});
+assert.throws(() => render({...fixture, version: 'unrecognised'}), {code: 'ERR_TESSERAE_VALIDATION', path: '$.version'});
 assert.throws(() => render({...fixture, components: [{type: 'section', title: 'Unsupported', paragraphs: []}]}),
-  /Unsupported pilot model shape at \$\.components\[0\]\.type/);
-assert.throws(() => render({...fixture, version: 'unrecognised'}), /Unsupported pilot model shape at \$\.version/);
-assert.throws(() => render({...fixture, components: [{...table, rows: [['wrong width']]}]}), /rows\[0\]/);
-assert.throws(() => render({...fixture, components: [{type: 'metric', title: 'Unmeasured', state: 'unknown', value: 0}]}), /\.value/);
-assert.equal(JSON.stringify(fixture), snapshot, 'fixture is unchanged');
-console.log(`PASS: Node ${process.version}, React ${versions[0]}, ReactDOM ${versions[1]}: dashboard, native semantics, refusal controls and SSR parity.`);
+  {code: 'ERR_TESSERAE_VALIDATION', path: '$.components[0].type'});
+assert.throws(() => render({...fixture, components: [{...table, rows: [['wrong width']]}]}),
+  {code: 'ERR_TESSERAE_VALIDATION', path: '$.components[0].rows[0]'});
+assert.throws(() => render({...fixture, components: [{type: 'metric', title: 'Unmeasured', state: 'unknown', value: 0}]}),
+  {code: 'ERR_TESSERAE_VALIDATION', path: '$.components[0].value'});
+
+const unknown = {type: 'metric', title: 'Counts pending', state: 'unknown'};
+const renderCard = (Card, component) => renderToString(h(Card, {component, lang: 'ar'}));
+assert.match(renderCard(Metric, unknown), /class="ts-value" lang="en" dir="ltr">Unknown<\/p>/);
+const inheritingMetric = renderToString(h(Metric, {component: unknown}));
+assert.match(inheritingMetric, /^<section class="ts-card ts-metric">/);
+assert.match(inheritingMetric, /class="ts-value" lang="en" dir="ltr">Unknown<\/p>/);
+assert.match(renderCard(Status, {type: 'status', title: 'Next', label: 'Needs review'}),
+  /class="ts-status" data-tone="neutral">Needs review<\/p>/);
+assert.match(renderCard(Progress, {type: 'progress', title: 'Next', label: 'Checks', value: 0, max: 4}),
+  /<label>Checks<progress max="4" value="0">0 \/ 4<\/progress><\/label>/);
+assert.match(renderCard(Table, {...table, rows: []}), /<td colSpan="3" lang="en" dir="ltr">No records<\/td>/i);
+assert.throws(() => renderCard(Table, unknown), {code: 'ERR_TESSERAE_VALIDATION', path: '$.type'});
+assert.throws(() => renderToString(h(Metric, {component: unknown, lang: 'bad tag'})),
+  {code: 'ERR_TESSERAE_VALIDATION', path: '$.lang'});
+
+if (!manifest) {
+  await verifyHydration();
+}
+console.log(`PASS: Node ${process.version}, React/ReactDOM ${versions[0]}: dashboard SSR and native semantics${manifest ? '' : ', hydration and model replacement'}.`);
+
+async function verifyHydration() {
+  const {JSDOM} = require('jsdom');
+  const dom = new JSDOM(`<!doctype html><div id="root">${render(fixture)}</div>`);
+  const {window} = dom;
+  const container = window.document.getElementById('root');
+  const originalPage = container.firstElementChild;
+  const originalHeading = container.querySelector('h1');
+  const errors = [];
+  const consoleError = console.error;
+  console.error = (...messages) => errors.push(messages);
+  globalThis.window = window;
+  globalThis.document = window.document;
+  globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+  let root;
+  try {
+    const {hydrateRoot} = require('react-dom/client');
+    await act(async () => {
+      root = hydrateRoot(container, h(Dashboard, {model: fixture}), {
+        onRecoverableError: error => errors.push(error),
+      });
+    });
+    assert.equal(container.firstElementChild, originalPage);
+    assert.equal(container.querySelector('h1'), originalHeading);
+
+    await act(async () => { root.render(h(Dashboard, {model: rtlEmpty})); });
+    assert.equal(container.firstElementChild, originalPage);
+    assert.equal(originalPage.lang, 'ar');
+    assert.equal(originalPage.dir, 'rtl');
+    assert.equal(originalPage.dataset.theme, 'sand');
+    assert.equal(originalPage.dataset.mode, 'dark');
+    assert.equal(originalPage.dataset.density, 'compact');
+    assert.equal(container.querySelector('.ts-value'), null);
+    assert.equal(container.querySelector('tbody').textContent, 'No records');
+    assert.equal(container.querySelector('tbody td').colSpan, 3);
+
+    await act(async () => { root.render(h(Dashboard, {model: foundry})); });
+    assert.equal(originalPage.hasAttribute('dir'), false);
+    assert.equal(originalHeading.textContent, foundry.title);
+    assert.deepEqual([...container.querySelectorAll('tbody td')].map(cell => cell.textContent),
+      ['1.25', 'A <script> & only text', '0', 'Empty']);
+    assert.deepEqual([...container.querySelectorAll('.ts-value')].map(value => value.textContent), ['0.375', '0']);
+    assert.equal(container.querySelector('script'), null);
+  } finally {
+    try {
+      if (root) await act(async () => { root.unmount(); });
+    } finally {
+      window.close();
+      console.error = consoleError;
+      delete globalThis.IS_REACT_ACT_ENVIRONMENT;
+      delete globalThis.document;
+      delete globalThis.window;
+    }
+  }
+  assert.deepEqual(errors, [], 'hydration and updates emit no React errors');
+}

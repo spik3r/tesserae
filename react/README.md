@@ -1,42 +1,67 @@
-# React dashboard pilot (experimental)
+# React dashboard components
 
-This is a source-only server-rendering proof. A supported React integration is
-**not implemented, exported or installable**. No React dependency is required for
-the current HTML/CSS version. Live site, hydration, browser and print behavior
-have not been qualified. There is no named production React consumer yet.
+Use `tesserae/react` from a pinned Tesserae checkout in a React 19 app. The
+adapter exposes `Dashboard`, `Metric`, `Status`, `Progress` and `Table`. It
+takes the same `tesserae/v1` dashboard JSON as the static renderer and renders
+plain text and native elements in model order. [Foundry dashboard fixtures](../test/fixtures/foundry/README.md)
 
-`createDashboard(React.createElement)` creates a React component for trusted
-`tesserae/v1` dashboard models. It consumes the same model as the static HTML
-example, uses native elements and ordinary React text children, and supports
-metric, status, progress and table cards. Unsupported versions, kinds, component
-types and core shapes fail explicitly. This is not the HTML renderer's complete
-validator or diagnostic contract; do not use the pilot as an untrusted-input
-boundary. Report components, SSR streaming and hydration are outside scope.
+```jsx
+import { Dashboard } from 'tesserae/react';
+import 'tesserae/framework.css';
 
-For a standalone experimental preview use the existing
-[`html/tesserae.css`](../html/tesserae.css) bundle; the pilot emits the same
-semantic classes and theme attributes with local language/direction on its main
-landmark. The bundle has document-global styles, so do not import it globally
-into a shared application shell. The host owns its document title, body theme
-and landmark placement. Use an isolated document, not another nested main.
+export function App({model}) {
+  return <Dashboard model={model} />;
+}
+```
 
-## Replay the SSR proof
+`Dashboard` uses a `<main>` by default. Pass `as="section"` to place it inside
+an existing main landmark. The section takes its accessible name from the
+model title. The host app owns its document title and supplies the same model
+for server rendering and the first hydrated render. Pass a new model prop for
+updates. Theme, density, colour mode, language and direction apply to the
+dashboard subtree.
 
-Using Node 22 or later and an already-provisioned, trusted project with matching
-`react@19.3.0` and `react-dom@19.3.0`, run from this repository:
+For one card, pass an object of the corresponding `type` from `model.components`
+as the `component` prop. Use a `.ts-scope` host to apply the same styles outside
+a dashboard. Cards inherit language from the host unless you pass `lang` to
+the component. Built-in absence and empty-state labels are marked as English
+when the supplied language is non-English or the card inherits its language.
+
+```jsx
+import { Metric } from 'tesserae/react';
+import 'tesserae/framework.css';
+
+export function QueueCount({measurement}) {
+  return (
+    <div className="ts-scope" data-theme="slate" data-mode="auto" data-density="compact">
+      <Metric component={measurement} />
+    </div>
+  );
+}
+```
+
+Shared validation checks dashboard fields, component types and table limits.
+Validation errors expose `ERR_TESSERAE_VALIDATION` and the model path. Use the
+static renderer for `kind: 'report'` or to produce a standalone HTML document.
+[Tesserae model contract](../docs/architecture.md)
+
+## Verify rendering
+
+From the Tesserae checkout with the repository test dependencies installed:
+
+```sh
+node react/verify-dashboard.mjs
+```
+
+The proof uses React and ReactDOM 19.3.1. Server rendering checks the worked
+dashboard and pinned Foundry fixtures against the static renderer. The jsdom
+check hydrates existing markup and replaces the model twice, covering native
+table semantics, empty rows, literal text, direction and theme updates. Browser
+appearance, print and assistive technology still need manual checks.
+
+For an SSR-only replay against a trusted project that provides React and
+ReactDOM 19.3.0 or 19.3.1 as a matching pair:
 
 ```sh
 node react/verify-dashboard.mjs --deps-manifest /absolute/path/to/trusted/package.json
 ```
-
-The script resolves only the named React dependencies relative to the supplied
-manifest. It does not execute the host project, install anything or run as part
-of default CI. The worked dashboard is rendered by the real ReactDOM server and
-the static HTML renderer; HTML wrappers and React text-boundary comments are
-excluded from comparison. The proof separately checks measured zero versus
-unknown, native progress label, named table region, table headers, row order,
-empty-table and RTL states, plain-text escaping, and unsupported input.
-
-Before export, name a consumer, share framework-neutral validation with the
-HTML adapter without changing its diagnostics or output, and verify hydration
-and accessibility in that consumer. The pilot does not qualify Solid or Jekyll.
