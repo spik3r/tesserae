@@ -1,6 +1,6 @@
 # Tesserae
 
-Reusable presentation components and themes, starting with **plain HTML/CSS**. Tesserae can render a verified [Foundry dashboard export](test/fixtures/foundry/README.md); the two projects own separate contracts. All demonstration content is fictional.
+Reusable presentation components and themes for HTML, React and Solid. Tesserae renders the dashboard JSON that Foundry exports. All demonstration content is fictional. [Foundry dashboard export](test/fixtures/foundry/README.md)
 
 ## Layers
 
@@ -8,17 +8,24 @@ Reusable presentation components and themes, starting with **plain HTML/CSS**. T
 common/    Framework-neutral vocabulary and component contract
 themes/   Shared semantic CSS tokens, skins, density and colour modes
 html/     Implemented: plain CSS assets and a static Node HTML renderer
-react/    React 19 dashboards and standalone cards
-solid/    Solid 1.9 dashboards and standalone cards
+react/    React 19 pages and standalone cards
+solid/    Solid 1.9 pages and standalone cards
 jekyll/   Experimental Liquid proof + tested synthetic fixture (not exported)
 ```
 
-The React and Solid adapters share dashboard validation and tokens with HTML. Each owns its framework markup and lifecycle. [React](react/README.md) · [Solid](solid/README.md) The HTML renderer and CLI run without React, Solid or Ruby.
+React, Solid and HTML share model validation and tokens. Each adapter renders native elements in model order. The HTML renderer and CLI run without React, Solid or Ruby.
 
 - **[Shared contract](common/README.md):** metrics, status, progress, narrative sections, callouts, metadata, grouped tables and ordered recommendations.
 - **[Themes](themes/README.md):** slate/sand skins; independent light/dark/auto modes and compact/comfortable density.
 - **[Framework-less HTML/CSS](html/README.md):** use the built stylesheet directly, or generate inert, self-contained HTML with Node.
 - **[Architecture](docs/architecture.md)** and **[roadmap](docs/plan.md):** integration boundaries and incremental delivery.
+
+## Start in a React or Solid app
+
+Import `Dashboard`, `Report` or a standalone card from `tesserae/react` or
+`tesserae/solid`, and load `tesserae/framework.css`. The framework guide shows
+how to pin Tesserae and render the same fictional Foundry export in both apps.
+[Foundry web app guide](docs/framework-consumer.md) · [React API](react/README.md) · [Solid API](solid/README.md)
 
 ## Start without a framework
 
@@ -37,7 +44,7 @@ const html = renderPage({
 });
 ```
 
-The root package export still points to this HTML renderer. No framework package has been published.
+The root package export points to the HTML renderer.
 
 To render an existing JSON model from a checkout, without installing packages:
 
@@ -98,7 +105,7 @@ need to revise the wording.
 
 ## Develop
 
-No dependency installation required:
+The static renderer and example checks run without dependency installation.
 
 ```sh
 npm test                 # verifies committed CSS is current, then tests
@@ -107,7 +114,18 @@ npm run build:examples   # styles + fictional examples, gallery and article matr
 npm run check:examples   # read-only exact output inventory and byte comparison
 ```
 
-GitHub Actions runs the contract tests and rebuilds examples on Node 22 and 24, then rejects generated-asset drift. The read-only example check runs before tests and again after rebuilding: it rejects missing, stale, unexpected (including ignored) files and symlinks in `examples/generated/`, and checks generated dashboard/report model bytes too. One manifest drives generation and checking; the build does not delete obsolete files. Review and remove obsolete output explicitly when changing the manifest. Git diff remains a separate final guard for other tracked changes. The workflow uses read-only repository permissions, pinned actions and no dependency installation. Automated accessibility contracts check native progress labels, explicit metric absence states, and calculated WCAG contrast (at least 4.5:1) for opaque semantic text tokens against the declared page, card and soft surfaces in both skins, dark/auto-dark and print palettes. The contrast test reads source tokens, not browser-computed styles; it does not verify cascade behavior, forced colours, native progress appearance or decorative borders. These checks do not replace screen/print or assistive-technology QA.
+GitHub Actions runs the contract tests and rebuilds examples on Node 22 and 24, then rejects generated-asset drift. The read-only example check runs before tests and again after rebuilding: it rejects missing, stale, unexpected (including ignored) files and symlinks in `examples/generated/`, and checks generated dashboard/report model bytes too. One manifest drives generation and checking; the build does not delete obsolete files. Review and remove obsolete output explicitly when changing the manifest. Git diff remains a separate final guard for other tracked changes. The static CI job uses pinned actions and read-only repository permissions. Automated accessibility contracts check native progress labels, explicit metric absence states, and calculated WCAG contrast (at least 4.5:1) for opaque semantic text tokens against the declared page, card and soft surfaces in both skins, dark/auto-dark and print palettes. The contrast test reads source tokens, not browser-computed styles; it does not verify cascade behavior, forced colours, native progress appearance or decorative borders. These checks do not replace screen/print or assistive-technology QA.
+
+A separate CI job installs pinned development dependencies and checks the
+framework adapters and generated scoped stylesheet.
+
+```sh
+npm ci --ignore-scripts
+npm run test:react
+npm run test:solid
+npm run test:types
+npm run check:framework-styles
+```
 
 Generated examples in `examples/generated/` are reproducible local previews. Static structural checks pass; **screen/print visual QA has not been completed**. CSS requests table-header repetition and row break avoidance, but pagination remains browser-dependent. No pixel-exact PDF or page numbering guarantee.
 

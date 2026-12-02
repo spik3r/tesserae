@@ -1,0 +1,108 @@
+# Use Tesserae in a Foundry web app
+
+Foundry produces `tesserae/v1` JSON. Tesserae presents that JSON with native
+elements, shared styles and explicit validation. The host app owns navigation,
+data loading, and when to show a newer model. For the fictional dashboard used
+in both adapter checks, start with the [recorded Foundry export](../test/fixtures/foundry/dashboard-producer-export.json).
+The [fixture guide](../test/fixtures/foundry/README.md) pins the producer and
+shows how to recreate the exact JSON.
+
+## Pin the package and framework
+
+Use an app with React 19 and ReactDOM 19, or Solid 1.9. Install Tesserae
+from a reviewed Git revision and commit the app lockfile. This revision includes
+both adapters and their TypeScript declarations.
+
+```sh
+TESSERAE_REF=6aad063c668cf9cd04949a722ffdcf6c71f2fa66
+npm install "git+https://github.com/spik3r/tesserae.git#${TESSERAE_REF}"
+```
+
+npm can resolve a GitHub dependency over SSH. For a build runner that installs
+local archives, run `npm pack` from the pinned Tesserae checkout and install the
+resulting `.tgz` in the app. The app supplies its own framework peer.
+
+## Render the same model in either app
+
+Copy the fictional export to `dashboard.json` in your example source directory.
+In React, use this component inside your app's main landmark.
+
+```jsx
+import { Dashboard } from 'tesserae/react';
+import 'tesserae/framework.css';
+import model from './dashboard.json';
+
+export function Handoff() {
+  return <Dashboard as="section" model={model} />;
+}
+```
+
+In Solid, use the Solid export with the same fixture and stylesheet.
+
+```jsx
+import { Dashboard } from 'tesserae/solid';
+import 'tesserae/framework.css';
+import model from './dashboard.json';
+
+export function Handoff() {
+  return <Dashboard as="section" model={model} />;
+}
+```
+
+Omit `as` if the adapter should supply the document's main landmark. Import
+the scoped stylesheet through the host's usual CSS pipeline. When rendering
+a single card, place it inside a `.ts-scope` wrapper and apply your chosen
+theme to that wrapper.
+
+Make the exact model used for server rendering available to the host's first
+client render. For later data, pass a replacement model prop in React or
+replace the value in a Solid signal or store. The server and browser render
+the supplied model order and values. Measured `0` and an explicit
+`"state": "unknown"` stay distinct.
+
+Both adapters render `Report` with an explicit `kind: "report"`. Use the
+fictional report to exercise the report-only cards. The pinned Foundry fixture
+covers the dashboard export. [Fictional report](../examples/report.json)
+
+For TypeScript, import `DashboardModel`, `ReportModel` or a card model type from
+your framework's subpath. Use `satisfies DashboardModel` for a model written in
+TypeScript. Inputs read from a JSON file still use runtime validation.
+[React usage](../react/README.md) · [Solid usage](../solid/README.md)
+
+## Check repeatability in the host
+
+Use the same producer revision, Tesserae revision, host lockfile and input
+when comparing builds. Check component order, table column and row order, and
+literal text. Server output repeats byte for byte within one pinned renderer.
+Compare native structure and visible text across frameworks because their
+hydration markers can differ.
+
+From a Tesserae checkout, run the framework checks for SSR parity, hydration,
+generated styles and TypeScript:
+
+```sh
+npm ci --ignore-scripts
+npm run test:react
+npm run test:solid
+npm run test:types
+npm run check:framework-styles
+```
+
+For a self-contained HTML file, use the [Node CLI](../html/README.md#json-command-line-interface)
+with the same JSON fixture.
+
+## Recorded consumer checks
+
+On 2 December 2026, separate Vite apps installed a packed Tesserae revision
+[`9ab922b`](https://github.com/spik3r/tesserae/commit/9ab922b4c762d7ef2e9a5cee1f5fa328083d7aea).
+Two production builds per app produced byte-identical assets. Both browser
+checks rendered the pinned Foundry model and updated it through host state.
+
+| Host | Runtime and build | Browser observations |
+| --- | --- | --- |
+| React | Node 22.22.1, React and ReactDOM 19.3.1, Vite 7.3.8, React plugin 5.2.0 | Chromium 141.0.7390.37 preserved source order, escaped literal text and keyboard table scrolling at 360 px. Host heading and footer styles were unchanged. |
+| Solid | Node 24.22.2, Solid 1.9.20, Vite 8.4.0, Solid plugin 2.11.17 | Chrome 158.0.8127.91 rendered the dashboard and worked report. Host updates kept their section nodes while replacing table and metric data. The build source map records the Solid browser export. |
+
+The browser checks cover those client builds. The documented Git pin
+and declarations also passed in separate TypeScript apps. The server and
+hydration proofs run in CI with React 19.3.1 and Solid 1.9.14.
