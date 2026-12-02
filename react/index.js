@@ -1,4 +1,6 @@
 import { createElement } from 'react';
-import { createDashboardComponents } from './dashboard.js';
+import { createPresentationComponents } from './dashboard.js';
 
-export const {Dashboard, Metric, Status, Progress, Table} = createDashboardComponents(createElement);
+export const {
+  Dashboard, Report, Metric, Status, Progress, Table, Section, Callout, Metadata, GroupedTable, Recommendations,
+} = createPresentationComponents(createElement);

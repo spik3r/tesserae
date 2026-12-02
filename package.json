@@ -28,7 +28,7 @@
     "check:examples": "node scripts/check-examples.js",
     "build:framework-styles": "node scripts/framework-styles.js",
     "check:framework-styles": "node scripts/framework-styles.js --check",
-    "test:react": "node react/verify-dashboard.mjs",
+    "test:react": "node react/verify-dashboard.mjs && node react/verify-report.mjs",
     "test:solid": "node solid/build.mjs --check && node solid/verify-dashboard.mjs"
   },
   "engines": {
