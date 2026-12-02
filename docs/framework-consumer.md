@@ -14,7 +14,7 @@ from a reviewed Git revision and commit the app lockfile. This revision includes
 both adapters and their TypeScript declarations.
 
 ```sh
-TESSERAE_REF=6aad063c668cf9cd04949a722ffdcf6c71f2fa66
+TESSERAE_REF=31f4aaf206ef05aee109a58ff7956d2ca6f0439e
 npm install "git+https://github.com/spik3r/tesserae.git#${TESSERAE_REF}"
 ```
 

@@ -5,6 +5,7 @@ import {
   Callout, Dashboard, GroupedTable, Metadata, Metric, Progress, Recommendations, Report, Section, Status, Table,
 } from 'tesserae/solid';
 import type { DashboardModel, ReportModel, TableComponent } from 'tesserae/solid';
+import 'tesserae/framework.css';
 
 const table = {
   type: 'table', title: 'Evidence', columns: ['Name', 'Note'], rows: [['Example', 'Pending']], rowHeaders: true,
