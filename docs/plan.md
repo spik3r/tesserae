@@ -1,5 +1,19 @@
 # Scoped delivery plan
 
+## Framework adapters, 2 December 2026
+
+| Step | Acceptance |
+| --- | --- |
+| Share input validation and scope the styles. | Static examples remain byte-identical. The embedded stylesheet applies to Tesserae content inside an app shell. |
+| Build React and Solid dashboards in parallel. | Public package imports render the worked dashboard and pinned Foundry export in source order. Hydration reuses server DOM and handles model replacement. |
+| Add report pages and standalone cards. | Worked, RTL and remediation reports match native HTML structure. Report hydration preserves empty states and distinguishes unknown from measured zero. |
+| Check package adoption. | The shared model types compile from both public subpaths. Use the same fixture in either host app. [Foundry web app guide](framework-consumer.md) |
+
+For a new Foundry use case, first pin a representative producer export and
+verify its output through the intended host. The framework adapters cover
+presentation of dashboards and reports. App routing, data loading and actions
+belong to the host.
+
 ## Next work, 1 December 2026
 
 Reviewed against main `3818826607295deac6161bfcaeccae710cdf9fc4`.
@@ -20,7 +34,7 @@ only, not other fixtures, browsers or assistive technology.
 | Later, conditional | Exercise custom post routes in the existing [anonymous Jekyll shell](jekyll-article-proof.md) after the presentation work. Reuse the existing frozen profiles rather than adding another shell. | Verify previous/next links, canonical URLs and feed entry IDs separately at root and `/blog`; a bad prefix or broken neighbour must fail. Record which profiles actually ran. Without a compatible pinned environment, stop at the existing recorded checks. This cannot approve a real blog move, redirects, hosted Pages or a framework port. |
 
 Keep HTML/CSS offline and preserve the existing JSON and CSS entry points.
-Only a demonstrated consumer need should prompt an adapter or schema proposal.
+Pin a consumer fixture before expanding the adapter or model contract.
 No real site, operational data or external assets are needed for these tasks.
 
 ## Delivered slices and open limits
@@ -41,5 +55,4 @@ Exports, filters and loading controls are not present. Future exports must defin
 - **Pages activation:** the opt-in [Pages 232 profile](jekyll-pages-proof.md) passes the same sixteen cases on Ruby 3.3.11 with the default plugins plus SEO/feed, safe mode and no theme. Ruby 4 resolution fails on CommonMarker. Hosted/runtime parity, remaining plugin features and real blog ownership remain unverified.
 - **Composed article shell:** the [anonymous article proof](jekyll-article-proof.md) now combines ordered native navigation, skip/main, article/site footers and prose with the metadata foundation. Sequence, single and empty cases cover default dated routes at root and `/blog`; the proof distinguishes real builds/activation from Node contracts. Use this existing composition for the next permitted presentation review instead of adding duplicate shell fixtures. Custom-route neighbours, real navigation/excerpts, redirects/subscriptions and browser/keyboard/print acceptance remain separate gates.
 - **Article archive:** the [anonymous archive proof](jekyll-archive-proof.md) adds native article cards and descriptive read links with escaped plain-text descriptions by default. Rendered Jekyll excerpts require explicit boolean opt-in for trusted site-author content; arbitrary HTML is not sanitized. Populated/empty and opt-in boundary examples reuse the existing shell and frozen profiles. Real excerpt policy and presentation acceptance remain separate.
-- **Then:** React and Solid implementations only when a concrete consumer warrants them; reuse token and fixture contracts rather than copy the HTML renderer.
-- Expand to complex interactive applications progressively. Do not claim chart interactions, routing, exports, hydration or framework support from directories alone.
+- **React and Solid:** both adapters expose dashboard and report pages, nine standalone cards and the shared model types. The Foundry dashboard export is a fixture for both adapter paths.
