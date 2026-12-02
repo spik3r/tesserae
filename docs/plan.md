@@ -14,6 +14,14 @@ verify its output through the intended host. The framework adapters cover
 presentation of dashboards and reports. App routing, data loading and actions
 belong to the host.
 
+## Framework report printing, 2 December 2026
+
+The A4 check passed for standalone HTML, React and Solid. Each weekly
+snapshot fit one page, and the 84-row table kept its headings and row order
+across four pages. The check also distinguishes omitted cards from explicit
+missing, unknown and measured zero. Replay it when report layout, print CSS
+or the intended host's paper settings change. [Check and replay](framework-print.md)
+
 ## Next work, 1 December 2026
 
 Reviewed against main `3818826607295deac6161bfcaeccae710cdf9fc4`.
