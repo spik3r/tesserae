@@ -3,6 +3,7 @@ import {
   Callout, Dashboard, GroupedTable, Metadata, Metric, Progress, Recommendations, Report, Section, Status, Table,
 } from 'tesserae/react';
 import type {DashboardModel, ReportModel} from 'tesserae/react';
+import 'tesserae/framework.css';
 
 const dashboard = {
   version: 'tesserae/v1',

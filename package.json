@@ -14,7 +14,10 @@
     "./theme.css": "./html/tesserae.css",
     "./themes/tokens.css": "./themes/tokens.css",
     "./common/options": "./common/options.js",
-    "./framework.css": "./common/framework.css",
+    "./framework.css": {
+      "types": "./common/framework.css.d.ts",
+      "default": "./common/framework.css"
+    },
     "./react": {
       "types": "./react/index.d.ts",
       "default": "./react/index.js"
