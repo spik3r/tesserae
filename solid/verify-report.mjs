@@ -5,14 +5,14 @@ import { assertStaticParity, clientDocument, documentFor, runClientProof, semant
 const fixture = name => JSON.parse(readFileSync(new URL(`../examples/${name}.json`, import.meta.url), 'utf8'));
 
 async function verifyServer() {
-  const {Callout, GroupedTable, Metadata, Recommendations, Report, Section} = await import('./server.js');
+  const {Callout, GroupedTable, Metadata, Recommendations, Report, Section} = await import('tesserae/solid');
   const {createComponent} = await import('solid-js');
   const {generateHydrationScript, renderToString} = await import('solid-js/web');
   const {renderPage} = await import('../html/index.js');
   const render = (Component, props) => renderToString(() => createComponent(Component, props));
   const worked = fixture('report');
   const rtl = {...worked, lang: 'ar', dir: 'rtl', theme: 'sand', mode: 'dark', density: 'compact'};
-  for (const model of [worked, rtl, fixture('remediation-snapshot-a'), fixture('remediation-snapshot-b')]) {
+  for (const model of [worked, rtl, fixture('rtl-report'), fixture('remediation-snapshot-a'), fixture('remediation-snapshot-b')]) {
     const snapshot = JSON.stringify(model);
     const markup = render(Report, {model});
     assert.equal(render(Report, {model}), markup, 'same report model produces the same server output');
@@ -74,7 +74,7 @@ async function verifyServer() {
     {code: 'ERR_TESSERAE_VALIDATION', path: '$.kind'});
 
   runClientProof(import.meta.url, {model: worked, html: render(Report, {model: worked}), bootstrap: generateHydrationScript()});
-  console.log('Solid report server output matches static HTML across four report fixtures and literal-text input');
+  console.log('Solid report server output matches static HTML across five report fixtures and literal-text input');
 }
 
 async function verifyClient() {
@@ -83,7 +83,7 @@ async function verifyClient() {
   const window = clientDocument(payload);
   const {createComponent, createSignal} = await import('solid-js');
   const {hydrate} = await import('solid-js/web');
-  const {Report} = await import('./client.js');
+  const {Report} = await import('tesserae/solid');
 
   const root = window.document.getElementById('root');
   const main = root.querySelector('main.ts-report');
