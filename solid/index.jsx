@@ -2,7 +2,7 @@ import { createMemo, Index, Show } from 'solid-js';
 import { Dynamic } from 'solid-js/web';
 import { englishAttributes, normalizeDashboard, normalizeDashboardComponent } from '../common/dashboard.js';
 import { normalizeReport, normalizeReportComponent } from '../common/report.js';
-import { choice, invalid, language, metricHeadingTag } from '../common/validation.js';
+import { choice, invalid, language, metricHeadingTag, pageHeadingTags } from '../common/validation.js';
 
 function standaloneCard(Card, props, type, normalizeComponent = normalizeDashboardComponent, headingTag) {
   const data = createMemo(() => {
@@ -14,13 +14,20 @@ function standaloneCard(Card, props, type, normalizeComponent = normalizeDashboa
   return <Card data={data()} lang={lang()} sectionLang={lang()} headingTag={headingTag?.()} />;
 }
 
+function CardHeading(props) {
+  const tag = () => props.standaloneTag ?? props.headings?.card ?? 'h2';
+  return (
+    <Show when={tag() !== 'h2'} fallback={<h2>{props.title}</h2>}>
+      <Dynamic component={tag()} {...(props.headings ? {class: 'ts-card-heading'} : {})}>{props.title}</Dynamic>
+    </Show>
+  );
+}
+
 function MetricCard(props) {
   const absentLanguage = createMemo(() => props.data.state === 'value' ? {} : englishAttributes(props.lang));
   return (
     <section class="ts-card ts-metric" lang={props.sectionLang}>
-      {props.headingTag && props.headingTag !== 'h2'
-        ? <Dynamic component={props.headingTag}>{props.data.title}</Dynamic>
-        : <h2>{props.data.title}</h2>}
+      <CardHeading title={props.data.title} headings={props.headings} standaloneTag={props.headingTag} />
       <p class="ts-value" lang={absentLanguage().lang} dir={absentLanguage().dir}>
         {props.data.displayValue}
         <Show when={props.data.state === 'value' && props.data.unit}>
@@ -37,7 +44,7 @@ function MetricCard(props) {
 function StatusCard(props) {
   return (
     <section class="ts-card" lang={props.sectionLang}>
-      <h2>{props.data.title}</h2>
+      <CardHeading title={props.data.title} headings={props.headings} />
       <p class="ts-status" data-tone={props.data.tone}>{props.data.label}</p>
     </section>
   );
@@ -47,7 +54,7 @@ function ProgressCard(props) {
   const range = () => `${props.data.value} / ${props.data.max}`;
   return (
     <section class="ts-card" lang={props.sectionLang}>
-      <h2>{props.data.title}</h2>
+      <CardHeading title={props.data.title} headings={props.headings} />
       <label>
         {props.data.label}
         <progress max={props.data.max} value={props.data.value}>{range()}</progress>
@@ -96,7 +103,7 @@ function TableCard(props) {
 function SectionCard(props) {
   return (
     <section class="ts-card ts-wide" lang={props.sectionLang}>
-      <h2>{props.data.title}</h2>
+      <CardHeading title={props.data.title} headings={props.headings} />
       <Index each={props.data.paragraphs}>{paragraph => <p>{paragraph()}</p>}</Index>
     </section>
   );
@@ -105,7 +112,7 @@ function SectionCard(props) {
 function CalloutCard(props) {
   return (
     <aside class="ts-card ts-callout ts-wide" lang={props.sectionLang}>
-      <h2>{props.data.title}</h2>
+      <CardHeading title={props.data.title} headings={props.headings} />
       <p>{props.data.text}</p>
     </aside>
   );
@@ -115,7 +122,7 @@ function MetadataCard(props) {
   const english = createMemo(() => englishAttributes(props.lang));
   return (
     <section class="ts-card ts-wide" lang={props.sectionLang}>
-      <h2>{props.data.title}</h2>
+      <CardHeading title={props.data.title} headings={props.headings} />
       <dl class="ts-metadata">
         <Index each={props.data.entries}>{entry => <div><dt>{entry().label}</dt><dd>{entry().value}</dd></div>}</Index>
       </dl>
@@ -130,7 +137,7 @@ function GroupedTableCard(props) {
   const english = createMemo(() => englishAttributes(props.lang));
   return (
     <section class="ts-card ts-wide ts-table-group" lang={props.sectionLang}>
-      <h2>{props.data.title}</h2>
+      <CardHeading title={props.data.title} headings={props.headings} />
       <Show when={props.data.description}><p>{props.data.description}</p></Show>
       <Show when={props.data.groups.length} fallback={<p lang={english().lang} dir={english().dir}>No groups</p>}>
         <Index each={props.data.groups}>{group => <TableCard data={group()} lang={props.lang} />}</Index>
@@ -141,16 +148,19 @@ function GroupedTableCard(props) {
 
 function RecommendationsCard(props) {
   const english = createMemo(() => englishAttributes(props.lang));
+  const itemTag = () => props.headings?.item ?? 'h3';
   return (
     <section class="ts-card ts-wide" lang={props.sectionLang}>
-      <h2>{props.data.title}</h2>
+      <CardHeading title={props.data.title} headings={props.headings} />
       <Show when={props.data.items.length} fallback={
         <p lang={english().lang} dir={english().dir}>No recommendations supplied</p>
       }>
         <ol class="ts-recommendations">
           <Index each={props.data.items}>{item => (
             <li>
-              <h3>{item().title}</h3>
+              <Show when={itemTag() !== 'h3'} fallback={<h3>{item().title}</h3>}>
+                <Dynamic component={itemTag()} class="ts-item-heading">{item().title}</Dynamic>
+              </Show>
               <p>{item().action}</p>
               <Show when={item().rationale}>
                 <p><strong lang={english().lang} dir={english().dir}>Rationale:</strong>{' '}{item().rationale}</p>
@@ -225,6 +235,7 @@ function Presentation(props) {
   const model = () => props.model;
   const english = createMemo(() => englishAttributes(model().lang));
   const tag = createMemo(() => choice(props.as === undefined ? 'main' : props.as, ['main', 'section'], '$.as'));
+  const headings = createMemo(() => pageHeadingTags(props.headingLevel));
   return (
     <Dynamic component={tag()} class={`ts-page ts-${model().kind}`} lang={model().lang} dir={model().dir}
       aria-label={tag() === 'section' ? model().title : undefined}
@@ -232,12 +243,14 @@ function Presentation(props) {
       <header class="ts-header">
         <p class="ts-eyebrow" lang={model().defaultCategory ? english().lang : undefined}
           dir={model().defaultCategory ? english().dir : undefined}>{model().category}</p>
-        <h1>{model().title}</h1>
+        <Show when={headings().title !== 'h1'} fallback={<h1>{model().title}</h1>}>
+          <Dynamic component={headings().title} class="ts-page-heading">{model().title}</Dynamic>
+        </Show>
         <Show when={model().subtitle}><p>{model().subtitle}</p></Show>
       </header>
       <div class="ts-grid">
         <Index each={model().components}>{component => (
-          <Dynamic component={cards[component().type]} data={component()} lang={model().lang} />
+          <Dynamic component={cards[component().type]} data={component()} lang={model().lang} headings={headings()} />
         )}</Index>
       </div>
       <footer lang={model().defaultFooter ? english().lang : undefined}
@@ -248,10 +261,10 @@ function Presentation(props) {
 
 export function Dashboard(props) {
   const model = createMemo(() => normalizeDashboard(props.model));
-  return <Presentation model={model()} as={props.as} />;
+  return <Presentation model={model()} as={props.as} headingLevel={props.headingLevel} />;
 }
 
 export function Report(props) {
   const model = createMemo(() => normalizeReport(props.model));
-  return <Presentation model={model()} as={props.as} />;
+  return <Presentation model={model()} as={props.as} headingLevel={props.headingLevel} />;
 }

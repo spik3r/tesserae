@@ -23,12 +23,12 @@ const report = {
 
 const DashboardView: Component<ComponentProps<typeof Dashboard>> = props => {
   const [model] = createSignal(props.model);
-  return <Dashboard model={model()} as={props.as} />;
+  return <Dashboard model={model()} as={props.as} headingLevel={props.headingLevel} />;
 };
 const app: JSX.Element = (
   <main>
-    <DashboardView model={dashboard} as="section" />
-    <Report model={report} as="section" />
+    <DashboardView model={dashboard} as="section" headingLevel={2} />
+    <Report model={report} as="section" headingLevel={4} />
     <Metric component={{type: 'metric', title: 'Previous month', state: 'unknown'}} />
     <Status component={{type: 'status', title: 'Service', label: 'Ready'}} />
     <Progress component={{type: 'progress', title: 'Run', label: 'Checks', value: 0, max: 10}} />
@@ -48,6 +48,10 @@ void app;
 <Report model={dashboard} />;
 // @ts-expect-error Only main and section wrappers are accepted.
 <Dashboard model={dashboard} as="div" />;
+// @ts-expect-error A page needs two more native heading ranks.
+<Dashboard model={dashboard} headingLevel={5} />;
+// @ts-expect-error A heading level is numeric.
+<Report model={report} headingLevel="2" />;
 // @ts-expect-error Unknown metric states cannot carry numeric values.
 <Metric component={{type: 'metric', title: 'Total', state: 'unknown', value: 0}} />;
 // @ts-expect-error A table component cannot be rendered as a status card.
