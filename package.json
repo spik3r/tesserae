@@ -14,7 +14,8 @@
     "./theme.css": "./html/tesserae.css",
     "./themes/tokens.css": "./themes/tokens.css",
     "./common/options": "./common/options.js",
-    "./framework.css": "./common/framework.css"
+    "./framework.css": "./common/framework.css",
+    "./react": "./react/index.js"
   },
   "scripts": {
     "test": "node scripts/styles.js --check && node scripts/check-examples.js && node --test",
@@ -22,12 +23,24 @@
     "build:examples": "node scripts/styles.js && node scripts/examples.js",
     "check:examples": "node scripts/check-examples.js",
     "build:framework-styles": "node scripts/framework-styles.js",
-    "check:framework-styles": "node scripts/framework-styles.js --check"
+    "check:framework-styles": "node scripts/framework-styles.js --check",
+    "test:react": "node react/verify-dashboard.mjs"
   },
   "engines": {
     "node": ">=22"
   },
   "devDependencies": {
-    "postcss": "8.5.32"
+    "jsdom": "25.0.1",
+    "postcss": "8.5.32",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    }
   }
 }

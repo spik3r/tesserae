@@ -8,12 +8,12 @@ Reusable presentation components and themes, starting with **plain HTML/CSS**. T
 common/    Framework-neutral vocabulary and component contract
 themes/   Shared semantic CSS tokens, skins, density and colour modes
 html/     Implemented: plain CSS assets and a static Node HTML renderer
-react/    Planned: React components (not implemented or exported)
+react/    React 19 dashboards and standalone cards
 solid/    Planned: Solid components (not implemented or exported)
 jekyll/   Experimental Liquid proof + tested synthetic fixture (not exported)
 ```
 
-Shared layers do not import a renderer. Future adapters consume shared tokens and the same semantic component contract, but own their framework-specific markup/lifecycle. No React, Solid or Ruby dependency is required today.
+The [React adapter](react/README.md) shares dashboard validation and tokens with HTML. It owns its React markup and lifecycle. The HTML renderer and CLI run without React, Solid or Ruby.
 
 - **[Shared contract](common/README.md):** metrics, status, progress, narrative sections, callouts, metadata, grouped tables and ordered recommendations.
 - **[Themes](themes/README.md):** slate/sand skins; independent light/dark/auto modes and compact/comfortable density.

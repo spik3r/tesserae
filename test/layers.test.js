@@ -45,15 +45,15 @@ test('CSS-only example loads an existing local bundle without scripts', () => {
   assert.match(html, /Record the north loop count before closing the handoff/);
 });
 
-test('only implemented layers are exported; reserved adapters are honest', async () => {
+test('package export targets exist without loading framework peers', async () => {
   const pkg = JSON.parse(read('package.json'));
   for (const [name, target] of Object.entries(pkg.exports)) {
     assert.ok(existsSync(new URL(`../${target}`, import.meta.url)), `${name} resolves`);
   }
-  for (const framework of ['react', 'solid']) {
-    assert.match(read(`${framework}/README.md`), /not implemented, exported or installable/);
-    await assert.rejects(import(`tesserae/${framework}`), {code:'ERR_PACKAGE_PATH_NOT_EXPORTED'});
-  }
+  assert.equal(pkg.exports['./react'], './react/index.js');
+  assert.equal(pkg.peerDependenciesMeta.react.optional, true);
+  assert.match(read('solid/README.md'), /not implemented, exported or installable/);
+  await assert.rejects(import('tesserae/solid'), {code:'ERR_PACKAGE_PATH_NOT_EXPORTED'});
 });
 
 test('Jekyll proof stays unexported with explicit integration and manual QA limits', async () => {
