@@ -14,7 +14,7 @@ from a reviewed Git revision and commit the app lockfile. This revision includes
 both adapters and their TypeScript declarations.
 
 ```sh
-TESSERAE_REF=31f4aaf206ef05aee109a58ff7956d2ca6f0439e
+TESSERAE_REF=acc7d845d26c5abe1c616fd933f318f33a63ac33
 npm install "git+https://github.com/spik3r/tesserae.git#${TESSERAE_REF}"
 ```
 
@@ -52,7 +52,9 @@ export function Handoff() {
 Omit `as` if the adapter should supply the document's main landmark. Import
 the scoped stylesheet through the host's usual CSS pipeline. When rendering
 a single card, place it inside a `.ts-scope` wrapper and apply your chosen
-theme to that wrapper.
+theme to that wrapper. With the pin above, use `headingLevel={3}` on a
+standalone `Metric` under a host `h2`. It defaults to `h2` and does not change
+the headings of cards rendered from a dashboard or report model.
 
 Make the exact model used for server rendering available to the host's first
 client render. For later data, pass a replacement model prop in React or
@@ -103,6 +105,8 @@ checks rendered the pinned Foundry model and updated it through host state.
 | React | Node 22.22.1, React and ReactDOM 19.3.1, Vite 7.3.8, React plugin 5.2.0 | Chromium 141.0.7390.37 preserved source order, escaped literal text and keyboard table scrolling at 360 px. Host heading and footer styles were unchanged. |
 | Solid | Node 24.22.2, Solid 1.9.20, Vite 8.4.0, Solid plugin 2.11.17 | Chrome 158.0.8127.91 rendered the dashboard and worked report. Host updates kept their section nodes while replacing table and metric data. The build source map records the Solid browser export. |
 
-The browser checks cover those client builds. The documented Git pin
-and declarations also passed in separate TypeScript apps. The server and
-hydration proofs run in CI with React 19.3.1 and Solid 1.9.14.
+The browser checks cover those client builds. Separately, a packed install of
+[`acc7d84`](https://github.com/spik3r/tesserae/commit/acc7d845d26c5abe1c616fd933f318f33a63ac33) passed strict TypeScript checks in NodeNext and Bundler
+resolution and rendered a standalone `Metric` as `h3` on the server in both
+frameworks. The server and hydration proofs run in CI with React 19.3.1 and
+Solid 1.9.14.
