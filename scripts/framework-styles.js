@@ -21,6 +21,7 @@ components.walkRules(rule => {
     return;
   }
   rule.selectors = rule.selectors.flatMap(selector => {
+    if (selector === 'h2') return [`${scope} h2`, `${scope} .ts-metric > :is(h1,h3,h4,h5,h6)`];
     if (selector === '*') return [scope, `${scope} *`];
     if (/^\.ts-(?:page|report)(?:\s|$)/u.test(selector)) return scope + selector;
     return `${scope} ${selector}`;

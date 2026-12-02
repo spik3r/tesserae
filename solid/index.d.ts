@@ -5,7 +5,7 @@ import type {
   DashboardModel,
   GroupedTableComponent,
   MetadataComponent,
-  MetricComponent,
+  MetricProps,
   PageProps,
   ProgressComponent,
   RecommendationsComponent,
@@ -19,7 +19,7 @@ export type * from '../common/model.js';
 
 export const Dashboard: Component<PageProps<DashboardModel>>;
 export const Report: Component<PageProps<ReportModel>>;
-export const Metric: Component<CardProps<MetricComponent>>;
+export const Metric: Component<MetricProps>;
 export const Status: Component<CardProps<StatusComponent>>;
 export const Progress: Component<CardProps<ProgressComponent>>;
 export const Table: Component<CardProps<TableComponent>>;

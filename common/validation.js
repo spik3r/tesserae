@@ -30,6 +30,11 @@ export function choice(value, values, path) {
   return value;
 }
 
+// Only native heading tags may be selected by a standalone metric host.
+export function metricHeadingTag(level = 2) {
+  return `h${choice(level, [1, 2, 3, 4, 5, 6], '$.headingLevel')}`;
+}
+
 export function language(value, path) {
   if (typeof value !== 'string' || value.length > 128) invalid(TypeError, 'Expected bounded language tag', path);
   try { Intl.getCanonicalLocales(value); }

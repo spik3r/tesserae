@@ -60,3 +60,7 @@ export const cards = <>
 <Metric component={{type: 'metric', title: 'Prior shift', state: 'unknown', value: 0}} />;
 // @ts-expect-error A measured metric needs a value.
 <Metric component={{type: 'metric', title: 'Intake count', state: 'value'}} />;
+
+<Metric component={{type: 'metric', title: 'Nested', value: 0}} headingLevel={3} />;
+// @ts-expect-error Only native numeric heading levels are supported.
+<Metric component={{type: 'metric', title: 'Nested', value: 0}} headingLevel={7} />;

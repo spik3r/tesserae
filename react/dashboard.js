@@ -1,15 +1,15 @@
 import { englishAttributes, normalizeDashboard, normalizeDashboardComponent } from '../common/dashboard.js';
 import { normalizeReport, normalizeReportComponent } from '../common/report.js';
-import { choice, invalid, language } from '../common/validation.js';
+import { choice, invalid, language, metricHeadingTag } from '../common/validation.js';
 import { createReportRenderers } from './report.js';
 
 export function createPresentationComponents(h) {
   if (typeof h !== 'function') throw new TypeError('Provide React.createElement');
 
-  function metric(component, english, attributes) {
+  function metric(component, english, attributes, headingTag = 'h2') {
     const {title, state, displayValue, unit, description} = component;
     return h('section', {className: 'ts-card ts-metric', ...attributes},
-      h('h2', null, title),
+      h(headingTag, null, title),
       h('p', {className: 'ts-value', ...(state === 'value' ? null : english)},
         displayValue,
         state === 'value' && unit ? ' ' : null,
@@ -79,14 +79,14 @@ export function createPresentationComponents(h) {
   function Dashboard(props) { return renderPage(normalizeDashboard, props); }
   function Report(props) { return renderPage(normalizeReport, props); }
 
-  function renderComponent({component, lang}, type, normalize = normalizeDashboardComponent) {
+  function renderComponent({component, lang}, type, normalize = normalizeDashboardComponent, headingTag) {
     const normalized = normalize(component);
     if (normalized.type !== type) invalid(TypeError, `Expected a ${type} component`, '$.type');
     const locale = lang === undefined ? undefined : language(lang, '$.lang');
-    return renderers[type](normalized, englishAttributes(locale), {lang: locale});
+    return renderers[type](normalized, englishAttributes(locale), {lang: locale}, headingTag);
   }
 
-  function Metric(props) { return renderComponent(props, 'metric'); }
+  function Metric(props) { return renderComponent(props, 'metric', normalizeDashboardComponent, metricHeadingTag(props.headingLevel)); }
   function Status(props) { return renderComponent(props, 'status'); }
   function Progress(props) { return renderComponent(props, 'progress'); }
   function Table(props) { return renderComponent(props, 'table'); }
