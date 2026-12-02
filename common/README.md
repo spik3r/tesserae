@@ -6,7 +6,7 @@ Adapters should agree on meaning: zero differs from missing/unknown/not-applicab
 
 Before adding an adapter, introduce shared fixtures to prove equivalent content, labels and invalid-data handling. Keep escaping at each renderer's output boundary, not in shared input data. Do not pass raw HTML between adapters.
 
-Report adapters can represent metadata as ordered label/value pairs and grouped tables as ordered tables sharing column meanings. Preserve group captions and row/column header relationships; grouping does not infer categories, counts, severity or conclusions. These additions remain HTML implementations until another adapter is verified.
+Report adapters can represent metadata as ordered label/value pairs and grouped tables as ordered tables sharing column meanings. Preserve group captions and row/column header relationships; grouping does not infer categories, counts, severity or conclusions. `report.js` checks these shapes and shares the table budget across groups. It returns the nested groups as ordinary checked tables.
 
 Recommendations preserve supplied item order and explicit action, rationale, owner and status text. Order is not inferred priority; missing context does not imply approval or completion. Native semantics and safe escaping remain adapter responsibilities.
 
