@@ -11,3 +11,10 @@ Report adapters can represent metadata as ordered label/value pairs and grouped 
 Recommendations preserve supplied item order and explicit action, rationale, owner and status text. Order is not inferred priority; missing context does not imply approval or completion. Native semantics and safe escaping remain adapter responsibilities.
 
 Document `lang` describes the caller's text language; optional `dir` sets its base writing direction independently. Neither translates content, reformats numbers nor reverses arrays. Adapters should preserve these semantics and distinguish any built-in labels' language from supplied text. The HTML renderer currently accepts bounded Unicode language tags and retains English built-in labels with explicit English metadata on non-English pages. The shared dashboard helper supplies the language attributes for built-in English labels.
+
+For embedded dashboards, import `tesserae/framework.css`. Styles apply within
+`.ts-page` or `.ts-scope`. To use individual cards, wrap them in an element
+with `class="ts-scope"` and set its `data-theme`, `data-mode` and
+`data-density` as needed. The host controls page margins and paper size.
+Regenerate the stylesheet with `npm run build:framework-styles` after changing
+the shared tokens or HTML component CSS.
