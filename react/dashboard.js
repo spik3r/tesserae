@@ -1,15 +1,20 @@
 import { englishAttributes, normalizeDashboard, normalizeDashboardComponent } from '../common/dashboard.js';
 import { normalizeReport, normalizeReportComponent } from '../common/report.js';
-import { choice, invalid, language, metricHeadingTag } from '../common/validation.js';
+import { choice, invalid, language, metricHeadingTag, pageHeadingTags } from '../common/validation.js';
 import { createReportRenderers } from './report.js';
 
 export function createPresentationComponents(h) {
   if (typeof h !== 'function') throw new TypeError('Provide React.createElement');
 
-  function metric(component, english, attributes, headingTag = 'h2') {
+  const defaultHeadings = {
+    card: title => h('h2', null, title),
+    item: title => h('h3', null, title),
+  };
+
+  function metric(component, english, attributes, headings = defaultHeadings) {
     const {title, state, displayValue, unit, description} = component;
     return h('section', {className: 'ts-card ts-metric', ...attributes},
-      h(headingTag, null, title),
+      headings.card(title),
       h('p', {className: 'ts-value', ...(state === 'value' ? null : english)},
         displayValue,
         state === 'value' && unit ? ' ' : null,
@@ -17,18 +22,18 @@ export function createPresentationComponents(h) {
       description ? h('p', null, description) : null);
   }
 
-  function status(component, _english, attributes) {
+  function status(component, _english, attributes, headings = defaultHeadings) {
     const {title, tone, label} = component;
     return h('section', {className: 'ts-card', ...attributes},
-      h('h2', null, title),
+      headings.card(title),
       h('p', {className: 'ts-status', 'data-tone': tone}, label));
   }
 
-  function progress(component, _english, attributes) {
+  function progress(component, _english, attributes, headings = defaultHeadings) {
     const {title, label, max, value} = component;
     const range = `${value} / ${max}`;
     return h('section', {className: 'ts-card', ...attributes},
-      h('h2', null, title),
+      headings.card(title),
       h('label', null, label, h('progress', {max, value}, range)),
       h('p', null, range));
   }
@@ -51,14 +56,20 @@ export function createPresentationComponents(h) {
             h('td', {colSpan: columns.length, ...english}, 'No records'))))));
   }
 
-  const renderers = {metric, status, progress, table, ...createReportRenderers(h, table)};
+  const renderers = {metric, status, progress, table, ...createReportRenderers(h, table, defaultHeadings)};
 
-  function renderPage(normalize, {model, as = 'main'}) {
+  function renderPage(normalize, {model, as = 'main', headingLevel}) {
     const landmark = choice(as, ['main', 'section'], '$.as');
+    const tags = pageHeadingTags(headingLevel);
+    const customHeadings = tags.title !== 'h1';
+    const headings = customHeadings ? {
+      card: title => h(tags.card, {className: 'ts-card-heading'}, title),
+      item: title => h(tags.item, {className: 'ts-item-heading'}, title),
+    } : defaultHeadings;
     const page = normalize(model);
     const english = englishAttributes(page.lang);
     const cards = page.components.map((component, index) =>
-      renderers[component.type](component, english, {key: index}));
+      renderers[component.type](component, english, {key: index}, headings));
     return h(landmark, {
       className: `ts-page ts-${page.kind}`,
       lang: page.lang,
@@ -70,7 +81,7 @@ export function createPresentationComponents(h) {
     },
       h('header', {className: 'ts-header'},
         h('p', {className: 'ts-eyebrow', ...(page.defaultCategory ? english : null)}, page.category),
-        h('h1', null, page.title),
+        h(tags.title, customHeadings ? {className: 'ts-page-heading'} : null, page.title),
         page.subtitle ? h('p', null, page.subtitle) : null),
       h('div', {className: 'ts-grid'}, cards),
       h('footer', page.defaultFooter ? english : null, page.footer));
@@ -79,14 +90,17 @@ export function createPresentationComponents(h) {
   function Dashboard(props) { return renderPage(normalizeDashboard, props); }
   function Report(props) { return renderPage(normalizeReport, props); }
 
-  function renderComponent({component, lang}, type, normalize = normalizeDashboardComponent, headingTag) {
+  function renderComponent({component, lang}, type, normalize = normalizeDashboardComponent, headings) {
     const normalized = normalize(component);
     if (normalized.type !== type) invalid(TypeError, `Expected a ${type} component`, '$.type');
     const locale = lang === undefined ? undefined : language(lang, '$.lang');
-    return renderers[type](normalized, englishAttributes(locale), {lang: locale}, headingTag);
+    return renderers[type](normalized, englishAttributes(locale), {lang: locale}, headings);
   }
 
-  function Metric(props) { return renderComponent(props, 'metric', normalizeDashboardComponent, metricHeadingTag(props.headingLevel)); }
+  function Metric(props) {
+    const tag = metricHeadingTag(props.headingLevel);
+    return renderComponent(props, 'metric', normalizeDashboardComponent, {card: title => h(tag, null, title)});
+  }
   function Status(props) { return renderComponent(props, 'status'); }
   function Progress(props) { return renderComponent(props, 'progress'); }
   function Table(props) { return renderComponent(props, 'table'); }
