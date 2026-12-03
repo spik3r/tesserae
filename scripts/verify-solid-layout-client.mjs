@@ -20,7 +20,7 @@ async function verifyClient() {
   const window = clientDocument(payload);
   const {createComponent, createSignal} = await import('solid-js');
   const {hydrate} = await import('solid-js/web');
-  const components = await import('../solid/ui-layout.client.js');
+  const components = await import('tesserae/solid/ui');
   const root = document.getElementById('root');
   const shell = root.querySelector('.ts-app-shell');
   const range = shell.querySelector('input[type=range]');

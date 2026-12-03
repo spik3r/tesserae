@@ -5,10 +5,9 @@ import {renderToString as renderReact} from 'react-dom/server';
 import {createComponent} from 'solid-js';
 import {renderToString as renderSolid} from 'solid-js/web';
 
-const [reactEntry = 'tesserae/react/ui', solidEntry = 'tesserae/solid/ui'] = process.argv.slice(2);
 const frameworks = [
-  ['React', await import(reactEntry), (component, props) => renderReact(createElement(component, props))],
-  ['Solid', await import(solidEntry), (component, props) => renderSolid(() => createComponent(component, props))],
+  ['React', await import('tesserae/react/ui'), (component, props) => renderReact(createElement(component, props))],
+  ['Solid', await import('tesserae/solid/ui'), (component, props) => renderSolid(() => createComponent(component, props))],
 ];
 
 for (const [name, ui, render] of frameworks) {

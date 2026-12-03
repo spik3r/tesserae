@@ -1,6 +1,6 @@
 import { createElement as h } from 'react';
 import { layoutHref } from '../common/ui-layout.js';
-import { fieldAttributes, toggleChoice } from '../common/ui-controls.js';
+import { controlId, fieldAttributes, toggleChoice } from '../common/ui-controls.js';
 
 export function Button({children, variant = 'secondary', type = 'button', pressed, busy = false, disabled, ...rest}) {
   return h('button', {...rest, type, className: 'ts-button', 'data-variant': variant,
@@ -13,7 +13,7 @@ export function LinkButton({children, href, variant = 'secondary', ...rest}) {
 
 export function Field({id, label, description, error, children}) {
   return h('div', {className: 'ts-field'},
-    h('label', {htmlFor: id}, label),
+    h('label', {htmlFor: controlId(id)}, label),
     children,
     description && h('p', {id: `${id}-description`, className: 'ts-field-help'}, description),
     error && h('p', {id: `${id}-error`, className: 'ts-field-error'}, error));
@@ -80,4 +80,4 @@ export function EditorFrame({label, children, actions, diagnostics}) {
     diagnostics);
 }
 
-export { fieldAttributes } from '../common/ui-controls.js';
+export { fieldAttributes };

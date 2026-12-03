@@ -3,9 +3,10 @@ import { JSDOM } from 'jsdom';
 import { createElement } from 'react';
 import { renderToString as renderReact } from 'react-dom/server';
 import { createComponent } from 'solid-js';
-import { renderToString as renderSolid } from 'solid-js/web';
+import { generateHydrationScript, renderToString as renderSolid } from 'solid-js/web';
 import * as react from 'tesserae/react/ui';
 import * as solid from 'tesserae/solid/ui';
+import { runClientProof } from '../solid/verify-helpers.mjs';
 
 const options = [{value: 'north', label: 'North'}, {value: 'south', label: 'South'}, {
   value: 'west', label: 'West', disabled: true,
@@ -20,7 +21,9 @@ function verify(api, render) {
     [LinkButton, {href: '#more', children: 'More'}],
     [Input, {id: 'date', label: 'Date', type: 'date', required: true, description: 'Date hint', error: 'Date error',
       'aria-describedby': 'another-hint'}],
+    [Input, {id: 'initial-value', label: 'Default input', defaultValue: 'preset'}],
     [Textarea, {id: 'notes', label: 'Notes', value: 'A < B', readOnly: true}],
+    [Textarea, {id: 'initial-notes', label: 'Default textarea', defaultValue: '\nA < B'}],
     [Select, {id: 'zone', label: 'Zone', value: 'south', options, onValueChange: ignore}],
     [Checkbox, {id: 'ack', label: 'Reviewed', checked: true, onCheckedChange: ignore}],
     [Switch, {id: 'mode', label: 'Display details', checked: false, onCheckedChange: ignore}],
@@ -41,7 +44,11 @@ function verify(api, render) {
   assert.equal(date.getAttribute('aria-describedby'), 'another-hint date-description date-error');
   assert.equal(date.getAttribute('aria-invalid'), 'true');
   assert.equal(document.querySelector('#date-error').textContent, 'Date error');
+  assert.equal(document.querySelector('#initial-value').value, 'preset');
+  assert.equal(document.querySelector('#initial-value').defaultValue, 'preset');
   assert.equal(document.querySelector('#notes').value, 'A < B');
+  assert.equal(document.querySelector('#initial-notes').value, '\nA < B');
+  assert.equal(document.querySelector('#initial-notes').defaultValue, '\nA < B');
   assert.equal(document.querySelector('#zone').value, 'south');
   assert.equal(document.querySelector('#zone option:last-child').disabled, true);
   assert.equal(document.querySelector('#ack').checked, true);
@@ -61,3 +68,11 @@ function verify(api, render) {
 verify(react, (Component, props) => renderReact(createElement(Component, props)));
 verify(solid, (Component, props) => renderSolid(() => createComponent(Component, props)));
 console.log('Both framework UI exports render native form, button, and frame contracts.');
+
+const defaults = renderSolid(() => [
+  createComponent(solid.Input, {id: 'initial-value', label: 'Default input', defaultValue: 'preset'}),
+  createComponent(solid.Textarea, {id: 'initial-notes', label: 'Default textarea', defaultValue: '\nA < B'}),
+]);
+runClientProof(new URL('./verify-solid-controls-client.mjs', import.meta.url), {
+  html: `<form>${defaults}</form>`, bootstrap: generateHydrationScript(),
+});

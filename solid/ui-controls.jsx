@@ -1,7 +1,7 @@
 import { For, Show, splitProps } from 'solid-js';
-import { Dynamic } from 'solid-js/web';
+import { isServer } from 'solid-js/web';
 import { layoutHref } from '../common/ui-layout.js';
-import { fieldAttributes, toggleChoice } from '../common/ui-controls.js';
+import { controlId, fieldAttributes, toggleChoice } from '../common/ui-controls.js';
 
 export function Button(props) {
   const [local, rest] = splitProps(props, ['children', 'variant', 'type', 'pressed', 'busy', 'disabled']);
@@ -23,17 +23,34 @@ function Messages(props) {
 
 export function Field(props) {
   return <div class="ts-field">
-    <label for={props.id}>{props.label}</label>
+    <label for={controlId(props.id)}>{props.label}</label>
     {props.children}
     <Messages id={props.id} description={props.description} error={props.error} />
   </div>;
 }
 
+function textareaText(value) {
+  const text = value == null ? '' : String(value);
+  // The HTML parser consumes the first line break immediately after <textarea>.
+  return /^[\r\n]/u.test(text) ? `\n${text}` : text;
+}
+
 function TextControl(props) {
-  const [local, rest] = splitProps(props, ['tag', 'id', 'label', 'description', 'error', 'aria-describedby', 'aria-invalid']);
+  const [local, rest] = splitProps(props, ['tag', 'id', 'label', 'description', 'error',
+    'aria-describedby', 'aria-invalid', 'value', 'defaultValue']);
+  const initialValue = local.value ?? local.defaultValue;
+  const controlled = local.value !== undefined;
+  const live = () => controlled ? {value: local.value} : {};
+  const attrs = () => fieldAttributes(local.id, local.description, local.error,
+    local['aria-describedby'], local['aria-invalid']);
   return <Field id={local.id} label={local.label} description={local.description} error={local.error}>
-    <Dynamic component={local.tag} {...rest} {...fieldAttributes(local.id, local.description, local.error,
-      local['aria-describedby'], local['aria-invalid'])} class="ts-input" />
+    {local.tag === 'input'
+      ? isServer
+        ? <input {...rest} {...attrs()} class="ts-input" value={initialValue} />
+        : <input {...rest} {...attrs()} class="ts-input" prop:defaultValue={initialValue ?? ''} {...live()} />
+      : isServer
+        ? <textarea {...rest} {...attrs()} class="ts-input">{textareaText(initialValue)}</textarea>
+        : <textarea {...rest} {...attrs()} class="ts-input" prop:defaultValue={initialValue ?? ''} {...live()} />}
   </Field>;
 }
 
@@ -118,4 +135,4 @@ export function EditorFrame(props) {
   </section>;
 }
 
-export { fieldAttributes } from '../common/ui-controls.js';
+export { fieldAttributes };

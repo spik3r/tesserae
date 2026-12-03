@@ -6,7 +6,7 @@ export { fieldAttributes } from '../common/ui-controls.js';
 
 type Native<Tag extends 'a' | 'button' | 'input' | 'textarea'> = Omit<ComponentPropsWithoutRef<Tag>, 'className'>;
 
-export type ButtonProps = Native<'button'> & {variant?: ButtonVariant; pressed?: boolean; busy?: boolean};
+export type ButtonProps = Omit<Native<'button'>, 'aria-pressed' | 'aria-busy'> & {variant?: ButtonVariant; pressed?: boolean; busy?: boolean};
 export type LinkButtonProps = Native<'a'> & {href: string; variant?: ButtonVariant};
 export type InputProps = Native<'input'> & FieldText;
 export type TextareaProps = Native<'textarea'> & FieldText;

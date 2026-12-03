@@ -3,8 +3,8 @@ import { createElement } from 'react';
 import { renderToString as reactSsr } from 'react-dom/server';
 import { createComponent } from 'solid-js';
 import { generateHydrationScript, renderToString as solidSsr } from 'solid-js/web';
-import * as React from '../react/ui-layout.js';
-import * as Solid from '../solid/ui-layout.server.js';
+import * as React from 'tesserae/react/ui';
+import * as Solid from 'tesserae/solid/ui';
 import { documentFor, runClientProof, semanticTree } from '../solid/verify-helpers.mjs';
 import { interactiveLayout } from './verify-solid-layout-client.mjs';
 

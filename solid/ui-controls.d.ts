@@ -6,10 +6,10 @@ export { fieldAttributes } from '../common/ui-controls.js';
 
 type Native<Props> = Omit<Props, 'class' | 'className' | 'classList'>;
 
-export type ButtonProps = Native<JSX.ButtonHTMLAttributes<HTMLButtonElement>> & {variant?: ButtonVariant; pressed?: boolean; busy?: boolean};
+export type ButtonProps = Omit<Native<JSX.ButtonHTMLAttributes<HTMLButtonElement>>, 'aria-pressed' | 'aria-busy'> & {variant?: ButtonVariant; pressed?: boolean; busy?: boolean};
 export type LinkButtonProps = Native<JSX.AnchorHTMLAttributes<HTMLAnchorElement>> & {href: string; variant?: ButtonVariant};
-export type InputProps = Native<JSX.InputHTMLAttributes<HTMLInputElement>> & FieldText;
-export type TextareaProps = Native<JSX.TextareaHTMLAttributes<HTMLTextAreaElement>> & FieldText;
+export type InputProps = Native<JSX.InputHTMLAttributes<HTMLInputElement>> & FieldText & {defaultValue?: string | number | undefined};
+export type TextareaProps = Native<JSX.TextareaHTMLAttributes<HTMLTextAreaElement>> & FieldText & {defaultValue?: string | number | undefined};
 
 export function Button(props: ButtonProps): JSX.Element;
 export function LinkButton(props: LinkButtonProps): JSX.Element;

@@ -101,7 +101,7 @@
   font-weight: 700;
 }
 :where(.ts-scope, .ts-page) :is(button, input, select, textarea):disabled { cursor: not-allowed; opacity: .65; }
-:where(.ts-scope, .ts-page) :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+:where(.ts-scope, .ts-page) :is(a, button, input, select, textarea, summary, :where(.ts-tab-panel)):focus-visible {
   outline: 3px solid var(--ts-accent);
   outline-offset: 2px;
 }
@@ -223,5 +223,5 @@
 :where(.ts-scope, .ts-page) .ts-data-table-detail { background: var(--ts-soft); }
 
 @media (forced-colors: active) {
-  :where(.ts-scope, .ts-page) :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible { outline-color: Highlight; }
+  :where(.ts-scope, .ts-page) :is(a, button, input, select, textarea, summary, :where(.ts-tab-panel)):focus-visible { outline-color: Highlight; }
 }

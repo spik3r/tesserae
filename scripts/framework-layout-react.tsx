@@ -1,5 +1,5 @@
-import { AppShell, Breadcrumbs, Disclosure, Grid, Navigation, PageHeader, PageLayout, SplitPane } from '../react/ui-layout.js';
-import type { NavigationGroup, SplitPaneResize } from '../react/ui-layout.js';
+import { AppShell, Breadcrumbs, Disclosure, Grid, Navigation, PageHeader, PageLayout, SplitPane } from 'tesserae/react/ui';
+import type { NavigationGroup, SplitPaneResize } from 'tesserae/react/ui';
 
 const groups = [{label: 'Work', items: [{label: 'Review', href: '/review', current: 'page'}]}] as const satisfies readonly NavigationGroup[];
 const resize = {label: 'Primary pane width', value: 42, onChange: (_value: number) => {}} satisfies SplitPaneResize;

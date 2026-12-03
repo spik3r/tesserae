@@ -5,10 +5,6 @@ import {renderToString as renderReact} from 'react-dom/server';
 import {JSDOM} from 'jsdom';
 import {clientDocument, runClientProof, semanticTree} from '../solid/verify-helpers.mjs';
 
-const modulePaths = {
-  react: process.env.TESSERAE_REACT_UI_MODULE ?? 'tesserae/react/ui',
-  solid: process.env.TESSERAE_SOLID_UI_MODULE ?? 'tesserae/solid/ui',
-};
 const rows = [
   {id: 'a', name: 'Alpha', amount: 9, group: 'East'},
   {id: 'b', name: 'Beta', amount: 2, group: 'East'},
@@ -114,7 +110,7 @@ async function verifySolidClient() {
   const existing = root.firstElementChild;
   const {createComponent, createSignal} = await import('solid-js');
   const {hydrate, render} = await import('solid-js/web');
-  const {DataTable, ViewState} = await import(process.env.TESSERAE_SOLID_UI_CLIENT_MODULE ?? modulePaths.solid);
+  const {DataTable, ViewState} = await import('tesserae/solid/ui');
   const dispose = hydrate(() => createComponent(DataTable, props), root);
   assert.equal(root.firstElementChild, existing);
   await verifyInteractions(root, node => node.click(), (node, value) => {
@@ -143,8 +139,8 @@ if (process.argv.includes('--client')) {
   await verifySolidClient();
   console.log('Solid DataTable hydration, sorting, filtering, grouping, details and view states passed');
 } else {
-  const react = await import(modulePaths.react);
-  const solid = await import(modulePaths.solid);
+  const react = await import('tesserae/react/ui');
+  const solid = await import('tesserae/solid/ui');
   const {createComponent} = await import('solid-js');
   const {generateHydrationScript, renderToString} = await import('solid-js/web');
   const reactHTML = renderReact(h(react.DataTable, props));

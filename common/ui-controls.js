@@ -1,4 +1,10 @@
+export function controlId(id) {
+  if (typeof id !== 'string' || !id || /\s/u.test(id)) throw new TypeError('A nonempty field id without whitespace is required');
+  return id;
+}
+
 export function fieldAttributes(id, description, error, describedBy, invalid) {
+  controlId(id);
   const ids = [describedBy, description ? `${id}-description` : '', error ? `${id}-error` : ''].filter(Boolean);
   return {id, 'aria-describedby': ids.join(' ') || undefined, 'aria-invalid': error ? true : invalid};
 }

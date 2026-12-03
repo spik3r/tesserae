@@ -1,7 +1,7 @@
 /** @jsxImportSource solid-js */
 import { createSignal } from 'solid-js';
-import { AppShell, Breadcrumbs, Disclosure, Grid, Navigation, PageHeader, PageLayout, SplitPane } from '../solid/ui-layout.js';
-import type { NavigationItem } from '../solid/ui-layout.js';
+import { AppShell, Breadcrumbs, Disclosure, Grid, Navigation, PageHeader, PageLayout, SplitPane } from 'tesserae/solid/ui';
+import type { NavigationItem } from 'tesserae/solid/ui';
 
 const items = [{label: 'Review', href: '/review', current: 'page'}] as const satisfies readonly NavigationItem[];
 export function Layout() {

@@ -38,6 +38,51 @@ alternatives through `ChartFrame` and editor announcements through
 `EditorFrame`. [Menu button keyboard pattern](https://www.w3.org/WAI/ARIA/apg/patterns/menu-button/) ·
 [Tabs keyboard pattern](https://www.w3.org/WAI/ARIA/apg/patterns/tabs/)
 
+## Compose an app page
+
+The two entries share the same component names and props. This React example
+uses host state for the dialog. In Solid, use a signal and pass its current
+value to the same `open` prop.
+
+```jsx
+import { useState } from 'react';
+import { AppShell, Button, Dialog, Navigation, PageHeader, PageLayout, Panel, Stack } from 'tesserae/react/ui';
+import 'tesserae/framework.css';
+
+export function Workspace() {
+  const [open, setOpen] = useState(false);
+  return (
+    <AppShell theme="sand" mode="auto" rail={
+      <Navigation label="Workspace" variant="rail" items={[
+        {label: 'Overview', href: '#overview', current: 'page'},
+        {label: 'Details', href: '#details'},
+      ]} />
+    }>
+      <PageLayout>
+        <PageHeader title="Workspace" actions={<Button onClick={() => setOpen(true)}>Options</Button>} />
+        <Stack>
+          <section id="overview"><Panel title="Overview">Current records</Panel></section>
+          <section id="details"><Panel title="Details">Review notes</Panel></section>
+        </Stack>
+        <Dialog title="Options" open={open} onOpenChange={setOpen}>
+          <p>Workspace options belong to the host.</p>
+        </Dialog>
+      </PageLayout>
+    </AppShell>
+  );
+}
+```
+
+`Navigation` accepts a flat list or named groups. `SplitPane` accepts a
+secondary slot and an optional labelled resize control. Its React and Solid
+APIs take the primary pane percentage and report changes to the host.
+
+Pass unique row and column IDs to `DataTable`. Its search matches the
+display-independent column values. Sortable columns use stable input-order
+ties, including within named row groups. A detail slot can expose additional
+content in a full-width row. For larger remote datasets, supply the relevant
+page or query result from the host.
+
 The existing `tesserae/react` and `tesserae/solid` report entries continue
 to accept the deterministic presentation model. The app entries take
 caller-supplied content, callbacks and state.
