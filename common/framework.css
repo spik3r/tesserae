@@ -122,6 +122,7 @@
   gap: .5rem;
   flex-wrap: wrap;
 }
+:where(.ts-scope, .ts-page) .ts-split-resize input { accent-color: var(--ts-accent); }
 @media (max-width: 47.99rem) {
   :where(.ts-scope).ts-app-shell:has(> .ts-app-rail) { grid-template-columns: minmax(0, 1fr); }
   :where(.ts-scope, .ts-page) .ts-split-pane[data-orientation="horizontal"] > .ts-split-resize { display: none; }
@@ -289,6 +290,12 @@
 :where(.ts-scope, .ts-page) .ts-view-state[data-state="error"] { border-color: var(--ts-negative); }
 :where(.ts-scope, .ts-page) .ts-view-state[data-state="stale"] { border-color: var(--ts-warning); }
 :where(.ts-scope, .ts-page) .ts-data-table-tools { display: flex; gap: .65rem; flex-wrap: wrap; align-items: baseline; }
+:where(.ts-scope, .ts-page) .ts-data-table-tools label {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .4rem;
+}
 :where(.ts-scope, .ts-page) .ts-data-table-count { color: var(--ts-muted); }
 :where(.ts-scope, .ts-page) .ts-data-table-group { font-weight: 700; }
 :where(.ts-scope, .ts-page) .ts-data-table-detail { background: var(--ts-soft); }

@@ -86,3 +86,11 @@ page or query result from the host.
 The existing `tesserae/react` and `tesserae/solid` report entries continue
 to accept the deterministic presentation model. The app entries take
 caller-supplied content, callbacks and state.
+
+## Browser checks
+
+A composed workspace passed in Chromium 141 at 360 px wide and at
+1280 × 720, 1440 × 900, and 1920 × 1080 in both frameworks. The desktop
+checks covered the side-by-side rail and split panes, keyboard resizing,
+table filtering, native form reset, and Escape returning focus to the
+dialog opener. The page fit the viewport without horizontal overflow.
