@@ -1,0 +1,96 @@
+# App components
+
+Import the interactive building blocks from `tesserae/react/ui` or
+`tesserae/solid/ui`. Load `tesserae/framework.css`. `AppShell` applies
+the theme scope. For individual controls, place a `.ts-scope` class on
+their host.
+
+| Pattern | Building blocks |
+| --- | --- |
+| App rail and workspace | `AppShell`, `PageLayout`, `PageHeader`, `PageFooter`, `Navigation`, `Breadcrumbs`, `SplitPane` |
+| Composition and disclosure | `Stack`, `Cluster`, `Grid`, `Toolbar`, `Separator`, `Disclosure`, `Panel` |
+| Actions and selection | `Button`, `LinkButton`, `ActionMenu`, `Select`, `Tabs`, `SegmentedControl` |
+| Overlays | `Dialog`, `Drawer`, `Popover`, `Tooltip` |
+| Forms | `Field`, `Input`, `Textarea`, `Checkbox`, `Switch`, `CheckboxGroup`, `RadioGroup` |
+| Data and state | `DataTable`, `Badge`, `EmptyState`, `ViewState` |
+| Chart and editor workspaces | `ChartFrame` with a textual or tabular alternative, and `EditorFrame` with action and diagnostics slots |
+
+Use the native input type for searches, dates, numbers, range sliders,
+file pickers, and colour controls. Use a native `form` for submission.
+`Input` and `Textarea` accept native props and associate their visible label,
+help, and error text using the supplied ID. For a custom control, `Field`
+provides the surrounding label and messages, and `fieldAttributes` supplies
+the matching ID and ARIA attributes. Use unique IDs in each document. Give
+each choice group its own form name. Choice values identify options within
+a group or select.
+
+`ActionMenu` runs commands, `Select` changes a field value, and `Popover`
+can hold interactive content such as a filter form. `Dialog` and `Drawer`
+use native modal dialogs. Keep their open state in the host. Contents passed
+as slots should use accessible native elements, including a name for any
+icon-only button.
+
+The host supplies theme choices, routes, data loading, permissions, domain
+actions, and any plot or editing engine. Compose timeline or replay controls
+from a toolbar, buttons, a native range input and a speed select. Build
+workspace panels from split panes and disclosures. Supply chart data
+alternatives through `ChartFrame` and editor announcements through
+`EditorFrame`. [Menu button keyboard pattern](https://www.w3.org/WAI/ARIA/apg/patterns/menu-button/) ·
+[Tabs keyboard pattern](https://www.w3.org/WAI/ARIA/apg/patterns/tabs/)
+
+## Compose an app page
+
+The two entries share the same component names and props. This React example
+uses host state for the dialog. In Solid, use a signal and pass its current
+value to the same `open` prop.
+
+```jsx
+import { useState } from 'react';
+import { AppShell, Button, Dialog, Navigation, PageHeader, PageLayout, Panel, Stack } from 'tesserae/react/ui';
+import 'tesserae/framework.css';
+
+export function Workspace() {
+  const [open, setOpen] = useState(false);
+  return (
+    <AppShell theme="sand" mode="auto" rail={
+      <Navigation label="Workspace" variant="rail" items={[
+        {label: 'Overview', href: '#overview', current: 'page'},
+        {label: 'Details', href: '#details'},
+      ]} />
+    }>
+      <PageLayout>
+        <PageHeader title="Workspace" actions={<Button onClick={() => setOpen(true)}>Options</Button>} />
+        <Stack>
+          <section id="overview"><Panel title="Overview">Current records</Panel></section>
+          <section id="details"><Panel title="Details">Review notes</Panel></section>
+        </Stack>
+        <Dialog title="Options" open={open} onOpenChange={setOpen}>
+          <p>Workspace options belong to the host.</p>
+        </Dialog>
+      </PageLayout>
+    </AppShell>
+  );
+}
+```
+
+`Navigation` accepts a flat list or named groups. `SplitPane` accepts a
+secondary slot and an optional labelled resize control. Its React and Solid
+APIs take the primary pane percentage and report changes to the host.
+
+Pass unique row and column IDs to `DataTable`. Its search matches the
+display-independent column values. Sortable columns use stable input-order
+ties, including within named row groups. A detail slot can expose additional
+content in a full-width row. For larger remote datasets, supply the relevant
+page or query result from the host.
+
+The existing `tesserae/react` and `tesserae/solid` report entries continue
+to accept the deterministic presentation model. The app entries take
+caller-supplied content, callbacks and state.
+
+## Browser checks
+
+A composed workspace passed in Chromium 141 at 360 px wide and at
+1280 × 720, 1440 × 900, and 1920 × 1080 in both frameworks. The desktop
+checks covered the side-by-side rail and split panes, keyboard resizing,
+table filtering, native form reset, and Escape returning focus to the
+dialog opener. The page fit the viewport without horizontal overflow.

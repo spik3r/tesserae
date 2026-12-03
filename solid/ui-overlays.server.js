@@ -1,0 +1,192 @@
+// Generated from solid/ui-overlays.jsx by node solid/build.mjs.
+import { mergeProps as _$mergeProps } from "solid-js/web";
+import { memo as _$memo } from "solid-js/web";
+import { createComponent as _$createComponent } from "solid-js/web";
+import { ssr as _$ssr } from "solid-js/web";
+import { escape as _$escape } from "solid-js/web";
+import { ssrAttribute as _$ssrAttribute } from "solid-js/web";
+import { ssrHydrationKey as _$ssrHydrationKey } from "solid-js/web";
+var _tmpl$ = ["<dialog", "><header class=\"ts-overlay-header\"><h2", ">", "</h2><button type=\"button\" class=\"ts-overlay-close\">", "</button></header><div class=\"ts-overlay-body\">", "</div></dialog>"],
+  _tmpl$2 = ["<div", " class=\"ts-action-menu\"><button", " type=\"button\" class=\"ts-action-menu-trigger\"", " aria-haspopup=\"menu\"", ">", "</button><div", " role=\"menu\" class=\"ts-action-menu-list\"", ">", "</div></div>"],
+  _tmpl$3 = ["<button", " type=\"button\" role=\"menuitem\" tabindex=\"-1\" class=\"ts-action-menu-item\"", ">", "</button>"],
+  _tmpl$4 = ["<div", " class=\"ts-popover-root\"><button type=\"button\" class=\"ts-popover-trigger\"", ">", "</button><div", " popover=\"auto\" role=\"region\" class=\"ts-popover\"", ">", "</div></div>"],
+  _tmpl$5 = ["<div", " class=\"ts-tabs\"><div role=\"tablist\"", " class=\"ts-tab-list\">", "</div><!--$-->", "<!--/--></div>"],
+  _tmpl$6 = ["<button", " type=\"button\" role=\"tab\" class=\"ts-tab\"", "", ">", "</button>"],
+  _tmpl$7 = ["<div", " role=\"tabpanel\" class=\"ts-tab-panel\"", "", " tabindex=\"0\">", "</div>"],
+  _tmpl$8 = ["<span", " class=\"ts-tooltip\"><button type=\"button\" class=\"ts-tooltip-trigger\"", ">", "</button><span", " role=\"tooltip\" class=\"ts-tooltip-content\"", ">", "</span></span>"];
+import { createEffect, createMemo, createSignal, createUniqueId, For, onCleanup } from 'solid-js';
+function Modal(props) {
+  let dialog;
+  const titleId = createUniqueId();
+  createEffect(() => {
+    if (props.open && !dialog.open) dialog.showModal();
+    if (!props.open && dialog.open) dialog.close();
+  });
+  function cancel(event) {
+    if (event.target !== dialog) return;
+    event.preventDefault();
+    props.onOpenChange?.(false);
+  }
+  function closed(event) {
+    if (event.target === dialog && props.open && !dialog.open) props.onOpenChange?.(false);
+  }
+  return _$ssr(_tmpl$, _$ssrHydrationKey() + _$ssrAttribute("class", props.side ? "ts-dialog ts-drawer" : "ts-dialog", false) + _$ssrAttribute("data-side", _$escape(props.side, true), false) + _$ssrAttribute("aria-labelledby", _$escape(titleId, true), false), _$ssrAttribute("id", _$escape(titleId, true), false), _$escape(props.title), props.closeLabel === undefined ? "Close" : _$escape(props.closeLabel), _$escape(props.children));
+}
+export function Dialog(props) {
+  return _$createComponent(Modal, props);
+}
+export function Drawer(props) {
+  return _$createComponent(Modal, _$mergeProps(props, {
+    get side() {
+      return _$memo(() => props.side === undefined)() ? 'end' : props.side;
+    }
+  }));
+}
+export function ActionMenu(props) {
+  const triggerId = createUniqueId();
+  const menuId = createUniqueId();
+  const [open, setOpen] = createSignal(false);
+  let root;
+  let trigger;
+  let menu;
+  let startAtEnd = false;
+  const targets = () => Array.from(menu.querySelectorAll('[role="menuitem"]'));
+  createEffect(() => {
+    if (!open()) return;
+    const options = targets();
+    (startAtEnd ? options.at(-1) : options[0])?.focus();
+    const document = root.ownerDocument;
+    function dismiss(event) {
+      if (!root.contains(event.target)) setOpen(false);
+    }
+    document.addEventListener('pointerdown', dismiss, true);
+    onCleanup(() => document.removeEventListener('pointerdown', dismiss, true));
+  });
+  function openMenu(last = false) {
+    startAtEnd = last;
+    setOpen(true);
+  }
+  function closeAndFocus() {
+    setOpen(false);
+    trigger.focus();
+  }
+  function triggerKey(event) {
+    if (!['ArrowDown', 'ArrowUp'].includes(event.key)) return;
+    event.preventDefault();
+    const last = event.key === 'ArrowUp';
+    if (open()) (last ? targets().at(-1) : targets()[0])?.focus();else openMenu(last);
+  }
+  function menuKey(event) {
+    const options = targets();
+    const index = options.indexOf(menu.ownerDocument.activeElement);
+    let next;
+    switch (event.key) {
+      case 'Escape':
+        event.preventDefault();
+        event.stopPropagation();
+        closeAndFocus();
+        return;
+      case 'Tab':
+        if (event.shiftKey) {
+          event.preventDefault();
+          closeAndFocus();
+        }
+        return;
+      case 'ArrowDown':
+        next = options[(index + 1) % options.length];
+        break;
+      case 'ArrowUp':
+        next = options[(index - 1 + options.length) % options.length];
+        break;
+      case 'Home':
+        next = options[0];
+        break;
+      case 'End':
+        next = options.at(-1);
+        break;
+      default:
+        {
+          if (event.key.length !== 1 || event.key === ' ' || event.ctrlKey || event.metaKey || event.altKey) return;
+          const search = event.key.toLowerCase();
+          const after = options.slice(index + 1).concat(options.slice(0, index + 1));
+          next = after.find(node => node.textContent.trim().toLowerCase().startsWith(search));
+        }
+    }
+    if (next) {
+      event.preventDefault();
+      next.focus();
+    }
+  }
+  return _$ssr(_tmpl$2, _$ssrHydrationKey(), _$ssrAttribute("id", _$escape(triggerId, true), false), _$ssrAttribute("disabled", props.items.length === 0, true), _$ssrAttribute("aria-expanded", _$escape(open(), true), false) + _$ssrAttribute("aria-controls", _$escape(menuId, true), false), _$escape(props.label), _$ssrAttribute("id", _$escape(menuId, true), false), _$ssrAttribute("hidden", !open(), true) + _$ssrAttribute("aria-labelledby", _$escape(triggerId, true), false), _$escape(_$createComponent(For, {
+    get each() {
+      return props.items;
+    },
+    children: item => _$ssr(_tmpl$3, _$ssrHydrationKey(), _$ssrAttribute("aria-disabled", _$escape(item.disabled || undefined, true), false), _$escape(item.label))
+  })));
+}
+function requireId(id) {
+  if (typeof id !== 'string' || !id || /\s/u.test(id)) throw new TypeError('A nonempty id without whitespace is required');
+  return id;
+}
+export function Popover(props) {
+  const id = createMemo(() => requireId(props.id));
+  return _$ssr(_tmpl$4, _$ssrHydrationKey(), _$ssrAttribute("popovertarget", _$escape(id(), true), false), _$escape(props.label), _$ssrAttribute("id", _$escape(id(), true), false), _$ssrAttribute("aria-label", _$escape(props.label, true), false), _$escape(props.children));
+}
+export function Tabs(props) {
+  const [focused, setFocused] = createSignal(null);
+  const id = createMemo(() => requireId(props.id));
+  const enabled = createMemo(() => props.items.filter(item => !item.disabled));
+  const selected = createMemo(() => enabled().find(item => item.id === props.value)?.id ?? enabled()[0]?.id);
+  const tabStop = createMemo(() => enabled().some(item => item.id === focused()) ? focused() : selected());
+  const tabId = index => `${id()}-tab-${index}`;
+  const panelId = index => `${id()}-panel-${index}`;
+  function moveFocus(event) {
+    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+    const tab = event.currentTarget;
+    const list = tab.parentElement;
+    const tabs = Array.from(list.querySelectorAll('[role="tab"]:not(:disabled)'));
+    const index = tabs.indexOf(tab);
+    const rtl = list.ownerDocument.defaultView.getComputedStyle(list).direction === 'rtl';
+    const step = event.key === 'ArrowRight' !== rtl ? 1 : -1;
+    const next = event.key === 'Home' ? tabs[0] : event.key === 'End' ? tabs.at(-1) : tabs[(index + step + tabs.length) % tabs.length];
+    event.preventDefault();
+    next?.focus();
+  }
+  return _$ssr(_tmpl$5, _$ssrHydrationKey(), _$ssrAttribute("aria-label", props.label === undefined ? "Tabs" : _$escape(props.label, true), false), _$escape(_$createComponent(For, {
+    get each() {
+      return props.items;
+    },
+    children: (item, index) => _$ssr(_tmpl$6, _$ssrHydrationKey(), _$ssrAttribute("id", _$escape(tabId(index()), true), false) + _$ssrAttribute("aria-controls", _$escape(panelId(index()), true), false) + _$ssrAttribute("aria-selected", _$escape(item.id, true) === _$escape(selected(), true), false), _$ssrAttribute("disabled", item.disabled, true) + _$ssrAttribute("tabindex", item.id === tabStop() ? 0 : -1, false), _$escape(item.label))
+  })), _$escape(_$createComponent(For, {
+    get each() {
+      return props.items;
+    },
+    children: (item, index) => _$ssr(_tmpl$7, _$ssrHydrationKey(), _$ssrAttribute("id", _$escape(panelId(index()), true), false) + _$ssrAttribute("aria-labelledby", _$escape(tabId(index()), true), false), _$ssrAttribute("hidden", item.id !== selected(), true), _$escape(item.content))
+  })));
+}
+export function Tooltip(props) {
+  const id = createMemo(() => requireId(props.id));
+  const [hovered, setHovered] = createSignal(false);
+  const [focused, setFocused] = createSignal(false);
+  const [dismissed, setDismissed] = createSignal(false);
+  const visible = createMemo(() => (hovered() || focused()) && !dismissed());
+  let trigger;
+  createEffect(() => {
+    if (!hovered() && !focused()) setDismissed(false);
+  });
+  createEffect(() => {
+    if (!visible()) return;
+    const document = trigger.ownerDocument;
+    function dismiss(event) {
+      if (event.key !== 'Escape') return;
+      if (document.activeElement === trigger) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+      setDismissed(true);
+    }
+    document.addEventListener('keydown', dismiss, true);
+    onCleanup(() => document.removeEventListener('keydown', dismiss, true));
+  });
+  return _$ssr(_tmpl$8, _$ssrHydrationKey(), _$ssrAttribute("aria-describedby", _$escape(id(), true), false), _$escape(props.label), _$ssrAttribute("id", _$escape(id(), true), false), _$ssrAttribute("hidden", !visible(), true), _$escape(props.text));
+}

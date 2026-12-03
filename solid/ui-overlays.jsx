@@ -1,0 +1,230 @@
+import {createEffect, createMemo, createSignal, createUniqueId, For, onCleanup} from 'solid-js';
+
+function Modal(props) {
+  let dialog;
+  const titleId = createUniqueId();
+  createEffect(() => {
+    if (props.open && !dialog.open) dialog.showModal();
+    if (!props.open && dialog.open) dialog.close();
+  });
+
+  function cancel(event) {
+    if (event.target !== dialog) return;
+    event.preventDefault();
+    props.onOpenChange?.(false);
+  }
+
+  function closed(event) {
+    if (event.target === dialog && props.open && !dialog.open) props.onOpenChange?.(false);
+  }
+
+  return (
+    <dialog ref={dialog} class={props.side ? 'ts-dialog ts-drawer' : 'ts-dialog'} data-side={props.side}
+      aria-labelledby={titleId} on:cancel={cancel} on:close={closed}>
+      <header class="ts-overlay-header">
+        <h2 id={titleId}>{props.title}</h2>
+        <button type="button" class="ts-overlay-close" onClick={() => props.onOpenChange?.(false)}>
+          {props.closeLabel === undefined ? 'Close' : props.closeLabel}
+        </button>
+      </header>
+      <div class="ts-overlay-body">{props.children}</div>
+    </dialog>
+  );
+}
+
+export function Dialog(props) {
+  return <Modal {...props}/>;
+}
+
+export function Drawer(props) {
+  return <Modal {...props} side={props.side === undefined ? 'end' : props.side}/>;
+}
+
+export function ActionMenu(props) {
+  const triggerId = createUniqueId();
+  const menuId = createUniqueId();
+  const [open, setOpen] = createSignal(false);
+  let root;
+  let trigger;
+  let menu;
+  let startAtEnd = false;
+  const targets = () => Array.from(menu.querySelectorAll('[role="menuitem"]'));
+
+  createEffect(() => {
+    if (!open()) return;
+    const options = targets();
+    (startAtEnd ? options.at(-1) : options[0])?.focus();
+    const document = root.ownerDocument;
+    function dismiss(event) {
+      if (!root.contains(event.target)) setOpen(false);
+    }
+    document.addEventListener('pointerdown', dismiss, true);
+    onCleanup(() => document.removeEventListener('pointerdown', dismiss, true));
+  });
+
+  function openMenu(last = false) {
+    startAtEnd = last;
+    setOpen(true);
+  }
+
+  function closeAndFocus() {
+    setOpen(false);
+    trigger.focus();
+  }
+
+  function triggerKey(event) {
+    if (!['ArrowDown', 'ArrowUp'].includes(event.key)) return;
+    event.preventDefault();
+    const last = event.key === 'ArrowUp';
+    if (open()) (last ? targets().at(-1) : targets()[0])?.focus();
+    else openMenu(last);
+  }
+
+  function menuKey(event) {
+    const options = targets();
+    const index = options.indexOf(menu.ownerDocument.activeElement);
+    let next;
+    switch (event.key) {
+      case 'Escape':
+        event.preventDefault();
+        event.stopPropagation();
+        closeAndFocus();
+        return;
+      case 'Tab':
+        if (event.shiftKey) {
+          event.preventDefault();
+          closeAndFocus();
+        }
+        return;
+      case 'ArrowDown': next = options[(index + 1) % options.length]; break;
+      case 'ArrowUp': next = options[(index - 1 + options.length) % options.length]; break;
+      case 'Home': next = options[0]; break;
+      case 'End': next = options.at(-1); break;
+      default: {
+        if (event.key.length !== 1 || event.key === ' ' || event.ctrlKey || event.metaKey || event.altKey) return;
+        const search = event.key.toLowerCase();
+        const after = options.slice(index + 1).concat(options.slice(0, index + 1));
+        next = after.find(node => node.textContent.trim().toLowerCase().startsWith(search));
+      }
+    }
+    if (next) {
+      event.preventDefault();
+      next.focus();
+    }
+  }
+
+  return (
+    <div ref={root} class="ts-action-menu" on:focusout={event => {
+      if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+    }}>
+      <button ref={trigger} id={triggerId} type="button" class="ts-action-menu-trigger"
+        disabled={props.items.length === 0} aria-haspopup="menu" aria-expanded={open()} aria-controls={menuId}
+        onClick={() => open() ? setOpen(false) : openMenu()} onKeyDown={triggerKey}>{props.label}</button>
+      <div ref={menu} id={menuId} role="menu" class="ts-action-menu-list" hidden={!open()}
+        aria-labelledby={triggerId} onKeyDown={menuKey}>
+        <For each={props.items}>{item => (
+          <button type="button" role="menuitem" tabindex="-1" class="ts-action-menu-item"
+            aria-disabled={item.disabled || undefined} onClick={() => {
+              if (item.disabled) return;
+              closeAndFocus();
+              item.onSelect();
+            }}>{item.label}</button>
+        )}</For>
+      </div>
+    </div>
+  );
+}
+
+function requireId(id) {
+  if (typeof id !== 'string' || !id || /\s/u.test(id)) throw new TypeError('A nonempty id without whitespace is required');
+  return id;
+}
+
+export function Popover(props) {
+  const id = createMemo(() => requireId(props.id));
+  return (
+    <div class="ts-popover-root">
+      <button type="button" class="ts-popover-trigger" popovertarget={id()}>{props.label}</button>
+      <div id={id()} popover="auto" role="region" class="ts-popover" aria-label={props.label}>{props.children}</div>
+    </div>
+  );
+}
+
+export function Tabs(props) {
+  const [focused, setFocused] = createSignal(null);
+  const id = createMemo(() => requireId(props.id));
+  const enabled = createMemo(() => props.items.filter(item => !item.disabled));
+  const selected = createMemo(() => enabled().find(item => item.id === props.value)?.id ?? enabled()[0]?.id);
+  const tabStop = createMemo(() => enabled().some(item => item.id === focused()) ? focused() : selected());
+  const tabId = index => `${id()}-tab-${index}`;
+  const panelId = index => `${id()}-panel-${index}`;
+
+  function moveFocus(event) {
+    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+    const tab = event.currentTarget;
+    const list = tab.parentElement;
+    const tabs = Array.from(list.querySelectorAll('[role="tab"]:not(:disabled)'));
+    const index = tabs.indexOf(tab);
+    const rtl = list.ownerDocument.defaultView.getComputedStyle(list).direction === 'rtl';
+    const step = (event.key === 'ArrowRight') !== rtl ? 1 : -1;
+    const next = event.key === 'Home' ? tabs[0] : event.key === 'End' ? tabs.at(-1)
+      : tabs[(index + step + tabs.length) % tabs.length];
+    event.preventDefault();
+    next?.focus();
+  }
+
+  return (
+    <div class="ts-tabs">
+      <div role="tablist" aria-label={props.label === undefined ? 'Tabs' : props.label} class="ts-tab-list"
+        on:focusout={event => { if (!event.currentTarget.contains(event.relatedTarget)) setFocused(null); }}>
+        <For each={props.items}>{(item, index) => (
+          <button type="button" role="tab" class="ts-tab" id={tabId(index())}
+            aria-controls={panelId(index())} aria-selected={item.id === selected()}
+            disabled={item.disabled} tabindex={item.id === tabStop() ? 0 : -1}
+            on:focus={() => setFocused(item.id)} onKeyDown={moveFocus}
+            onClick={() => { if (item.id !== selected()) props.onValueChange?.(item.id); }}>{item.label}</button>
+        )}</For>
+      </div>
+      <For each={props.items}>{(item, index) => (
+        <div role="tabpanel" class="ts-tab-panel" id={panelId(index())}
+          aria-labelledby={tabId(index())} hidden={item.id !== selected()} tabindex="0">{item.content}</div>
+      )}</For>
+    </div>
+  );
+}
+
+export function Tooltip(props) {
+  const id = createMemo(() => requireId(props.id));
+  const [hovered, setHovered] = createSignal(false);
+  const [focused, setFocused] = createSignal(false);
+  const [dismissed, setDismissed] = createSignal(false);
+  const visible = createMemo(() => (hovered() || focused()) && !dismissed());
+  let trigger;
+
+  createEffect(() => {
+    if (!hovered() && !focused()) setDismissed(false);
+  });
+
+  createEffect(() => {
+    if (!visible()) return;
+    const document = trigger.ownerDocument;
+    function dismiss(event) {
+      if (event.key !== 'Escape') return;
+      if (document.activeElement === trigger) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+      setDismissed(true);
+    }
+    document.addEventListener('keydown', dismiss, true);
+    onCleanup(() => document.removeEventListener('keydown', dismiss, true));
+  });
+
+  return (
+    <span class="ts-tooltip" on:pointerenter={() => setHovered(true)} on:pointerleave={() => setHovered(false)}>
+      <button ref={trigger} type="button" class="ts-tooltip-trigger" aria-describedby={id()}
+        on:focus={() => setFocused(true)} on:blur={() => setFocused(false)}>{props.label}</button>
+      <span id={id()} role="tooltip" class="ts-tooltip-content" hidden={!visible()}>{props.text}</span>
+    </span>
+  );
+}

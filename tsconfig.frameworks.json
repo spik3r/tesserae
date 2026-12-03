@@ -12,5 +12,12 @@
     "verbatimModuleSyntax": true,
     "types": []
   },
-  "files": ["react/verify-types.tsx", "solid/verify-types.tsx"]
+  "files": [
+    "react/verify-types.tsx",
+    "solid/verify-types.tsx",
+    "scripts/framework-controls-react.tsx",
+    "scripts/framework-controls-solid.tsx",
+    "scripts/framework-layout-react.tsx",
+    "scripts/framework-layout-solid.tsx"
+  ]
 }

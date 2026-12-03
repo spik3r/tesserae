@@ -1,0 +1,90 @@
+import { createElement as h, Fragment, useMemo, useState } from 'react';
+import { metricHeadingTag } from '../common/validation.js';
+import { hasContent, nextSort, tableEntries, tableSections, toggleDetail, viewTitles } from '../common/ui-data.js';
+
+function DataRow({entry, columns, id, detailLabel, span, getRowDetail, expanded, onToggle}) {
+  const detail = getRowDetail?.(entry.row);
+  const available = hasContent(detail);
+  const open = available && expanded.has(entry.id);
+  const detailId = `${id}-detail-${entry.index}`;
+  return h(Fragment, null,
+    h('tr', null,
+      getRowDetail && h('td', null, available && h('button', {
+        type: 'button',
+        className: 'ts-data-table-detail-toggle',
+        'aria-label': `${detailLabel}: ${entry.label}`,
+        'aria-expanded': open,
+        'aria-controls': detailId,
+        onClick: () => onToggle(entry.id),
+      }, detailLabel)),
+      columns.map((column, index) =>
+        h(column.rowHeader ? 'th' : 'td', {key: column.id, scope: column.rowHeader ? 'row' : undefined},
+          column.render ? column.render(entry.row) : String(entry.values[index] ?? '')))),
+    available && h('tr', {id: detailId, className: 'ts-data-table-detail-row', hidden: !open},
+      h('td', {colSpan: span, className: 'ts-data-table-detail'}, open ? detail : null)));
+}
+
+export function DataTable({
+  id, caption, columns, rows, getRowId, getRowDetail, getRowGroup,
+  searchLabel, emptyLabel = 'No results', detailLabel = 'Details',
+}) {
+  const [query, setQuery] = useState('');
+  const [sort, setSort] = useState(null);
+  const [expanded, setExpanded] = useState(() => new Set());
+  const entries = useMemo(() => tableEntries(rows, columns, getRowId, getRowGroup), [rows, columns, getRowId, getRowGroup]);
+  const sections = useMemo(() => tableSections(entries, columns, searchLabel ? query : '', sort), [entries, columns, searchLabel, query, sort]);
+  const count = sections.reduce((total, section) => total + section.rows.length, 0);
+  const span = columns.length + Number(!!getRowDetail);
+
+  return h('div', {className: 'ts-data-table'},
+    searchLabel && h('div', {className: 'ts-data-table-tools'},
+      h('label', null, searchLabel,
+        h('input', {type: 'search', value: query, onChange: event => setQuery(event.currentTarget.value)})),
+      h('output', {className: 'ts-data-table-count'}, `${count} of ${rows.length} results`)),
+    h('div', {className: 'ts-table-scroll', role: 'region', 'aria-label': caption, tabIndex: 0},
+      h('table', null,
+        h('caption', null, caption),
+        h('thead', null, h('tr', null,
+          getRowDetail && h('th', {scope: 'col'}, detailLabel),
+          columns.map(column => h('th', {key: column.id, scope: 'col',
+            'aria-sort': column.sortable && sort?.id === column.id ? sort.direction : undefined},
+          column.sortable
+            ? h('button', {type: 'button', className: 'ts-data-table-sort', onClick: () => setSort(current => nextSort(current, column.id))}, column.label)
+            : column.label)))),
+        count === 0 ? h('tbody', null, h('tr', null, h('td', {colSpan: span}, emptyLabel))) :
+          sections.map(({name, rows}) => h('tbody', {key: name === undefined ? 'ungrouped' : `group:${name}`, 'aria-label': name},
+            name !== undefined && h('tr', {className: 'ts-data-table-group'}, h('th', {scope: 'rowgroup', colSpan: span}, name)),
+            rows.map(entry => h(DataRow, {key: entry.id, entry, columns, id, detailLabel, span, getRowDetail, expanded,
+              onToggle: rowId => setExpanded(current => toggleDetail(current, rowId)),
+            })))))));
+}
+
+export function Badge({tone = 'neutral', children}) {
+  return h('span', {className: 'ts-badge', 'data-tone': tone}, children);
+}
+
+export function Panel({title, headingLevel, description, actions, children}) {
+  const showActions = hasContent(actions);
+  return h('section', {className: 'ts-panel', 'aria-label': title},
+    (title || description || showActions) && h('header', {className: 'ts-panel-header'},
+      h('div', null, title && h(metricHeadingTag(headingLevel), null, title), description && h('p', null, description)),
+      showActions && h('div', {className: 'ts-panel-actions'}, actions)),
+    children);
+}
+
+export function EmptyState({title, headingLevel, description, action}) {
+  return h('section', {className: 'ts-empty-state', 'aria-label': title},
+    h(metricHeadingTag(headingLevel), null, title), description && h('p', null, description), action);
+}
+
+export function ViewState({state, title, description, action, onRetry, retryLabel = 'Try again', children}) {
+  const ready = state === 'ready';
+  const message = h('div', {className: 'ts-view-state-message', role: state === 'error' ? 'alert' : 'status'},
+    h('strong', null, title ?? viewTitles[state]), description && h('p', null, description));
+  return h('div', {className: 'ts-view-state', 'data-state': state},
+    !ready && message,
+    !ready && action,
+    state === 'error' && onRetry && h('button', {type: 'button', onClick: onRetry}, retryLabel),
+    state === 'loading' && h('div', {className: 'ts-view-state-skeleton', 'aria-hidden': true}),
+    (ready || state === 'stale') && h('div', {className: 'ts-view-state-content'}, children));
+}

@@ -27,6 +27,10 @@ Import `Dashboard`, `Report` or a standalone card from `tesserae/react` or
 how to pin Tesserae and render the same fictional Foundry export in both apps.
 [Foundry web app guide](docs/framework-consumer.md) · [React API](react/README.md) · [Solid API](solid/README.md)
 
+For app shells, native form controls, dialogs, menus, tabs and interactive
+tables, use the React or Solid app entry with the same scoped CSS.
+[App components](docs/app-components.md)
+
 ## Start without a framework
 
 Copy `html/tesserae.css` beside your HTML and use the documented `ts-*` classes. See [the hand-written example](html/example.html). This route needs **no Node or client JavaScript**.

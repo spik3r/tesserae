@@ -63,5 +63,7 @@ jobs:
         run: npm run test:react
       - name: Verify Solid build, package exports, SSR and hydration
         run: npm run test:solid
+      - name: Verify app UI contracts
+        run: npm run test:ui
       - name: Type-check framework consumers
         run: npm run test:types
