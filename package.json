@@ -26,6 +26,15 @@
       "types": "./solid/index.d.ts",
       "browser": "./solid/client.js",
       "default": "./solid/server.js"
+    },
+    "./react/ui": {
+      "types": "./react/ui.d.ts",
+      "default": "./react/ui.js"
+    },
+    "./solid/ui": {
+      "types": "./solid/ui.d.ts",
+      "browser": "./solid/ui-client.js",
+      "default": "./solid/ui-server.js"
     }
   },
   "scripts": {
@@ -37,7 +46,8 @@
     "check:framework-styles": "node scripts/framework-styles.js --check",
     "test:react": "node react/verify-dashboard.mjs && node react/verify-report.mjs",
     "test:solid": "node solid/build.mjs --check && node solid/verify-dashboard.mjs && node solid/verify-report.mjs",
-    "test:types": "tsc -p tsconfig.frameworks.json && tsc -p tsconfig.frameworks.json --module ESNext --moduleResolution Bundler --customConditions browser"
+    "test:types": "tsc -p tsconfig.frameworks.json && tsc -p tsconfig.frameworks.json --module ESNext --moduleResolution Bundler --customConditions browser",
+    "test:ui": "node scripts/verify-framework-controls.mjs && node scripts/verify-framework-layout.mjs && node scripts/verify-ui-data.mjs && node scripts/verify-ui-overlays.mjs"
   },
   "engines": {
     "node": ">=22"

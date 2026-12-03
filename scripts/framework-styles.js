@@ -49,7 +49,8 @@ components.prepend(
 components.append(postcss.rule({selector: alternateMetricHeading})
   .append({prop: 'margin-block-end', value: '.83em'}));
 
-const css = `/* Generated from themes/tokens.css and html/components.css. */\n${tokens.toString().trimEnd()}\n\n${components.toString().trimEnd()}\n`;
+const ui = readFileSync(new URL('common/ui.css', root), 'utf8').trimEnd();
+const css = `/* Generated from themes/tokens.css, html/components.css and common/ui.css. */\n${tokens.toString().trimEnd()}\n\n${components.toString().trimEnd()}\n\n${ui}\n`;
 const output = new URL('common/framework.css', root);
 if (process.argv.includes('--check')) {
   if (readFileSync(output, 'utf8') !== css) throw new Error('Framework stylesheet is stale; run npm run build:framework-styles');
