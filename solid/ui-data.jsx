@@ -1,0 +1,140 @@
+import { createMemo, createSignal, For, Index, Show } from 'solid-js';
+import { Dynamic } from 'solid-js/web';
+import { metricHeadingTag } from '../common/validation.js';
+import { hasContent, nextSort, tableEntries, tableSections, toggleDetail, viewTitles } from '../common/ui-data.js';
+
+function DataRow(props) {
+  const detail = createMemo(() => props.getRowDetail?.(props.entry.row));
+  const available = () => hasContent(detail());
+  const open = () => available() && props.expanded.has(props.entry.id);
+  const detailId = () => `${props.tableId}-detail-${props.entry.index}`;
+  return <>
+    <tr>
+      <Show when={props.getRowDetail}>
+        <td>
+          <Show when={available()}>
+            <button type="button" class="ts-data-table-detail-toggle"
+              aria-label={`${props.detailLabel}: ${props.entry.label}`}
+              aria-expanded={open()} aria-controls={detailId()}
+              onClick={() => props.onToggle(props.entry.id)}>{props.detailLabel}</button>
+          </Show>
+        </td>
+      </Show>
+      <For each={props.columns}>{(column, index) =>
+        <Dynamic component={column.rowHeader ? 'th' : 'td'} scope={column.rowHeader ? 'row' : undefined}>
+          {column.render ? column.render(props.entry.row) : String(props.entry.values[index()] ?? '')}
+        </Dynamic>
+      }</For>
+    </tr>
+    <Show when={available()}>
+      <tr id={detailId()} class="ts-data-table-detail-row" hidden={!open()}>
+        <td colSpan={props.span} class="ts-data-table-detail"><Show when={open()}>{detail()}</Show></td>
+      </tr>
+    </Show>
+  </>;
+}
+
+export function DataTable(props) {
+  const [query, setQuery] = createSignal('');
+  const [sort, setSort] = createSignal(null);
+  const [expanded, setExpanded] = createSignal(new Set());
+  const entries = createMemo(() => tableEntries(props.rows, props.columns, props.getRowId, props.getRowGroup));
+  const sections = createMemo(() => tableSections(entries(), props.columns, props.searchLabel ? query() : '', sort()));
+  const count = createMemo(() => sections().reduce((total, section) => total + section.rows.length, 0));
+  const span = () => props.columns.length + Number(!!props.getRowDetail);
+  const detailLabel = () => props.detailLabel ?? 'Details';
+
+  return (
+    <div class="ts-data-table">
+      <Show when={props.searchLabel}>
+        <div class="ts-data-table-tools">
+          <label>{props.searchLabel}<input type="search" value={query()} onInput={event => setQuery(event.currentTarget.value)} /></label>
+          <output class="ts-data-table-count">{count()} of {props.rows.length} results</output>
+        </div>
+      </Show>
+      <div class="ts-table-scroll" role="region" aria-label={props.caption} tabIndex="0">
+        <table>
+          <caption>{props.caption}</caption>
+          <thead><tr>
+            <Show when={props.getRowDetail}><th scope="col">{detailLabel()}</th></Show>
+            <For each={props.columns}>{column =>
+              <th scope="col" aria-sort={column.sortable && sort()?.id === column.id ? sort().direction : undefined}>
+                <Show when={column.sortable} fallback={column.label}>
+                  <button type="button" class="ts-data-table-sort" onClick={() => setSort(current => nextSort(current, column.id))}>
+                    {column.label}
+                  </button>
+                </Show>
+              </th>
+            }</For>
+          </tr></thead>
+          <Show when={count()} fallback={<tbody><tr><td colSpan={span()}>{props.emptyLabel ?? 'No results'}</td></tr></tbody>}>
+            <Index each={sections()}>{section =>
+              <tbody aria-label={section().name}>
+                <Show when={section().name !== undefined}>
+                  <tr class="ts-data-table-group"><th scope="rowgroup" colSpan={span()}>{section().name}</th></tr>
+                </Show>
+                <For each={section().rows}>{entry =>
+                  <DataRow entry={entry} columns={props.columns} tableId={props.id} detailLabel={detailLabel()} span={span()}
+                    getRowDetail={props.getRowDetail} expanded={expanded()}
+                    onToggle={id => setExpanded(current => toggleDetail(current, id))} />
+                }</For>
+              </tbody>
+            }</Index>
+          </Show>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+export function Badge(props) {
+  return <span class="ts-badge" data-tone={props.tone ?? 'neutral'}>{props.children}</span>;
+}
+
+export function Panel(props) {
+  return (
+    <section class="ts-panel" aria-label={props.title}>
+      <Show when={props.title || props.description || hasContent(props.actions)}>
+        <header class="ts-panel-header">
+          <div>
+            <Show when={props.title}><Dynamic component={metricHeadingTag(props.headingLevel)}>{props.title}</Dynamic></Show>
+            <Show when={props.description}><p>{props.description}</p></Show>
+          </div>
+          <Show when={hasContent(props.actions)}><div class="ts-panel-actions">{props.actions}</div></Show>
+        </header>
+      </Show>
+      {props.children}
+    </section>
+  );
+}
+
+export function EmptyState(props) {
+  return (
+    <section class="ts-empty-state" aria-label={props.title}>
+      <Dynamic component={metricHeadingTag(props.headingLevel)}>{props.title}</Dynamic>
+      <Show when={props.description}><p>{props.description}</p></Show>
+      {props.action}
+    </section>
+  );
+}
+
+export function ViewState(props) {
+  return (
+    <div class="ts-view-state" data-state={props.state}>
+      <Show when={props.state !== 'ready'}>
+        <div class="ts-view-state-message" role={props.state === 'error' ? 'alert' : 'status'}>
+          <strong>{props.title ?? viewTitles[props.state]}</strong>
+          <Show when={props.description}><p>{props.description}</p></Show>
+        </div>
+        {props.action}
+      </Show>
+      <Show when={props.state === 'error' && props.onRetry}>
+        <button type="button" onClick={() => props.onRetry?.()}>{props.retryLabel ?? 'Try again'}</button>
+      </Show>
+      <Show when={props.state === 'loading'}><div class="ts-view-state-skeleton" aria-hidden="true" /></Show>
+      <Show when={props.state === 'ready' || props.state === 'stale'}>
+        <div class="ts-view-state-content">{props.children}</div>
+      </Show>
+    </div>
+  );
+}
