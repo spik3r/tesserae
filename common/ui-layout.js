@@ -1,6 +1,17 @@
-import { choice, heading, invalid } from './validation.js';
+import { densities, directions, modes, themes } from './options.js';
+import { choice, heading, invalid, language } from './validation.js';
 
 const linkSchemes = /^(?:https?|mailto|tel):$/i;
+
+export function shellAttributes({theme, mode, density, lang, dir}) {
+  return {
+    'data-theme': theme === undefined ? undefined : choice(theme, themes, '$.theme'),
+    'data-mode': mode === undefined ? undefined : choice(mode, modes, '$.mode'),
+    'data-density': density === undefined ? undefined : choice(density, densities, '$.density'),
+    lang: lang === undefined ? undefined : language(lang, '$.lang'),
+    dir: dir === undefined ? undefined : choice(dir, directions, '$.dir'),
+  };
+}
 
 export function layoutHref(value) {
   if (typeof value !== 'string' || !value.trim() || /[\u0000-\u001f\u007f]/u.test(value)) {

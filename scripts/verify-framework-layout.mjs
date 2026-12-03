@@ -2,12 +2,14 @@ import assert from 'node:assert/strict';
 import { createElement } from 'react';
 import { renderToString as reactSsr } from 'react-dom/server';
 import { createComponent } from 'solid-js';
-import { renderToString as solidSsr } from 'solid-js/web';
+import { generateHydrationScript, renderToString as solidSsr } from 'solid-js/web';
 import * as React from '../react/ui-layout.js';
 import * as Solid from '../solid/ui-layout.server.js';
-import { documentFor, semanticTree } from '../solid/verify-helpers.mjs';
+import { documentFor, runClientProof, semanticTree } from '../solid/verify-helpers.mjs';
+import { interactiveLayout } from './verify-solid-layout-client.mjs';
 
 const resize = {label: 'Primary pane width', value: 40, onChange() {}};
+const shellOptions = {theme: 'sand', mode: 'dark', density: 'compact', lang: 'ar', dir: 'rtl'};
 const groups = [
   {label: 'Work', items: [{label: 'Overview', href: '/'}, {label: 'Evidence', href: '/evidence', current: true}]},
   {label: 'On this page', items: [{label: 'Results', href: '#results', current: 'location'}]},
@@ -15,6 +17,7 @@ const groups = [
 
 function fixture(C, node) {
   return node(C.AppShell, {
+    ...shellOptions,
     get rail() { return node(C.Navigation, {label: 'Workspace', variant: 'rail', groups}); },
     get children() {
       return node(C.PageLayout, {
@@ -51,6 +54,8 @@ for (const {components: C, render} of adapters) {
   assert.equal(render(node => fixture(C, node)), markup);
   const document = documentFor(markup);
   const shell = document.querySelector('.ts-scope.ts-app-shell');
+  assert.deepEqual(['data-theme', 'data-mode', 'data-density', 'lang', 'dir'].map(name => shell.getAttribute(name)),
+    ['sand', 'dark', 'compact', 'ar', 'rtl']);
   const nav = shell.querySelector('.ts-app-rail nav[aria-label=Workspace][data-variant=rail]');
   assert.deepEqual([...nav.querySelectorAll('ul')].map(list => list.getAttribute('aria-label')), ['Work', 'On this page']);
   assert.deepEqual([...nav.querySelectorAll('a')].map(link => [link.textContent, link.getAttribute('href'), link.getAttribute('aria-current')]),
@@ -80,6 +85,7 @@ for (const {components: C, render} of adapters) {
     return node(C.SplitPane, {resize, children: 'Primary'});
   }})));
   assert.equal(bare.querySelector('.ts-app-rail, .ts-split-secondary, .ts-split-resize, [data-secondary]'), null);
+  assert.equal(bare.querySelector('.ts-app-shell').matches('[data-theme], [data-mode], [data-density], [lang], [dir]'), false);
   const open = documentFor(render(node => node(C.Disclosure, {summary: 'Open by default', open: true})));
   assert.equal(open.querySelector('details').open, true);
   const inline = documentFor(render(node => node(C.Navigation, {label: 'Links', items: groups[0].items})));
@@ -93,6 +99,15 @@ for (const {components: C, render} of adapters) {
   assert.throws(() => render(node => node(C.Navigation, {label: 'Links', items: [{label: 'Unsafe', href: 'unsupported:page'}]})), {path: '$.href'});
   assert.throws(() => render(node => node(C.Breadcrumbs, {items: [{label: 'Unsafe', href: 'unsafe\nlink'}]})), {path: '$.href'});
   assert.throws(() => render(node => node(C.SplitPane, {secondary: 'Notes', resize: {...resize, value: 5}})), {path: '$.resize.value'});
+  for (const [property, value] of [['theme', 'earth'], ['mode', 'night'], ['density', 'dense'], ['lang', 'en_US'], ['dir', 'auto']]) {
+    assert.throws(() => render(node => node(C.AppShell, {[property]: value})), {path: `$.${property}`});
+  }
 }
 assert.deepEqual(trees[0], trees[1]);
 console.log('React and Solid layout SSR preserve native structure, slots, links and resize attributes');
+
+runClientProof(new URL('./verify-solid-layout-client.mjs', import.meta.url).href, {
+  html: solidSsr(() => interactiveLayout(createComponent, Solid, () => shellOptions, () => resize)),
+  bootstrap: generateHydrationScript(),
+  options: shellOptions,
+});

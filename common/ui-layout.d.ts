@@ -1,8 +1,18 @@
+import type { ColorMode, Density, Direction, Theme } from './model.js';
+
 export interface LayoutSlot<Content> {
   children?: Content | undefined;
 }
 
-export interface AppShellProps<Content> extends LayoutSlot<Content> {
+export interface AppShellOptions {
+  theme?: Theme | undefined;
+  mode?: ColorMode | undefined;
+  density?: Density | undefined;
+  lang?: string | undefined;
+  dir?: Direction | undefined;
+}
+
+export interface AppShellProps<Content> extends LayoutSlot<Content>, AppShellOptions {
   rail?: Content | undefined;
 }
 
@@ -76,6 +86,13 @@ export interface DisclosureProps<Content> extends LayoutSlot<Content> {
 }
 
 export function layoutHref(value: unknown): string;
+export function shellAttributes(options: AppShellOptions): {
+  'data-theme': Theme | undefined;
+  'data-mode': ColorMode | undefined;
+  'data-density': Density | undefined;
+  lang: string | undefined;
+  dir: Direction | undefined;
+};
 export function currentLink(value: unknown): 'page' | 'location' | undefined;
 export function hasSlot(content: unknown): boolean;
 export function splitResize(resize: unknown): Required<SplitPaneResize> | undefined;

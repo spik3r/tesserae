@@ -13,6 +13,7 @@ import type {
 } from '../common/ui-layout.js';
 
 export type {
+  AppShellOptions,
   AppShellProps,
   BreadcrumbItem,
   BreadcrumbsProps,

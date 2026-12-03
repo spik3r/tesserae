@@ -1,9 +1,10 @@
 import { createElement as h } from 'react';
-import { currentLink, hasSlot, layoutHref, splitResize } from '../common/ui-layout.js';
+import { currentLink, hasSlot, layoutHref, shellAttributes, splitResize } from '../common/ui-layout.js';
 import { choice, metricHeadingTag } from '../common/validation.js';
 
-export function AppShell({rail, children}) {
-  return h('div', {className: 'ts-scope ts-app-shell'},
+export function AppShell(props) {
+  const {rail, children} = props;
+  return h('div', {className: 'ts-scope ts-app-shell', ...shellAttributes(props)},
     hasSlot(rail) ? h('div', {className: 'ts-app-rail'}, rail) : null,
     h('div', {className: 'ts-app-content'}, children));
 }

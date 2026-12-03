@@ -7,7 +7,8 @@ const items = [{label: 'Review', href: '/review', current: 'page'}] as const sat
 export function Layout() {
   const [width, setWidth] = createSignal(50);
   return (
-    <AppShell rail={<Navigation label="Workspace" items={items} />}>
+    <AppShell theme="slate" mode="auto" density="comfortable" lang="en" dir="ltr"
+      rail={<Navigation label="Workspace" items={items} />}>
       <PageLayout as="section" label="Review">
         <PageHeader title="Review" actions={<button>Share</button>} />
         <Breadcrumbs items={[{label: 'Review', current: true}]} />
@@ -24,3 +25,5 @@ export function Layout() {
 <Navigation label="Workspace" items={[{label: 'Review'}]} />;
 // @ts-expect-error The header requires a native numeric heading level.
 <PageHeader title="Review" headingLevel="2" />;
+// @ts-expect-error Direction is explicitly left-to-right or right-to-left.
+<AppShell dir="auto" />;

@@ -3,7 +3,8 @@ import type { NavigationGroup, SplitPaneResize } from '../react/ui-layout.js';
 
 const groups = [{label: 'Work', items: [{label: 'Review', href: '/review', current: 'page'}]}] as const satisfies readonly NavigationGroup[];
 const resize = {label: 'Primary pane width', value: 42, onChange: (_value: number) => {}} satisfies SplitPaneResize;
-<AppShell rail={<Navigation label="Workspace" groups={groups} variant="rail" />}>
+<AppShell theme="sand" mode="dark" density="compact" lang="ar" dir="rtl"
+  rail={<Navigation label="Workspace" groups={groups} variant="rail" />}>
   <PageLayout>
     <PageHeader title="Review" headingLevel={2} actions={<button>Share</button>} />
     <Breadcrumbs items={[{label: 'Review', current: true}]} />
@@ -17,3 +18,5 @@ const resize = {label: 'Primary pane width', value: 42, onChange: (_value: numbe
 <Navigation label="Workspace" groups={groups} items={groups[0].items} />;
 // @ts-expect-error Resize emits a number.
 <SplitPane resize={{label: 'Resize', value: 50, onChange: (_value: string) => {}}} />;
+// @ts-expect-error Theme names come from the shared vocabulary.
+<AppShell theme="default" />;

@@ -1,12 +1,13 @@
 import { children as resolveChildren, createMemo, Index, Show } from 'solid-js';
 import { Dynamic } from 'solid-js/web';
-import { currentLink, hasSlot, layoutHref, splitResize } from '../common/ui-layout.js';
+import { currentLink, hasSlot, layoutHref, shellAttributes, splitResize } from '../common/ui-layout.js';
 import { choice, metricHeadingTag } from '../common/validation.js';
 
 export function AppShell(props) {
+  const attributes = createMemo(() => shellAttributes(props));
   const rail = resolveChildren(() => props.rail);
   return (
-    <div class="ts-scope ts-app-shell">
+    <div class="ts-scope ts-app-shell" {...attributes()}>
       <Show when={hasSlot(rail())}><div class="ts-app-rail">{rail()}</div></Show>
       <div class="ts-app-content">{props.children}</div>
     </div>
@@ -101,6 +102,13 @@ export function SplitPane(props) {
     const size = sizing();
     return size ? {'--ts-split-primary': `${size.value}fr`, '--ts-split-secondary': `${100 - size.value}fr`} : undefined;
   };
+  function resizeInput(event) {
+    const input = event.currentTarget;
+    sizing()?.onChange(input.valueAsNumber);
+    // The native thumb moves before the host accepts the new controlled value.
+    const committed = sizing();
+    if (committed && input.valueAsNumber !== committed.value) input.valueAsNumber = committed.value;
+  }
   return (
     <div class="ts-split-pane" data-orientation={direction()} data-secondary={hasSecondary() ? 'present' : undefined} style={style()}>
       <div class="ts-split-primary">{props.children}</div>
@@ -109,7 +117,7 @@ export function SplitPane(props) {
         <label class="ts-split-resize">
           <span>{size().label}</span>
           <input type="range" min={size().min} max={size().max} value={size().value}
-            onInput={event => size().onChange(event.currentTarget.valueAsNumber)} />
+            onInput={resizeInput} />
         </label>
       )}</Show>
     </div>
