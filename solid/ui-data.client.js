@@ -22,22 +22,24 @@ var _tmpl$ = /*#__PURE__*/_$template(`<input type=checkbox>`),
   _tmpl$0 = /*#__PURE__*/_$template(`<th scope=col class=ts-data-table-actions>`),
   _tmpl$1 = /*#__PURE__*/_$template(`<div class=ts-data-table><!$><!/><div class=ts-table-scroll role=region tabindex=0><table><caption></caption><thead><tr><!$><!/><!$><!/><!$><!/><!$><!/></tr></thead><!$><!/>`),
   _tmpl$10 = /*#__PURE__*/_$template(`<th scope=col class=ts-data-table-selection>`),
-  _tmpl$11 = /*#__PURE__*/_$template(`<button type=button class=ts-data-table-sort>`),
-  _tmpl$12 = /*#__PURE__*/_$template(`<th scope=col>`),
-  _tmpl$13 = /*#__PURE__*/_$template(`<tbody><tr><td>`),
-  _tmpl$14 = /*#__PURE__*/_$template(`<tr class=ts-data-table-group><th scope=rowgroup>`),
-  _tmpl$15 = /*#__PURE__*/_$template(`<tbody><!$><!/><!$><!/>`),
-  _tmpl$16 = /*#__PURE__*/_$template(`<span class=ts-badge>`),
-  _tmpl$17 = /*#__PURE__*/_$template(`<p>`),
-  _tmpl$18 = /*#__PURE__*/_$template(`<div class=ts-panel-actions>`),
-  _tmpl$19 = /*#__PURE__*/_$template(`<header class=ts-panel-header><div><!$><!/><!$><!/></div><!$><!/>`),
-  _tmpl$20 = /*#__PURE__*/_$template(`<section class=ts-panel><!$><!/><!$><!/>`),
-  _tmpl$21 = /*#__PURE__*/_$template(`<section class=ts-empty-state><!$><!/><!$><!/><!$><!/>`),
-  _tmpl$22 = /*#__PURE__*/_$template(`<div class=ts-view-state-message><strong></strong><!$><!/>`),
-  _tmpl$23 = /*#__PURE__*/_$template(`<button type=button>`),
-  _tmpl$24 = /*#__PURE__*/_$template(`<div class=ts-view-state-skeleton aria-hidden=true>`),
-  _tmpl$25 = /*#__PURE__*/_$template(`<div class=ts-view-state-content>`),
-  _tmpl$26 = /*#__PURE__*/_$template(`<div class=ts-view-state><!$><!/><!$><!/><!$><!/><!$><!/>`);
+  _tmpl$11 = /*#__PURE__*/_$template(`<span class=ts-data-table-sort-label>`),
+  _tmpl$12 = /*#__PURE__*/_$template(`<span class=ts-data-table-sort-indicator aria-hidden=true>`),
+  _tmpl$13 = /*#__PURE__*/_$template(`<button type=button class=ts-data-table-sort>`),
+  _tmpl$14 = /*#__PURE__*/_$template(`<th scope=col>`),
+  _tmpl$15 = /*#__PURE__*/_$template(`<tbody><tr><td>`),
+  _tmpl$16 = /*#__PURE__*/_$template(`<tr class=ts-data-table-group><th scope=rowgroup>`),
+  _tmpl$17 = /*#__PURE__*/_$template(`<tbody><!$><!/><!$><!/>`),
+  _tmpl$18 = /*#__PURE__*/_$template(`<span class=ts-badge>`),
+  _tmpl$19 = /*#__PURE__*/_$template(`<p>`),
+  _tmpl$20 = /*#__PURE__*/_$template(`<div class=ts-panel-actions>`),
+  _tmpl$21 = /*#__PURE__*/_$template(`<header class=ts-panel-header><div><!$><!/><!$><!/></div><!$><!/>`),
+  _tmpl$22 = /*#__PURE__*/_$template(`<section class=ts-panel><!$><!/><!$><!/>`),
+  _tmpl$23 = /*#__PURE__*/_$template(`<section class=ts-empty-state><!$><!/><!$><!/><!$><!/>`),
+  _tmpl$24 = /*#__PURE__*/_$template(`<div class=ts-view-state-message><strong></strong><!$><!/>`),
+  _tmpl$25 = /*#__PURE__*/_$template(`<button type=button>`),
+  _tmpl$26 = /*#__PURE__*/_$template(`<div class=ts-view-state-skeleton aria-hidden=true>`),
+  _tmpl$27 = /*#__PURE__*/_$template(`<div class=ts-view-state-content>`),
+  _tmpl$28 = /*#__PURE__*/_$template(`<div class=ts-view-state><!$><!/><!$><!/><!$><!/><!$><!/>`);
 import { createMemo, createSignal, For, Index, Show } from 'solid-js';
 import { Dynamic } from 'solid-js/web';
 import { metricHeadingTag } from '../common/validation.js';
@@ -306,26 +308,44 @@ export function DataTable(props) {
       get each() {
         return props.columns;
       },
-      children: column => (() => {
-        var _el$42 = _$getNextElement(_tmpl$12);
-        _$insert(_el$42, _$createComponent(Show, {
+      children: column => {
+        const direction = () => sort()?.id === column.id ? sort().direction : undefined;
+        const label = () => _$createComponent(Show, {
           get when() {
-            return _$memo(() => !!column.sortable)() && canSort();
+            return direction();
           },
           get fallback() {
             return column.label;
           },
           get children() {
-            var _el$43 = _$getNextElement(_tmpl$11);
-            _el$43.$$click = () => changeSort(column.id);
-            _$insert(_el$43, () => column.label);
-            _$runHydrationEvents();
-            return _el$43;
+            return [(() => {
+              var _el$42 = _$getNextElement(_tmpl$11);
+              _$insert(_el$42, () => column.label);
+              return _el$42;
+            })(), _$getNextElement(_tmpl$12)];
           }
-        }));
-        _$effect(() => _$setAttribute(_el$42, "aria-sort", column.sortable && sort()?.id === column.id ? sort().direction : undefined));
-        return _el$42;
-      })()
+        });
+        return (() => {
+          var _el$44 = _$getNextElement(_tmpl$14);
+          _$insert(_el$44, _$createComponent(Show, {
+            get when() {
+              return _$memo(() => !!column.sortable)() && canSort();
+            },
+            get fallback() {
+              return label();
+            },
+            get children() {
+              var _el$45 = _$getNextElement(_tmpl$13);
+              _el$45.$$click = () => changeSort(column.id);
+              _$insert(_el$45, label);
+              _$runHydrationEvents();
+              return _el$45;
+            }
+          }));
+          _$effect(() => _$setAttribute(_el$44, "aria-sort", direction()));
+          return _el$44;
+        })();
+      }
     }), _el$34, _co$8);
     _$insert(_el$26, _$createComponent(Show, {
       get when() {
@@ -343,12 +363,12 @@ export function DataTable(props) {
       },
       get fallback() {
         return (() => {
-          var _el$44 = _$getNextElement(_tmpl$13),
-            _el$45 = _el$44.firstChild,
-            _el$46 = _el$45.firstChild;
-          _$insert(_el$46, () => props.emptyLabel ?? 'No results');
-          _$effect(() => _$setAttribute(_el$46, "colspan", span()));
-          return _el$44;
+          var _el$46 = _$getNextElement(_tmpl$15),
+            _el$47 = _el$46.firstChild,
+            _el$48 = _el$47.firstChild;
+          _$insert(_el$48, () => props.emptyLabel ?? 'No results');
+          _$effect(() => _$setAttribute(_el$48, "colspan", span()));
+          return _el$46;
         })();
       },
       get children() {
@@ -357,24 +377,24 @@ export function DataTable(props) {
             return sections();
           },
           children: section => (() => {
-            var _el$47 = _$getNextElement(_tmpl$15),
-              _el$50 = _el$47.firstChild,
-              [_el$51, _co$10] = _$getNextMarker(_el$50.nextSibling),
-              _el$52 = _el$51.nextSibling,
-              [_el$53, _co$11] = _$getNextMarker(_el$52.nextSibling);
-            _$insert(_el$47, _$createComponent(Show, {
+            var _el$49 = _$getNextElement(_tmpl$17),
+              _el$52 = _el$49.firstChild,
+              [_el$53, _co$10] = _$getNextMarker(_el$52.nextSibling),
+              _el$54 = _el$53.nextSibling,
+              [_el$55, _co$11] = _$getNextMarker(_el$54.nextSibling);
+            _$insert(_el$49, _$createComponent(Show, {
               get when() {
                 return section().name !== undefined;
               },
               get children() {
-                var _el$48 = _$getNextElement(_tmpl$14),
-                  _el$49 = _el$48.firstChild;
-                _$insert(_el$49, () => section().name);
-                _$effect(() => _$setAttribute(_el$49, "colspan", span()));
-                return _el$48;
+                var _el$50 = _$getNextElement(_tmpl$16),
+                  _el$51 = _el$50.firstChild;
+                _$insert(_el$51, () => section().name);
+                _$effect(() => _$setAttribute(_el$51, "colspan", span()));
+                return _el$50;
               }
-            }), _el$51, _co$10);
-            _$insert(_el$47, _$createComponent(For, {
+            }), _el$53, _co$10);
+            _$insert(_el$49, _$createComponent(For, {
               get each() {
                 return section().rows;
               },
@@ -410,9 +430,9 @@ export function DataTable(props) {
                 onSelect: changeSelection,
                 onToggle: id => setExpanded(current => toggleDetail(current, id))
               })
-            }), _el$53, _co$11);
-            _$effect(() => _$setAttribute(_el$47, "aria-label", section().name));
-            return _el$47;
+            }), _el$55, _co$11);
+            _$effect(() => _$setAttribute(_el$49, "aria-label", section().name));
+            return _el$49;
           })()
         });
       }
@@ -432,33 +452,33 @@ export function DataTable(props) {
 }
 export function Badge(props) {
   return (() => {
-    var _el$54 = _$getNextElement(_tmpl$16);
-    _$insert(_el$54, () => props.children);
-    _$effect(() => _$setAttribute(_el$54, "data-tone", props.tone ?? 'neutral'));
-    return _el$54;
+    var _el$56 = _$getNextElement(_tmpl$18);
+    _$insert(_el$56, () => props.children);
+    _$effect(() => _$setAttribute(_el$56, "data-tone", props.tone ?? 'neutral'));
+    return _el$56;
   })();
 }
 export function Panel(props) {
   return (() => {
-    var _el$55 = _$getNextElement(_tmpl$20),
-      _el$66 = _el$55.firstChild,
-      [_el$67, _co$15] = _$getNextMarker(_el$66.nextSibling),
-      _el$68 = _el$67.nextSibling,
-      [_el$69, _co$16] = _$getNextMarker(_el$68.nextSibling);
-    _$insert(_el$55, _$createComponent(Show, {
+    var _el$57 = _$getNextElement(_tmpl$22),
+      _el$68 = _el$57.firstChild,
+      [_el$69, _co$15] = _$getNextMarker(_el$68.nextSibling),
+      _el$70 = _el$69.nextSibling,
+      [_el$71, _co$16] = _$getNextMarker(_el$70.nextSibling);
+    _$insert(_el$57, _$createComponent(Show, {
       get when() {
         return props.title || props.description || hasContent(props.actions);
       },
       get children() {
-        var _el$56 = _$getNextElement(_tmpl$19),
-          _el$57 = _el$56.firstChild,
-          _el$59 = _el$57.firstChild,
-          [_el$60, _co$12] = _$getNextMarker(_el$59.nextSibling),
-          _el$61 = _el$60.nextSibling,
-          [_el$62, _co$13] = _$getNextMarker(_el$61.nextSibling),
-          _el$64 = _el$57.nextSibling,
-          [_el$65, _co$14] = _$getNextMarker(_el$64.nextSibling);
-        _$insert(_el$57, _$createComponent(Show, {
+        var _el$58 = _$getNextElement(_tmpl$21),
+          _el$59 = _el$58.firstChild,
+          _el$61 = _el$59.firstChild,
+          [_el$62, _co$12] = _$getNextMarker(_el$61.nextSibling),
+          _el$63 = _el$62.nextSibling,
+          [_el$64, _co$13] = _$getNextMarker(_el$63.nextSibling),
+          _el$66 = _el$59.nextSibling,
+          [_el$67, _co$14] = _$getNextMarker(_el$66.nextSibling);
+        _$insert(_el$59, _$createComponent(Show, {
           get when() {
             return props.title;
           },
@@ -472,136 +492,136 @@ export function Panel(props) {
               }
             });
           }
-        }), _el$60, _co$12);
-        _$insert(_el$57, _$createComponent(Show, {
+        }), _el$62, _co$12);
+        _$insert(_el$59, _$createComponent(Show, {
           get when() {
             return props.description;
           },
           get children() {
-            var _el$58 = _$getNextElement(_tmpl$17);
-            _$insert(_el$58, () => props.description);
-            return _el$58;
+            var _el$60 = _$getNextElement(_tmpl$19);
+            _$insert(_el$60, () => props.description);
+            return _el$60;
           }
-        }), _el$62, _co$13);
-        _$insert(_el$56, _$createComponent(Show, {
+        }), _el$64, _co$13);
+        _$insert(_el$58, _$createComponent(Show, {
           get when() {
             return hasContent(props.actions);
           },
           get children() {
-            var _el$63 = _$getNextElement(_tmpl$18);
-            _$insert(_el$63, () => props.actions);
-            return _el$63;
+            var _el$65 = _$getNextElement(_tmpl$20);
+            _$insert(_el$65, () => props.actions);
+            return _el$65;
           }
-        }), _el$65, _co$14);
-        return _el$56;
+        }), _el$67, _co$14);
+        return _el$58;
       }
-    }), _el$67, _co$15);
-    _$insert(_el$55, () => props.children, _el$69, _co$16);
-    _$effect(() => _$setAttribute(_el$55, "aria-label", props.title));
-    return _el$55;
+    }), _el$69, _co$15);
+    _$insert(_el$57, () => props.children, _el$71, _co$16);
+    _$effect(() => _$setAttribute(_el$57, "aria-label", props.title));
+    return _el$57;
   })();
 }
 export function EmptyState(props) {
   return (() => {
-    var _el$70 = _$getNextElement(_tmpl$21),
-      _el$72 = _el$70.firstChild,
-      [_el$73, _co$17] = _$getNextMarker(_el$72.nextSibling),
-      _el$74 = _el$73.nextSibling,
-      [_el$75, _co$18] = _$getNextMarker(_el$74.nextSibling),
+    var _el$72 = _$getNextElement(_tmpl$23),
+      _el$74 = _el$72.firstChild,
+      [_el$75, _co$17] = _$getNextMarker(_el$74.nextSibling),
       _el$76 = _el$75.nextSibling,
-      [_el$77, _co$19] = _$getNextMarker(_el$76.nextSibling);
-    _$insert(_el$70, _$createComponent(Dynamic, {
+      [_el$77, _co$18] = _$getNextMarker(_el$76.nextSibling),
+      _el$78 = _el$77.nextSibling,
+      [_el$79, _co$19] = _$getNextMarker(_el$78.nextSibling);
+    _$insert(_el$72, _$createComponent(Dynamic, {
       get component() {
         return metricHeadingTag(props.headingLevel);
       },
       get children() {
         return props.title;
       }
-    }), _el$73, _co$17);
-    _$insert(_el$70, _$createComponent(Show, {
+    }), _el$75, _co$17);
+    _$insert(_el$72, _$createComponent(Show, {
       get when() {
         return props.description;
       },
       get children() {
-        var _el$71 = _$getNextElement(_tmpl$17);
-        _$insert(_el$71, () => props.description);
-        return _el$71;
+        var _el$73 = _$getNextElement(_tmpl$19);
+        _$insert(_el$73, () => props.description);
+        return _el$73;
       }
-    }), _el$75, _co$18);
-    _$insert(_el$70, () => props.action, _el$77, _co$19);
-    _$effect(() => _$setAttribute(_el$70, "aria-label", props.title));
-    return _el$70;
+    }), _el$77, _co$18);
+    _$insert(_el$72, () => props.action, _el$79, _co$19);
+    _$effect(() => _$setAttribute(_el$72, "aria-label", props.title));
+    return _el$72;
   })();
 }
 export function ViewState(props) {
   return (() => {
-    var _el$78 = _$getNextElement(_tmpl$26),
-      _el$87 = _el$78.firstChild,
-      [_el$88, _co$21] = _$getNextMarker(_el$87.nextSibling),
-      _el$89 = _el$88.nextSibling,
-      [_el$90, _co$22] = _$getNextMarker(_el$89.nextSibling),
+    var _el$80 = _$getNextElement(_tmpl$28),
+      _el$89 = _el$80.firstChild,
+      [_el$90, _co$21] = _$getNextMarker(_el$89.nextSibling),
       _el$91 = _el$90.nextSibling,
-      [_el$92, _co$23] = _$getNextMarker(_el$91.nextSibling),
+      [_el$92, _co$22] = _$getNextMarker(_el$91.nextSibling),
       _el$93 = _el$92.nextSibling,
-      [_el$94, _co$24] = _$getNextMarker(_el$93.nextSibling);
-    _$insert(_el$78, _$createComponent(Show, {
+      [_el$94, _co$23] = _$getNextMarker(_el$93.nextSibling),
+      _el$95 = _el$94.nextSibling,
+      [_el$96, _co$24] = _$getNextMarker(_el$95.nextSibling);
+    _$insert(_el$80, _$createComponent(Show, {
       get when() {
         return props.state !== 'ready';
       },
       get children() {
         return [(() => {
-          var _el$79 = _$getNextElement(_tmpl$22),
-            _el$80 = _el$79.firstChild,
-            _el$82 = _el$80.nextSibling,
-            [_el$83, _co$20] = _$getNextMarker(_el$82.nextSibling);
-          _$insert(_el$80, () => props.title ?? viewTitles[props.state]);
-          _$insert(_el$79, _$createComponent(Show, {
+          var _el$81 = _$getNextElement(_tmpl$24),
+            _el$82 = _el$81.firstChild,
+            _el$84 = _el$82.nextSibling,
+            [_el$85, _co$20] = _$getNextMarker(_el$84.nextSibling);
+          _$insert(_el$82, () => props.title ?? viewTitles[props.state]);
+          _$insert(_el$81, _$createComponent(Show, {
             get when() {
               return props.description;
             },
             get children() {
-              var _el$81 = _$getNextElement(_tmpl$17);
-              _$insert(_el$81, () => props.description);
-              return _el$81;
+              var _el$83 = _$getNextElement(_tmpl$19);
+              _$insert(_el$83, () => props.description);
+              return _el$83;
             }
-          }), _el$83, _co$20);
-          _$effect(() => _$setAttribute(_el$79, "role", props.state === 'error' ? 'alert' : 'status'));
-          return _el$79;
+          }), _el$85, _co$20);
+          _$effect(() => _$setAttribute(_el$81, "role", props.state === 'error' ? 'alert' : 'status'));
+          return _el$81;
         })(), _$memo(() => props.action)];
       }
-    }), _el$88, _co$21);
-    _$insert(_el$78, _$createComponent(Show, {
+    }), _el$90, _co$21);
+    _$insert(_el$80, _$createComponent(Show, {
       get when() {
         return _$memo(() => props.state === 'error')() && props.onRetry;
       },
       get children() {
-        var _el$84 = _$getNextElement(_tmpl$23);
-        _el$84.$$click = () => props.onRetry?.();
-        _$insert(_el$84, () => props.retryLabel ?? 'Try again');
+        var _el$86 = _$getNextElement(_tmpl$25);
+        _el$86.$$click = () => props.onRetry?.();
+        _$insert(_el$86, () => props.retryLabel ?? 'Try again');
         _$runHydrationEvents();
-        return _el$84;
+        return _el$86;
       }
-    }), _el$90, _co$22);
-    _$insert(_el$78, _$createComponent(Show, {
+    }), _el$92, _co$22);
+    _$insert(_el$80, _$createComponent(Show, {
       get when() {
         return props.state === 'loading';
       },
       get children() {
-        return _$getNextElement(_tmpl$24);
+        return _$getNextElement(_tmpl$26);
       }
-    }), _el$92, _co$23);
-    _$insert(_el$78, _$createComponent(Show, {
+    }), _el$94, _co$23);
+    _$insert(_el$80, _$createComponent(Show, {
       get when() {
         return props.state === 'ready' || props.state === 'stale';
       },
       get children() {
-        var _el$86 = _$getNextElement(_tmpl$25);
-        _$insert(_el$86, () => props.children);
-        return _el$86;
+        var _el$88 = _$getNextElement(_tmpl$27);
+        _$insert(_el$88, () => props.children);
+        return _el$88;
       }
-    }), _el$94, _co$24);
-    _$effect(() => _$setAttribute(_el$78, "data-state", props.state));
-    return _el$78;
+    }), _el$96, _co$24);
+    _$effect(() => _$setAttribute(_el$80, "data-state", props.state));
+    return _el$80;
   })();
 }
 _$delegateEvents(["click", "input"]);

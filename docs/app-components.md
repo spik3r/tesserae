@@ -249,7 +249,8 @@ Sortable columns order the supplied rows by default. Pass `sortState` and
 requested `{id, direction}`, and the heading announces the committed state.
 Pass `null` to clear the sort. Column IDs absent from the current sortable
 columns are ignored. For a read-only host-controlled sort, omit
-`onSortChange` to display plain column headings.
+`onSortChange` to display column headings without buttons. The active heading
+shows an up or down marker in either case.
 
 Set `sortMode="manual"` to keep the host's row order. Use the requested sort
 to fetch the next page, then pass the sort used for the displayed rows as

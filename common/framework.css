@@ -297,6 +297,22 @@
   gap: .4rem;
 }
 :where(.ts-scope, .ts-page) .ts-data-table-count { color: var(--ts-muted); }
+:where(.ts-scope, .ts-page) .ts-data-table-sort-label { min-inline-size: 0; overflow-wrap: anywhere; }
+:where(.ts-scope, .ts-page) .ts-data-table-sort-indicator {
+  display: inline-block;
+  flex: none;
+  inline-size: .5em;
+  block-size: .5em;
+  margin-inline: .45em .1em;
+  vertical-align: .15em;
+  border-top: .12em solid currentColor;
+  border-right: .12em solid currentColor;
+  color: var(--ts-accent);
+  transform: rotate(-45deg);
+}
+:where(.ts-scope, .ts-page) .ts-data-table th[aria-sort="descending"] .ts-data-table-sort-indicator {
+  transform: rotate(135deg);
+}
 :where(.ts-scope, .ts-page) .ts-data-table-selection { inline-size: 1%; text-align: center; }
 :where(.ts-scope, .ts-page) .ts-data-table-selection > input {
   inline-size: 1.125rem;

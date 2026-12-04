@@ -110,15 +110,20 @@ export function DataTable(props) {
                 mixed={visible().mixed} disabled={!visible().ids.length} onChange={checked => changeSelection(visible().ids, checked)} />
             </th>}</Show>
             <Show when={props.getRowDetail}><th scope="col" class="ts-data-table-disclosure">{detailLabel()}</th></Show>
-            <For each={props.columns}>{column =>
-              <th scope="col" aria-sort={column.sortable && sort()?.id === column.id ? sort().direction : undefined}>
-                <Show when={column.sortable && canSort()} fallback={column.label}>
+            <For each={props.columns}>{column => {
+              const direction = () => sort()?.id === column.id ? sort().direction : undefined;
+              const label = () => <Show when={direction()} fallback={column.label}>
+                <span class="ts-data-table-sort-label">{column.label}</span>
+                <span class="ts-data-table-sort-indicator" aria-hidden="true" />
+              </Show>;
+              return <th scope="col" aria-sort={direction()}>
+                <Show when={column.sortable && canSort()} fallback={label()}>
                   <button type="button" class="ts-data-table-sort" onClick={() => changeSort(column.id)}>
-                    {column.label}
+                    {label()}
                   </button>
                 </Show>
-              </th>
-            }</For>
+              </th>;
+            }}</For>
             <Show when={props.getRowActions}><th scope="col" class="ts-data-table-actions">{props.actionsLabel ?? 'Actions'}</th></Show>
           </tr></thead>
           <Show when={count()} fallback={<tbody><tr><td colSpan={span()}>{props.emptyLabel ?? 'No results'}</td></tr></tbody>}>
