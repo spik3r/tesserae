@@ -24,9 +24,16 @@ var _tmpl$ = /*#__PURE__*/_$template(`<div class=ts-overview><div class=ts-overv
   _tmpl$10 = /*#__PURE__*/_$template(`<div class=ts-detail-grid>`),
   _tmpl$11 = /*#__PURE__*/_$template(`<section class=ts-detail-section><!$><!/><!$><!/>`),
   _tmpl$12 = /*#__PURE__*/_$template(`<button type=button class=ts-button>`),
-  _tmpl$13 = /*#__PURE__*/_$template(`<div class=ts-collection-toolbar role=group><!$><!/><!$><!/><!$><!/>`);
-import { downloadCollectionCsv, toggleRecordGroups } from '../common/ui-collection.js';
-import { children, For, Show } from 'solid-js';
+  _tmpl$13 = /*#__PURE__*/_$template(`<div class=ts-collection-toolbar role=group><!$><!/><!$><!/><!$><!/>`),
+  _tmpl$14 = /*#__PURE__*/_$template(`<nav class=ts-pagination><ul><li><button type=button class=ts-button></button></li><!$><!/><li><button type=button class=ts-button>`),
+  _tmpl$15 = /*#__PURE__*/_$template(`<li><button type=button class=ts-button>`),
+  _tmpl$16 = /*#__PURE__*/_$template(`<li class=ts-pagination-gap aria-hidden=true>…`),
+  _tmpl$17 = /*#__PURE__*/_$template(`<ul>`),
+  _tmpl$18 = /*#__PURE__*/_$template(`<div class=ts-applied-filters role=group tabindex=-1>`),
+  _tmpl$19 = /*#__PURE__*/_$template(`<li><button type=button class="ts-button ts-filter-chip"><span></span><span aria-hidden=true>×`),
+  _tmpl$20 = /*#__PURE__*/_$template(`<button type=button class="ts-button ts-filter-clear">`);
+import { downloadCollectionCsv, focusAfterFilterAction, pageLabel, paginationPages, removeFilterLabel, toggleRecordGroups } from '../common/ui-collection.js';
+import { children, createMemo, For, Show } from 'solid-js';
 import { Dynamic } from 'solid-js/web';
 import { metricHeadingTag } from '../common/validation.js';
 export function OverviewLayout(props) {
@@ -250,6 +257,126 @@ export function CollectionToolbar(props) {
     }), _el$52, _co$11);
     _$effect(() => _$setAttribute(_el$45, "aria-label", props.label ?? 'Collection actions'));
     return _el$45;
+  })();
+}
+export function Pagination(props) {
+  const model = createMemo(() => paginationPages(props.page, props.totalPages));
+  function select(destination) {
+    if (destination !== model().current) props.onPageChange(destination);
+  }
+  return _$createComponent(Show, {
+    get when() {
+      return model();
+    },
+    children: active => (() => {
+      var _el$56 = _$getNextElement(_tmpl$14),
+        _el$57 = _el$56.firstChild,
+        _el$58 = _el$57.firstChild,
+        _el$59 = _el$58.firstChild,
+        _el$62 = _el$58.nextSibling,
+        [_el$63, _co$12] = _$getNextMarker(_el$62.nextSibling),
+        _el$60 = _el$63.nextSibling,
+        _el$61 = _el$60.firstChild;
+      _el$59.$$click = () => select(active().current - 1);
+      _$insert(_el$59, () => props.previousLabel ?? 'Previous');
+      _$insert(_el$57, _$createComponent(For, {
+        get each() {
+          return active().pages;
+        },
+        children: destination => _$createComponent(Show, {
+          when: destination !== null,
+          get fallback() {
+            return _$getNextElement(_tmpl$16);
+          },
+          get children() {
+            var _el$64 = _$getNextElement(_tmpl$15),
+              _el$65 = _el$64.firstChild;
+            _el$65.$$click = () => select(destination);
+            _$insert(_el$65, destination);
+            _$effect(_p$ => {
+              var _v$4 = (props.getPageLabel ?? pageLabel)(destination),
+                _v$5 = destination === active().current ? 'page' : undefined;
+              _v$4 !== _p$.e && _$setAttribute(_el$65, "aria-label", _p$.e = _v$4);
+              _v$5 !== _p$.t && _$setAttribute(_el$65, "aria-current", _p$.t = _v$5);
+              return _p$;
+            }, {
+              e: undefined,
+              t: undefined
+            });
+            _$runHydrationEvents();
+            return _el$64;
+          }
+        })
+      }), _el$63, _co$12);
+      _el$61.$$click = () => select(active().current + 1);
+      _$insert(_el$61, () => props.nextLabel ?? 'Next');
+      _$effect(_p$ => {
+        var _v$ = props.label ?? 'Pagination',
+          _v$2 = active().current === 1,
+          _v$3 = active().current === props.totalPages;
+        _v$ !== _p$.e && _$setAttribute(_el$56, "aria-label", _p$.e = _v$);
+        _v$2 !== _p$.t && _$setProperty(_el$59, "disabled", _p$.t = _v$2);
+        _v$3 !== _p$.a && _$setProperty(_el$61, "disabled", _p$.a = _v$3);
+        return _p$;
+      }, {
+        e: undefined,
+        t: undefined,
+        a: undefined
+      });
+      _$runHydrationEvents();
+      return _el$56;
+    })()
+  });
+}
+export function AppliedFilters(props) {
+  const filters = createMemo(() => new Map(props.items.map(item => [item.id, item])));
+  return (() => {
+    var _el$67 = _$getNextElement(_tmpl$18);
+    _$insert(_el$67, _$createComponent(Show, {
+      get when() {
+        return props.items.length;
+      },
+      get children() {
+        return [(() => {
+          var _el$68 = _$getNextElement(_tmpl$17);
+          _$insert(_el$68, _$createComponent(For, {
+            get each() {
+              return [...filters().keys()];
+            },
+            children: id => (() => {
+              var _el$69 = _$getNextElement(_tmpl$19),
+                _el$70 = _el$69.firstChild,
+                _el$71 = _el$70.firstChild;
+              _el$70.$$click = event => {
+                focusAfterFilterAction(event.currentTarget, true);
+                props.onRemove(id);
+              };
+              _$insert(_el$71, () => filters().get(id).label);
+              _$effect(() => _$setAttribute(_el$70, "aria-label", (props.getRemoveLabel ?? removeFilterLabel)(filters().get(id))));
+              _$runHydrationEvents();
+              return _el$69;
+            })()
+          }));
+          return _el$68;
+        })(), _$createComponent(Show, {
+          get when() {
+            return props.onClear;
+          },
+          children: clear => (() => {
+            var _el$72 = _$getNextElement(_tmpl$20);
+            _el$72.$$click = event => {
+              focusAfterFilterAction(event.currentTarget, false);
+              clear()();
+            };
+            _$insert(_el$72, () => props.clearLabel ?? 'Clear all');
+            _$runHydrationEvents();
+            return _el$72;
+          })()
+        })];
+      }
+    }));
+    _$effect(() => _$setAttribute(_el$67, "aria-label", props.label ?? 'Applied filters'));
+    return _el$67;
   })();
 }
 _$delegateEvents(["click"]);

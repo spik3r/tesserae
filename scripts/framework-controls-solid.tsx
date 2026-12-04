@@ -1,6 +1,6 @@
 /** @jsxImportSource solid-js */
 import { ActionMenu, Button, CheckboxGroup, DataTable, Dialog, Input, LinkButton, RadioGroup, Select, Switch, Tabs, Textarea } from 'tesserae/solid/ui';
-import { CollectionToolbar, ContextNotice, DetailGrid, OverviewLayout, RecordGroup, RecordIdentity, RowActionMenu, SummaryStrip } from 'tesserae/solid/ui';
+import { AppliedFilters, Pagination, CollectionToolbar, ContextNotice, DetailGrid, OverviewLayout, RecordGroup, RecordIdentity, RowActionMenu, SummaryStrip } from 'tesserae/solid/ui';
 import { BarChart, Gauge, PieChart, TimelineChart } from 'tesserae/solid/ui';
 import 'tesserae/framework.css';
 
@@ -50,4 +50,9 @@ export const charts = <>
   <TimelineChart label="Throughput" variant="area" defaultValue="hour" periods={[
     {id: 'hour', label: 'This hour', points: [{label: ':00', current: null, previous: 11}]},
   ]} />
+</>;
+
+export const collectionNavigation = <>
+  <AppliedFilters items={[{id: 'status', label: 'Status: Ready'}]} onRemove={String} />
+  <Pagination page={1} totalPages={12} onPageChange={Number} getPageLabel={page => `Page ${page}`} />
 </>;

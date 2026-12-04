@@ -19,9 +19,16 @@ var _tmpl$ = ["<div", " class=\"ts-overview\"><div class=\"ts-overview-intro\"><
   _tmpl$11 = ["<section", " class=\"ts-detail-section\"><!--$-->", "<!--/--><!--$-->", "<!--/--></section>"],
   _tmpl$12 = ["<button", " type=\"button\" class=\"ts-button\">", "</button>"],
   _tmpl$13 = ["<div", " class=\"ts-collection-toolbar\" role=\"group\"", "><!--$-->", "<!--/--><!--$-->", "<!--/--><!--$-->", "<!--/--></div>"],
-  _tmpl$14 = ["<button", " type=\"button\" class=\"ts-button\"", ">", "</button>"];
-import { downloadCollectionCsv, toggleRecordGroups } from '../common/ui-collection.js';
-import { children, For, Show } from 'solid-js';
+  _tmpl$14 = ["<button", " type=\"button\" class=\"ts-button\"", ">", "</button>"],
+  _tmpl$15 = ["<nav", " class=\"ts-pagination\"", "><ul><li><button type=\"button\" class=\"ts-button\"", ">", "</button></li><!--$-->", "<!--/--><li><button type=\"button\" class=\"ts-button\"", ">", "</button></li></ul></nav>"],
+  _tmpl$16 = ["<li", "><button type=\"button\" class=\"ts-button\"", ">", "</button></li>"],
+  _tmpl$17 = ["<li", " class=\"ts-pagination-gap\" aria-hidden=\"true\">\u2026</li>"],
+  _tmpl$18 = ["<ul", ">", "</ul>"],
+  _tmpl$19 = ["<div", " class=\"ts-applied-filters\" role=\"group\"", " tabindex=\"-1\">", "</div>"],
+  _tmpl$20 = ["<li", "><button type=\"button\" class=\"ts-button ts-filter-chip\"", "><span>", "</span><span aria-hidden=\"true\">\xD7</span></button></li>"],
+  _tmpl$21 = ["<button", " type=\"button\" class=\"ts-button ts-filter-clear\">", "</button>"];
+import { downloadCollectionCsv, focusAfterFilterAction, pageLabel, paginationPages, removeFilterLabel, toggleRecordGroups } from '../common/ui-collection.js';
+import { children, createMemo, For, Show } from 'solid-js';
 import { Dynamic } from 'solid-js/web';
 import { metricHeadingTag } from '../common/validation.js';
 export function OverviewLayout(props) {
@@ -116,6 +123,52 @@ export function CollectionToolbar(props) {
     },
     get children() {
       return _$ssr(_tmpl$12, _$ssrHydrationKey(), _$escape(props.printLabel ?? 'Print / Save as PDF'));
+    }
+  })));
+}
+export function Pagination(props) {
+  const model = createMemo(() => paginationPages(props.page, props.totalPages));
+  function select(destination) {
+    if (destination !== model().current) props.onPageChange(destination);
+  }
+  return _$createComponent(Show, {
+    get when() {
+      return model();
+    },
+    children: active => _$ssr(_tmpl$15, _$ssrHydrationKey(), _$ssrAttribute("aria-label", _$escape(props.label ?? 'Pagination', true), false), _$ssrAttribute("disabled", active().current === 1, true), _$escape(props.previousLabel ?? 'Previous'), _$escape(_$createComponent(For, {
+      get each() {
+        return active().pages;
+      },
+      children: destination => _$createComponent(Show, {
+        when: destination !== null,
+        get fallback() {
+          return _$ssr(_tmpl$17, _$ssrHydrationKey());
+        },
+        get children() {
+          return _$ssr(_tmpl$16, _$ssrHydrationKey(), _$ssrAttribute("aria-label", _$escape((props.getPageLabel ?? pageLabel)(destination), true), false) + _$ssrAttribute("aria-current", destination === active().current ? "page" : _$escape(undefined, true), false), _$escape(destination));
+        }
+      })
+    })), _$ssrAttribute("disabled", active().current === props.totalPages, true), _$escape(props.nextLabel ?? 'Next'))
+  });
+}
+export function AppliedFilters(props) {
+  const filters = createMemo(() => new Map(props.items.map(item => [item.id, item])));
+  return _$ssr(_tmpl$19, _$ssrHydrationKey(), _$ssrAttribute("aria-label", _$escape(props.label ?? 'Applied filters', true), false), _$escape(_$createComponent(Show, {
+    get when() {
+      return props.items.length;
+    },
+    get children() {
+      return [_$ssr(_tmpl$18, _$ssrHydrationKey(), _$escape(_$createComponent(For, {
+        get each() {
+          return [...filters().keys()];
+        },
+        children: id => _$ssr(_tmpl$20, _$ssrHydrationKey(), _$ssrAttribute("aria-label", _$escape((props.getRemoveLabel ?? removeFilterLabel)(filters().get(id)), true), false), _$escape(filters().get(id).label))
+      }))), _$createComponent(Show, {
+        get when() {
+          return props.onClear;
+        },
+        children: clear => _$ssr(_tmpl$21, _$ssrHydrationKey(), _$escape(props.clearLabel ?? 'Clear all'))
+      })];
     }
   })));
 }

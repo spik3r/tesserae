@@ -71,3 +71,27 @@ export interface CollectionToolbarProps {
 }
 
 export function createCollectionCsv(headers: readonly string[], rows: readonly (readonly CsvCell[])[]): string;
+
+export interface PaginationProps {
+  page: number;
+  totalPages: number;
+  onPageChange: (page: number) => void;
+  label?: string | undefined;
+  previousLabel?: string | undefined;
+  nextLabel?: string | undefined;
+  getPageLabel?: ((page: number) => string) | undefined;
+}
+
+export interface AppliedFilter {
+  id: string;
+  label: string;
+}
+
+export interface AppliedFiltersProps {
+  items: readonly AppliedFilter[];
+  onRemove: (id: string) => void;
+  onClear?: (() => void) | undefined;
+  label?: string | undefined;
+  clearLabel?: string | undefined;
+  getRemoveLabel?: ((filter: AppliedFilter) => string) | undefined;
+}

@@ -699,3 +699,39 @@
 :where(.ts-scope, .ts-page) .ts-timeline-table > summary { cursor: pointer; }
 :where(.ts-scope, .ts-page) .ts-timeline-table > .ts-table-scroll { margin-block-start: .55rem; }
 :where(.ts-scope, .ts-page) .ts-timeline-table table { min-inline-size: 0; font-size: .875rem; }
+
+:where(.ts-scope, .ts-page) :is(.ts-pagination > ul, .ts-applied-filters, .ts-applied-filters > ul) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .35rem;
+}
+:where(.ts-scope, .ts-page) :is(.ts-pagination > ul, .ts-applied-filters > ul) {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+:where(.ts-scope, .ts-page) .ts-pagination {
+  font-variant-numeric: tabular-nums;
+}
+:where(.ts-scope, .ts-page) .ts-pagination .ts-button { min-inline-size: 2.35rem; }
+:where(.ts-scope, .ts-page) .ts-pagination [aria-current="page"] {
+  border-color: var(--ts-accent);
+  background: var(--ts-soft);
+  font-weight: 700;
+}
+:where(.ts-scope, .ts-page) .ts-pagination-gap { padding-inline: .2rem; color: var(--ts-muted); }
+:where(.ts-scope, .ts-page) .ts-applied-filters > ul { min-inline-size: 0; max-inline-size: 100%; }
+:where(.ts-scope, .ts-page) .ts-applied-filters > ul > li { min-inline-size: 0; }
+:where(.ts-scope, .ts-page) .ts-filter-chip {
+  max-inline-size: 100%;
+  gap: .45rem;
+  border-radius: 1rem;
+  background: var(--ts-soft);
+  font-size: .875rem;
+  overflow-wrap: anywhere;
+}
+:where(.ts-scope, .ts-page) .ts-filter-clear { font-size: .875rem; }
+@media print {
+  :where(.ts-scope, .ts-page) :is(.ts-pagination, .ts-filter-clear, .ts-filter-chip > [aria-hidden]) { display: none; }
+}

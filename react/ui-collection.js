@@ -1,4 +1,6 @@
-import { downloadCollectionCsv, toggleRecordGroups } from '../common/ui-collection.js';
+import {
+  downloadCollectionCsv, focusAfterFilterAction, pageLabel, paginationPages, removeFilterLabel, toggleRecordGroups,
+} from '../common/ui-collection.js';
 import { createElement as h, useState } from 'react';
 import { metricHeadingTag } from '../common/validation.js';
 
@@ -66,4 +68,45 @@ export function CollectionToolbar({
     groupsId ? button(collapseLabel, event => toggleRecordGroups(event.currentTarget, groupsId, false), groupsId) : null,
     csv ? button(csvLabel, event => downloadCollectionCsv(event.currentTarget, csv)) : null,
     print ? button(printLabel, event => event.currentTarget.ownerDocument.defaultView.print()) : null);
+}
+
+export function Pagination({
+  page, totalPages, onPageChange, label = 'Pagination', previousLabel = 'Previous', nextLabel = 'Next',
+  getPageLabel = pageLabel,
+}) {
+  const model = paginationPages(page, totalPages);
+  if (!model) return null;
+  const {current, pages} = model;
+  function button(text, destination, disabled, name, isCurrent) {
+    return h('button', {type: 'button', className: 'ts-button', disabled,
+      'aria-label': name, 'aria-current': isCurrent ? 'page' : undefined,
+      onClick() { if (destination !== current) onPageChange(destination); },
+    }, text);
+  }
+  return h('nav', {className: 'ts-pagination', 'aria-label': label},
+    h('ul', null,
+      h('li', null, button(previousLabel, current - 1, current === 1)),
+      pages.map((destination, index) => destination === null
+        ? h('li', {key: `gap-${index}`, className: 'ts-pagination-gap', 'aria-hidden': true}, '…')
+        : h('li', {key: destination}, button(destination, destination, false, getPageLabel(destination), destination === current))),
+      h('li', null, button(nextLabel, current + 1, current === totalPages))));
+}
+
+export function AppliedFilters({
+  items, onRemove, onClear, label = 'Applied filters', clearLabel = 'Clear all', getRemoveLabel = removeFilterLabel,
+}) {
+  return h('div', {className: 'ts-applied-filters', role: 'group', 'aria-label': label, tabIndex: -1},
+    items.length ? h('ul', null, items.map(item => h('li', {key: item.id},
+      h('button', {type: 'button', className: 'ts-button ts-filter-chip', 'aria-label': getRemoveLabel(item),
+        onClick(event) {
+          focusAfterFilterAction(event.currentTarget, true);
+          onRemove(item.id);
+        },
+      }, h('span', null, item.label), h('span', {'aria-hidden': true}, '×'))))) : null,
+    items.length && onClear ? h('button', {type: 'button', className: 'ts-button ts-filter-clear',
+      onClick(event) {
+        focusAfterFilterAction(event.currentTarget, false);
+        onClear();
+      },
+    }, clearLabel) : null);
 }

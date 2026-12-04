@@ -14,6 +14,7 @@ their host.
 | Forms | `Field`, `Input`, `Textarea`, `Checkbox`, `Switch`, `CheckboxGroup`, `RadioGroup` |
 | Data and state | `DataTable`, `Badge`, `EmptyState`, `ViewState` |
 | Collection overviews | `OverviewLayout`, `SummaryStrip`, `ContextNotice`, `RecordGroup`, `RecordIdentity`, `DetailGrid` |
+| Collection navigation and filters | `Pagination`, `AppliedFilters` |
 | Dashboard charts | `Gauge`, `BarChart`, `PieChart`, `TimelineChart` |
 | Chart and editor workspaces | `ChartFrame` with a textual or tabular alternative, and `EditorFrame` with action and diagnostics slots |
 
@@ -231,3 +232,24 @@ The host supplies timezone, period boundaries, and aggregation.
 
 The picker starts on the first period unless `defaultValue` is supplied.
 Pass `value` and `onValueChange` to host the selection in app state.
+
+## Browse a filtered collection
+
+Use `Pagination` with a one-based page number and the total page count.
+It shows the first page, last page, and nearby pages even when the full
+collection is large. The host owns the active page and supplies the
+displayed rows or fetches them from the server.
+
+```jsx
+<AppliedFilters items={activeFilters} onRemove={removeFilter}
+  onClear={clearFilters} />
+<DataTable {...tableProps} rows={visibleRows} />
+<Pagination label="Equipment pages" page={page}
+  totalPages={totalPages} onPageChange={setPage} />
+```
+
+Give each filter a stable `id` and a visible `label`, such as “Status:
+Ready”. Removing a filter calls the host with its ID. After keyboard
+removal, focus moves to an adjacent filter if one exists. Add `onClear`
+to show a Clear all button. Reset or clamp the page in the host when a
+filter changes the result count.

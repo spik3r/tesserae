@@ -73,3 +73,29 @@ for (const [api, render] of [
     ['"Name","Count"', '"A, ""B""","-1"', "\"'  =1+1\",\"0\"", '"line\nbreak",""', ''].join('\r\n'));
   assert.throws(() => api.createCollectionCsv(['Name'], [['A', 'B']]), /same width/u);
 }
+
+for (const [api, render] of [
+  [react, (Component, props) => renderReact(createElement(Component, props))],
+  [solid, (Component, props) => renderSolid(() => createComponent(Component, props))],
+]) {
+  const pagination = props => documentFor(render(api.Pagination, {
+    label: 'Equipment pages', page: 7, totalPages: 100, onPageChange() {}, ...props,
+  }));
+  const middle = pagination();
+  assert.equal(middle.querySelector('nav').getAttribute('aria-label'), 'Equipment pages');
+  assert.deepEqual([...middle.querySelectorAll('li')].map(node => node.textContent),
+    ['Previous', '1', '…', '6', '7', '8', '…', '100', 'Next']);
+  assert.equal(middle.querySelector('[aria-current=page]').getAttribute('aria-label'), 'Page 7');
+  assert.equal(middle.querySelectorAll('.ts-pagination-gap[aria-hidden=true]').length, 2);
+  assert.equal(pagination({page: 0}).querySelector('button').disabled, true);
+  assert.equal(pagination({page: 120}).querySelector('li:last-child button').disabled, true);
+  assert.equal(pagination({totalPages: 0}).querySelector('nav'), null);
+
+  const filters = documentFor(render(api.AppliedFilters, {
+    items: [{id: 'ready', label: 'Status: Ready'}], onRemove() {}, onClear() {},
+  }));
+  assert.deepEqual([...filters.querySelectorAll('button')].map(button => button.getAttribute('aria-label') ?? button.textContent),
+    ['Remove filter: Status: Ready', 'Clear all']);
+  assert.equal(filters.querySelector('button span[aria-hidden=true]').textContent, '×');
+}
+console.log('React and Solid pagination and applied filters share navigation and removal semantics.');
