@@ -224,6 +224,11 @@
   background: var(--ts-surface);
   color: var(--ts-text);
 }
+:where(.ts-scope, .ts-page) .ts-popover[data-anchored] {
+  max-inline-size: min(38rem, var(--ts-overlay-width, calc(100% - 2rem)));
+  max-block-size: var(--ts-overlay-height, calc(100% - 2rem));
+  overflow-wrap: anywhere;
+}
 :where(.ts-scope, .ts-page) .ts-dialog::backdrop { background: rgb(0 0 0 / 55%); }
 :where(.ts-scope, .ts-page) .ts-drawer {
   max-block-size: 100%;

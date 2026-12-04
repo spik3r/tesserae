@@ -29,6 +29,7 @@ export interface ActionMenuProps {
 export interface PopoverProps {
   id: string;
   label: string;
+  anchored?: boolean | undefined;
   children?: ReactNode | undefined;
 }
 

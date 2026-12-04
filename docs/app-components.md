@@ -28,7 +28,11 @@ each choice group its own form name. Choice values identify options within
 a group or select.
 
 `ActionMenu` runs commands, `Select` changes a field value, and `Popover`
-can hold interactive content such as a filter form. `Dialog` and `Drawer`
+can hold interactive content such as a filter form. A popover opens in the
+center by default. Pass `anchored` to open it by its trigger and dismiss it
+if scrolling fully clips the trigger. Before hydration or without the
+browser APIs used for placement, the native centered popover is available.
+`Dialog` and `Drawer`
 use native modal dialogs. Keep their open state in the host. Contents passed
 as slots should use accessible native elements, including a name for any
 icon-only button.
@@ -104,12 +108,15 @@ checkout after installing its test dependencies. Point to a project with
 ```sh
 node scripts/verify-floating-row-menu.mjs --deps-manifest /absolute/path/to/package.json
 node scripts/verify-action-menu-placement.mjs --deps-manifest /absolute/path/to/package.json
+node scripts/verify-popover-placement.mjs --deps-manifest /absolute/path/to/package.json
 node scripts/verify-tooltip-placement.mjs --deps-manifest /absolute/path/to/package.json
 ```
 
 The row menu check covers clipping, scroll position, keyboard and outside
 dismissal, and simulated browser fallback. The action menu check covers
 viewport edges, internal scrolling, and keyboard and outside dismissal.
+The popover check covers placement, keyboard and form interaction, and
+clipping by a scroll container.
 The tooltip check covers viewport edges, text wrapping, hover, keyboard
 dismissal, scroll, and resize. The browser tools are optional.
 

@@ -1,4 +1,4 @@
-import { ActionMenu, Button, CheckboxGroup, DataTable, Dialog, Input, LinkButton, RadioGroup, Select, Switch, Tabs, Textarea } from 'tesserae/react/ui';
+import { ActionMenu, Button, CheckboxGroup, DataTable, Dialog, Input, LinkButton, Popover, RadioGroup, Select, Switch, Tabs, Textarea } from 'tesserae/react/ui';
 import { AppliedFilters, Pagination, CollectionToolbar, ContextNotice, DetailGrid, OverviewLayout, RecordGroup, RecordIdentity, RowActionMenu, SummaryStrip } from 'tesserae/react/ui';
 import { BarChart, Gauge, PieChart, TimelineChart } from 'tesserae/react/ui';
 import 'tesserae/framework.css';
@@ -21,11 +21,14 @@ export const controls = <>
       getRowLabel: row => `Select ${row.name}`}} />
   <Dialog open={false} onOpenChange={Boolean} title="Details">Record detail</Dialog>
   <ActionMenu label="Actions" items={[{id: 'save', label:'Save', onSelect: () => {}}]} />
+  <Popover id="filters" label="Filters" anchored><input name="query" /></Popover>
   <Tabs id="views" value="records" items={[{id: 'records', label: 'Records', content: <p>Records</p>}]} />
 </>;
 
 // @ts-expect-error Icon-only and regular links both require a destination.
 <LinkButton>Details</LinkButton>;
+// @ts-expect-error Anchoring takes a boolean.
+<Popover id="filters" label="Filters" anchored="true" />;
 // @ts-expect-error The Select API takes one native option value.
 <Select id="wrong" label="Choose" options={options} value={['one']} onValueChange={String} />;
 
