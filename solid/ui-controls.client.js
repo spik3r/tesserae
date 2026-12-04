@@ -136,6 +136,7 @@ function TextControl(props) {
   const live = () => controlled ? {
     value: local.value
   } : {};
+  const resetDefault = () => (controlled ? local.value : initialValue) ?? '';
   const attrs = () => fieldAttributes(local.id, local.description, local.error, local['aria-describedby'], local['aria-invalid']);
   return _$createComponent(Field, {
     get id() {
@@ -161,10 +162,10 @@ function TextControl(props) {
         return _el$1;
       })() : (() => {
         var _el$10 = _$getNextElement(_tmpl$6);
-        _el$10.defaultValue = initialValue ?? '';
         _$spread(_el$10, _$mergeProps(rest, attrs, {
           "class": "ts-input"
         }, live), false, false);
+        _$effect(() => _el$10.defaultValue = resetDefault());
         _$runHydrationEvents();
         return _el$10;
       })() : isServer ? (() => {
@@ -177,10 +178,10 @@ function TextControl(props) {
         return _el$11;
       })() : (() => {
         var _el$12 = _$getNextElement(_tmpl$7);
-        _el$12.defaultValue = initialValue ?? '';
         _$spread(_el$12, _$mergeProps(rest, attrs, {
           "class": "ts-input"
         }, live), false, false);
+        _$effect(() => _el$12.defaultValue = resetDefault());
         _$runHydrationEvents();
         return _el$12;
       })();

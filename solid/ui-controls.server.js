@@ -95,6 +95,7 @@ function TextControl(props) {
   const live = () => controlled ? {
     value: local.value
   } : {};
+  const resetDefault = () => (controlled ? local.value : initialValue) ?? '';
   const attrs = () => fieldAttributes(local.id, local.description, local.error, local['aria-describedby'], local['aria-invalid']);
   return _$createComponent(Field, {
     get id() {
