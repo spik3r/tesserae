@@ -18,7 +18,8 @@ export const controls = <>
     columns={[{id: 'name', label: 'Name', value: row => row.name, sortable: true}]}
     searchLabel="Search records" searchQuery="first" searchMode="manual" onSearchChange={query => query.trim()}
     sortState={{id: 'name', direction: 'descending'}} sortMode="manual" onSortChange={sort => sort.id}
-    selection={{selectedIds: ['one'], onChange: ids => ids.join(','), getRowLabel: row => `Select ${row.name}`}} />
+    selection={{selectedIds: ['one'], onChange: ids => ids.join(','), isRowSelectable: row => row.id !== 'archived',
+      getRowLabel: row => `Select ${row.name}`}} />
   <Dialog open={false} onOpenChange={Boolean} title="Details">Record detail</Dialog>
   <ActionMenu label="Actions" items={[{id: 'save', label:'Save', onSelect: () => {}}]} />
   <Tabs id="views" value="records" items={[{id: 'records', label: 'Records', content: <p>Records</p>}]} />

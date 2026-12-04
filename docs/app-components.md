@@ -306,10 +306,17 @@ names, use `selectAllLabel` and `getRowLabel(row, rowLabel)`.
   selection={{selectedIds, onChange: setSelectedIds}} />
 ```
 
-The header checkbox applies to the rows the table displays after filtering.
-It shows a mixed state when some of those rows are selected. A select-all or
-clear-all request preserves IDs from other pages and hidden rows. Existing
+The header checkbox applies to the eligible rows the table displays after
+filtering. It shows a mixed state when some eligible rows are selected and
+is disabled when none are eligible. A select-all or clear-all request
+preserves IDs from other pages, hidden rows, and ineligible rows. Existing
 IDs keep their order, and newly selected IDs are appended in display order.
+
+Set `selection.isRowSelectable(row)` to determine which rows can be
+selected. Every row is eligible by default. Ineligible rows have disabled
+checkboxes. If a selected row becomes ineligible, its checkbox stays checked
+and disabled until the host removes that ID. The host decides when to prune
+the selection and enforces permission checks for bulk operations.
 
 For a paged collection, supply stable IDs across pages and decide when to
 clear selection, such as when the user changes collections. Resolve the IDs

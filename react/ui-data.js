@@ -5,7 +5,8 @@ import {
   tableSearchCount, tableSections, tableSelectionState, toggleDetail, viewTitles,
 } from '../common/ui-data.js';
 
-function DataRow({entry, columns, id, detailLabel, span, getRowDetail, getRowActions, expanded, onToggle, selection, selected, onSelect}) {
+function DataRow({entry, columns, id, detailLabel, span, getRowDetail, getRowActions, expanded, onToggle,
+  selection, selected, selectable, onSelect}) {
   const detail = getRowDetail?.(entry.row);
   const available = hasContent(detail);
   const open = available && expanded.has(entry.id);
@@ -14,7 +15,8 @@ function DataRow({entry, columns, id, detailLabel, span, getRowDetail, getRowAct
     h('tr', null,
       selection && h('td', {className: 'ts-data-table-selection'}, h('input', {
         type: 'checkbox', 'aria-label': tableRowSelectionLabel(selection, entry), checked: selected.has(entry.id),
-        onChange: event => onSelect([entry.id], event.currentTarget.checked),
+        disabled: !selectable,
+        onChange: selectable ? event => onSelect([entry.id], event.currentTarget.checked) : undefined,
       })),
       getRowDetail && h('td', {className: 'ts-data-table-disclosure'}, available && h('button', {
         type: 'button',
@@ -50,7 +52,7 @@ export function DataTable({
   const sections = useMemo(() => tableSections(entries, columns, filter, sort, manualSort), [entries, columns, filter, sort, manualSort]);
   const count = sections.reduce((total, section) => total + section.rows.length, 0);
   const selected = selection ? new Set(selection.selectedIds) : null;
-  const all = selected ? tableSelectionState(sections, selected) : null;
+  const all = selected ? tableSelectionState(sections, selected, selection.isRowSelectable) : null;
   const span = columns.length + Number(!!getRowDetail) + Number(!!getRowActions) + Number(!!selection);
 
   function changeSearch(event) {
@@ -80,15 +82,15 @@ export function DataTable({
         h('thead', null, h('tr', null,
           all && h('th', {scope: 'col', className: 'ts-data-table-selection'}, h('input', {
             type: 'checkbox', 'aria-label': selection.selectAllLabel ?? 'Select all visible rows',
-            checked: all.checked, disabled: !all.ids.length,
+            checked: all.checked, disabled: !all.ids.size,
             ref: input => { if (input) input.indeterminate = all.mixed; },
-            onChange: event => {
+            onChange: all.ids.size ? event => {
               const input = event.currentTarget;
               const checked = input.checked;
               // The native click clears mixed state before a host accepts or rejects the edit.
               input.indeterminate = all.mixed;
               changeSelection(all.ids, checked);
-            },
+            } : undefined,
           })),
           getRowDetail && h('th', {scope: 'col', className: 'ts-data-table-disclosure'}, detailLabel),
           columns.map(column => {
@@ -107,7 +109,7 @@ export function DataTable({
           },
             name !== undefined && h('tr', {className: 'ts-data-table-group'}, h('th', {scope: 'rowgroup', colSpan: span}, name)),
             rows.map(entry => h(DataRow, {key: entry.id, entry, columns, id, detailLabel, span, getRowDetail, getRowActions, expanded,
-              selection, selected, onSelect: changeSelection,
+              selection, selected, selectable: all?.ids.has(entry.id), onSelect: changeSelection,
               onToggle: rowId => setExpanded(current => toggleDetail(current, rowId)),
             })))))));
 }

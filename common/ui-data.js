@@ -61,10 +61,17 @@ export function tableSearchCount(count, rowCount, manual) {
   return `${count} of ${rowCount} results`;
 }
 
-export function tableSelectionState(sections, selected) {
-  const ids = sections.flatMap(section => section.rows.map(entry => entry.id));
-  const count = ids.reduce((total, id) => total + Number(selected.has(id)), 0);
-  return {ids, checked: count > 0 && count === ids.length, mixed: count > 0 && count < ids.length};
+export function tableSelectionState(sections, selected, isRowSelectable) {
+  const ids = new Set();
+  let count = 0;
+  for (const {rows} of sections) {
+    for (const {id, row} of rows) {
+      if (isRowSelectable && !isRowSelectable(row)) continue;
+      ids.add(id);
+      if (selected.has(id)) count++;
+    }
+  }
+  return {ids, checked: count > 0 && count === ids.size, mixed: count > 0 && count < ids.size};
 }
 
 export function changeTableSelection(selected, ids, checked) {
