@@ -14,6 +14,7 @@ their host.
 | Forms | `Field`, `Input`, `Textarea`, `Checkbox`, `Switch`, `CheckboxGroup`, `RadioGroup` |
 | Data and state | `DataTable`, `Badge`, `EmptyState`, `ViewState` |
 | Collection overviews | `OverviewLayout`, `SummaryStrip`, `ContextNotice`, `RecordGroup`, `RecordIdentity`, `DetailGrid` |
+| Dashboard charts | `Gauge`, `BarChart`, `PieChart`, `TimelineChart` |
 | Chart and editor workspaces | `ChartFrame` with a textual or tabular alternative, and `EditorFrame` with action and diagnostics slots |
 
 Use the native input type for searches, dates, numbers, range sliders,
@@ -32,7 +33,7 @@ as slots should use accessible native elements, including a name for any
 icon-only button.
 
 The host supplies theme choices, routes, data loading, permissions, domain
-actions, and any plot or editing engine. Compose timeline or replay controls
+actions, and any custom plot or editing engine. Compose timeline or replay controls
 from a toolbar, buttons, a native range input and a speed select. Build
 workspace panels from split panes and disclosures. Supply chart data
 alternatives through `ChartFrame` and editor announcements through
@@ -176,3 +177,57 @@ can differ from their source value in the CSV. [CSV format](https://www.rfc-edit
 for collection overviews removes search and action controls and keeps visible
 rows and open details. Use Expand all before printing to include closed
 groups. Choose paper settings and Save as PDF in the browser.
+
+## Charts and period comparisons
+
+Use these components from either `tesserae/react/ui` or `tesserae/solid/ui`
+with the framework stylesheet and theme scope.
+
+| Component | Use |
+| --- | --- |
+| `Gauge` | Show one reading on a range. Set a base arc color and change it at configurable thresholds. |
+| `BarChart` | Compare named values on a shared scale that includes zero. Negative bars extend from the other side of the zero line. |
+| `PieChart` | Show the share of each category as a donut with a value legend. The chart uses finite nonnegative values. |
+| `TimelineChart` | Plot the current period as a line or area with a dotted previous-period comparison on the same scale. |
+
+Bar and pie items are `{id, label, value}`. Use stable IDs and a consistent
+item order. All four charts accept a `formatValue` callback for units and
+precision.
+
+```jsx
+<Gauge label="Buffer usage" value={68} max={100} color="#277a66"
+  formatValue={value => `${value}%`}
+  thresholds={[{from: 65, color: '#c57822'}, {from: 85, tone: 'danger'}]} />
+
+<TimelineChart label="Service throughput" variant="area" periods={[
+  {id: 'hour', label: 'This hour', points: [
+    {label: ':00', current: 12, previous: 9},
+    {label: ':15', current: 18, previous: 14},
+    {label: ':30', current: null, previous: 21},
+    {label: ':45', current: null, previous: 16},
+  ]},
+  {id: 'day', label: 'Today', points: todayByHour},
+  {id: 'week', label: 'This week', points: thisWeekByDay},
+]} />
+```
+
+Set `Gauge color` for the arc below the first threshold. Each threshold
+starts at its inclusive `from` value in the gauge's units. The highest
+matched threshold wins. Use a theme tone (`positive`, `warning`, or
+`danger`) or a CSS color such as `#c57822`. When both are supplied, the color
+sets the arc and the tone styles the numeric reading.
+
+The timeline defaults to `variant="line"`. Set `variant="area"` to fill the
+current series to zero. Each run of readings fills separately, so gaps
+stay visible. The previous period stays a dotted line above the fill.
+
+Each point is an equally spaced bucket, in time order. Align the previous
+period by relative position so, for example, Tuesday in the current week
+compares with Tuesday in the previous week. Use `null` for missing or
+future current values and keep zero as a valid reading. The dotted series
+can continue into the remaining buckets where previous values exist.
+It shows measured history as a reference, with no forecast calculation.
+The host supplies timezone, period boundaries, and aggregation.
+
+The picker starts on the first period unless `defaultValue` is supplied.
+Pass `value` and `onValueChange` to host the selection in app state.

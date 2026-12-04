@@ -495,3 +495,207 @@
     display: inline;
   }
 }
+
+:where(.ts-scope, .ts-page) .ts-chart {
+  display: grid;
+  align-content: start;
+  gap: .85rem;
+  min-inline-size: 0;
+  margin: 0;
+  padding: clamp(.75rem, 2vw, 1.15rem);
+  border: 1px solid var(--ts-border);
+  border-radius: var(--ts-radius);
+  background: var(--ts-surface);
+  color: var(--ts-text);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+:where(.ts-scope, .ts-page) .ts-chart > figcaption { font-size: 1rem; font-weight: 650; }
+:where(.ts-scope, .ts-page) .ts-chart-empty { margin: 0; color: var(--ts-muted); }
+:where(.ts-scope, .ts-page) .ts-chart-visually-hidden {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+}
+:where(.ts-scope, .ts-page) :is(.ts-gauge-dial, .ts-gauge-range) {
+  inline-size: min(100%, 13rem);
+  margin-inline: auto;
+}
+:where(.ts-scope, .ts-page) .ts-gauge-dial {
+  display: grid;
+  align-items: end;
+  justify-items: center;
+  color: var(--ts-accent);
+}
+:where(.ts-scope, .ts-page) .ts-gauge-dial[data-tone="positive"] { color: var(--ts-positive); }
+:where(.ts-scope, .ts-page) .ts-gauge-dial[data-tone="warning"] { color: var(--ts-warning); }
+:where(.ts-scope, .ts-page) .ts-gauge-dial[data-tone="danger"] { color: var(--ts-negative); }
+:where(.ts-scope, .ts-page) .ts-gauge-dial > :is(svg, strong) { grid-area: 1 / 1; }
+:where(.ts-scope, .ts-page) .ts-gauge-dial > svg { inline-size: 100%; }
+:where(.ts-scope, .ts-page) .ts-gauge-dial > strong {
+  max-inline-size: 70%;
+  padding-block-end: .25rem;
+  font-size: clamp(1rem, 4vw, 2rem);
+  line-height: 1.1;
+  text-align: center;
+}
+:where(.ts-scope, .ts-page) .ts-gauge-dial path { fill: none; stroke-width: 10; stroke-linecap: round; }
+:where(.ts-scope, .ts-page) .ts-gauge-track { stroke: var(--ts-soft); }
+:where(.ts-scope, .ts-page) .ts-gauge-reading { stroke: currentColor; }
+:where(.ts-scope, .ts-page) .ts-gauge-range {
+  display: flex;
+  justify-content: space-between;
+  gap: .5rem;
+  color: var(--ts-muted);
+  font-size: .8rem;
+}
+:where(.ts-scope, .ts-page) .ts-chart :is(.ts-bar-list, .ts-pie-legend, .ts-timeline-legend) {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+:where(.ts-scope, .ts-page) .ts-bar-list { display: grid; gap: .65rem; }
+:where(.ts-scope, .ts-page) .ts-bar-list > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(1.5rem, 1.7fr) minmax(2ch, auto);
+  align-items: center;
+  gap: .45rem;
+  font-size: .875rem;
+}
+:where(.ts-scope, .ts-page) .ts-bar-track {
+  position: relative;
+  block-size: .6rem;
+  border-radius: .2rem;
+  background: var(--ts-soft);
+}
+:where(.ts-scope, .ts-page) .ts-bar-track::after {
+  content: "";
+  position: absolute;
+  inset-block: -.18rem;
+  inset-inline-start: var(--ts-bar-zero);
+  border-inline-start: 1px solid var(--ts-border);
+}
+:where(.ts-scope, .ts-page) .ts-bar-fill {
+  position: absolute;
+  inset-block: 0;
+  background: var(--ts-accent);
+}
+:where(.ts-scope, .ts-page) .ts-bar-fill[data-negative="true"] { background: var(--ts-negative); }
+:where(.ts-scope, .ts-page) .ts-pie-body {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  align-items: center;
+  gap: .8rem;
+}
+:where(.ts-scope, .ts-page) .ts-pie-body > svg { inline-size: min(100%, 10rem); margin-inline: auto; }
+:where(.ts-scope, .ts-page) .ts-pie-body circle { fill: none; stroke-width: 18; }
+:where(.ts-scope, .ts-page) .ts-pie-track { stroke: var(--ts-soft); }
+:where(.ts-scope, .ts-page) .ts-pie-slice {
+  stroke: var(--ts-slice);
+  transform: rotate(-90deg);
+  transform-origin: center;
+}
+:where(.ts-scope, .ts-page) .ts-pie-body [data-color="0"] { --ts-slice: var(--ts-accent); }
+:where(.ts-scope, .ts-page) .ts-pie-body [data-color="1"] { --ts-slice: #477cc4; }
+:where(.ts-scope, .ts-page) .ts-pie-body [data-color="2"] { --ts-slice: #b46c24; }
+:where(.ts-scope, .ts-page) .ts-pie-body [data-color="3"] { --ts-slice: #9669be; }
+:where(.ts-scope, .ts-page) .ts-pie-body [data-color="4"] { --ts-slice: #b55770; }
+:where(.ts-scope, .ts-page) .ts-pie-body [data-color="5"] { --ts-slice: #64787c; }
+:where(.ts-scope, .ts-page) .ts-pie-legend { display: grid; gap: .45rem; }
+:where(.ts-scope, .ts-page) .ts-pie-legend > li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: .45rem;
+  font-size: .875rem;
+}
+:where(.ts-scope, .ts-page) .ts-pie-swatch {
+  inline-size: .7rem;
+  block-size: .7rem;
+  border-radius: .1rem;
+  background: var(--ts-slice);
+}
+:where(.ts-scope, .ts-page) .ts-timeline-content { display: grid; gap: .9rem; min-inline-size: 0; }
+:where(.ts-scope, .ts-page) :is(.ts-timeline-periods, .ts-timeline-legend) {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .4rem .8rem;
+}
+:where(.ts-scope, .ts-page) .ts-timeline-legend > li {
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+  color: var(--ts-muted);
+  font-size: .85rem;
+}
+:where(.ts-scope, .ts-page) .ts-timeline-legend > li::before { content: ""; inline-size: 1.4rem; }
+:where(.ts-scope, .ts-page) .ts-timeline-legend > .ts-timeline-current::before { border-block-start: 3px solid var(--ts-accent); }
+:where(.ts-scope, .ts-page) [data-variant="area"] > .ts-timeline-legend > .ts-timeline-current::before {
+  block-size: .45rem;
+  background: color-mix(in srgb, var(--ts-accent) 22%, transparent);
+}
+:where(.ts-scope, .ts-page) .ts-timeline-legend > .ts-timeline-previous::before { border-block-start: 3px dotted var(--ts-muted); }
+:where(.ts-scope, .ts-page) .ts-timeline-grid {
+  display: grid;
+  grid-template-columns: minmax(2.25rem, max-content) minmax(0, 1fr);
+  grid-template-rows: clamp(8rem, 22vw, 13rem) auto;
+  gap: .6rem;
+  margin-block-start: .45rem;
+  color: var(--ts-muted);
+  font-size: .8rem;
+}
+:where(.ts-scope, .ts-page) :is(.ts-timeline-ticks, .ts-timeline-plot, .ts-timeline-buckets) { position: relative; min-inline-size: 0; }
+:where(.ts-scope, .ts-page) .ts-timeline-buckets > span { position: absolute; }
+:where(.ts-scope, .ts-page) .ts-timeline-ticks > span {
+  position: relative;
+  display: block;
+  white-space: nowrap;
+}
+:where(.ts-scope, .ts-page) .ts-timeline-ticks { display: grid; grid-template-areas: "tick"; justify-items: end; grid-template-rows: minmax(0, 1fr); }
+:where(.ts-scope, .ts-page) .ts-timeline-ticks > span {
+  grid-area: tick;
+  align-self: start;
+  transform: translateY(-50%);
+}
+:where(.ts-scope, .ts-page) .ts-timeline-gridline {
+  position: absolute;
+  inset-inline: 0;
+  border-block-start: 1px solid var(--ts-border);
+  opacity: .45;
+}
+:where(.ts-scope, .ts-page) .ts-timeline-plot > svg {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: visible;
+}
+:where(.ts-scope, .ts-page) .ts-timeline-plot path { fill: none; stroke-width: 2.5; stroke-linejoin: round; }
+:where(.ts-scope, .ts-page) .ts-timeline-plot .ts-timeline-fill { fill: var(--ts-accent); fill-opacity: .22; }
+:where(.ts-scope, .ts-page) .ts-timeline-plot .ts-timeline-current path { stroke: var(--ts-accent); }
+:where(.ts-scope, .ts-page) .ts-timeline-plot .ts-timeline-previous path {
+  stroke: var(--ts-muted);
+  stroke-dasharray: 1 5;
+  stroke-linecap: round;
+}
+:where(.ts-scope, .ts-page) .ts-timeline-buckets {
+  grid-column: 2;
+  min-block-size: 2.2em;
+}
+:where(.ts-scope, .ts-page) .ts-timeline-buckets > span {
+  inline-size: max-content;
+  max-inline-size: 30%;
+  overflow: hidden;
+  line-height: 1.1;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+:where(.ts-scope, .ts-page) .ts-timeline-buckets > [data-edge="start"] { transform: none; text-align: start; }
+:where(.ts-scope, .ts-page) .ts-timeline-buckets > [data-edge="end"] { transform: translateX(-100%); text-align: end; }
+:where(.ts-scope, .ts-page) .ts-timeline-table > summary { cursor: pointer; }
+:where(.ts-scope, .ts-page) .ts-timeline-table > .ts-table-scroll { margin-block-start: .55rem; }
+:where(.ts-scope, .ts-page) .ts-timeline-table table { min-inline-size: 0; font-size: .875rem; }

@@ -10,7 +10,7 @@ if (args.length !== 0 && (args.length !== 1 || args[0] !== '--check')) {
 
 const entries = [
   ['index.jsx', 'client.js', 'server.js'],
-  ...['collection', 'controls', 'data', 'layout', 'overlays'].map(name =>
+  ...['charts', 'collection', 'controls', 'data', 'layout', 'overlays'].map(name =>
     [`ui-${name}.jsx`, `ui-${name}.client.js`, `ui-${name}.server.js`]),
 ];
 for (const [input, client, server] of entries) {
