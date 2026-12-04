@@ -4,6 +4,7 @@ import {
 } from '../common/ui-collection.js';
 import { children, createEffect, createMemo, For, Show } from 'solid-js';
 import { Dynamic } from 'solid-js/web';
+import { navigationKeys as keysByOccurrence } from '../common/ui-layout.js';
 import { metricHeadingTag } from '../common/validation.js';
 
 export function OverviewLayout(props) {
@@ -59,11 +60,17 @@ export function RecordIdentity(props) {
 }
 
 export function DetailGrid(props) {
+  const sectionsByKey = createMemo(() => new Map(keysByOccurrence(props.sections, section => section.id)
+    .map(({key, item}) => [key, item])));
   return <div class="ts-detail-grid">
-    <For each={props.sections}>{item => <section class="ts-detail-section">
-      <Dynamic component={metricHeadingTag(props.headingLevel)} class="ts-detail-heading">{item.title}</Dynamic>
-      {item.content}
-    </section>}</For>
+    <For each={[...sectionsByKey().keys()]}>{key => {
+      // Keep the last section readable until the keyed list disposes it.
+      const item = createMemo(previous => sectionsByKey().get(key) ?? previous);
+      return <section class="ts-detail-section">
+        <Dynamic component={metricHeadingTag(props.headingLevel)} class="ts-detail-heading">{item().title}</Dynamic>
+        {item().content}
+      </section>;
+    }}</For>
   </div>;
 }
 

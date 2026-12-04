@@ -2,10 +2,11 @@ import assert from 'node:assert/strict';
 import { createElement } from 'react';
 import { renderToString as renderReact } from 'react-dom/server';
 import { createComponent } from 'solid-js';
-import { renderToString as renderSolid } from 'solid-js/web';
+import { generateHydrationScript, renderToString as renderSolid } from 'solid-js/web';
 import * as react from 'tesserae/react/ui';
 import * as solid from 'tesserae/solid/ui';
-import { documentFor, semanticTree } from '../solid/verify-helpers.mjs';
+import { documentFor, runClientProof, semanticTree } from '../solid/verify-helpers.mjs';
+import { detailFixture } from './verify-solid-detail-grid-client.mjs';
 
 function collection(api, render) {
   return render(api.OverviewLayout, {
@@ -99,3 +100,7 @@ for (const [api, render] of [
   assert.equal(filters.querySelector('button span[aria-hidden=true]').textContent, '×');
 }
 console.log('React and Solid pagination and applied filters share navigation and removal semantics.');
+
+runClientProof(new URL('./verify-solid-detail-grid-client.mjs', import.meta.url).href, {
+  html: renderSolid(() => detailFixture(createComponent, solid)), bootstrap: generateHydrationScript(),
+});

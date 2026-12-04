@@ -30,6 +30,7 @@ var _tmpl$ = ["<div", " class=\"ts-overview\"><div class=\"ts-overview-intro\"><
 import { downloadCollectionCsv, focusAfterFilterAction, pageLabel, paginationPages, rememberPaginationStep, removeFilterLabel, restorePaginationFocus, toggleRecordGroups } from '../common/ui-collection.js';
 import { children, createEffect, createMemo, For, Show } from 'solid-js';
 import { Dynamic } from 'solid-js/web';
+import { navigationKeys as keysByOccurrence } from '../common/ui-layout.js';
 import { metricHeadingTag } from '../common/validation.js';
 export function OverviewLayout(props) {
   return _$ssr(_tmpl$, _$ssrHydrationKey(), _$escape(props.header), _$escape(props.summary), _$escape(props.context), _$escape(props.children));
@@ -90,19 +91,27 @@ export function RecordIdentity(props) {
   })));
 }
 export function DetailGrid(props) {
+  const sectionsByKey = createMemo(() => new Map(keysByOccurrence(props.sections, section => section.id).map(({
+    key,
+    item
+  }) => [key, item])));
   return _$ssr(_tmpl$10, _$ssrHydrationKey(), _$escape(_$createComponent(For, {
     get each() {
-      return props.sections;
+      return [...sectionsByKey().keys()];
     },
-    children: item => _$ssr(_tmpl$11, _$ssrHydrationKey(), _$escape(_$createComponent(Dynamic, {
-      get component() {
-        return metricHeadingTag(props.headingLevel);
-      },
-      "class": "ts-detail-heading",
-      get children() {
-        return item.title;
-      }
-    })), _$escape(item.content))
+    children: key => {
+      // Keep the last section readable until the keyed list disposes it.
+      const item = createMemo(previous => sectionsByKey().get(key) ?? previous);
+      return _$ssr(_tmpl$11, _$ssrHydrationKey(), _$escape(_$createComponent(Dynamic, {
+        get component() {
+          return metricHeadingTag(props.headingLevel);
+        },
+        "class": "ts-detail-heading",
+        get children() {
+          return item().title;
+        }
+      })), _$escape(item().content));
+    }
   })));
 }
 export { createCollectionCsv } from '../common/ui-collection.js';
