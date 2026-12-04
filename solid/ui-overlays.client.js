@@ -273,11 +273,17 @@ export function Popover(props) {
 export function Tabs(props) {
   const [focused, setFocused] = createSignal(null);
   const id = createMemo(() => requireId(props.id));
+  const itemsById = createMemo(() => new Map(props.items.map(item => [item.id, item])));
+  const itemIds = createMemo(() => [...itemsById().keys()]);
   const enabled = createMemo(() => props.items.filter(item => !item.disabled));
   const selected = createMemo(() => enabled().find(item => item.id === props.value)?.id ?? enabled()[0]?.id);
   const tabStop = createMemo(() => enabled().some(item => item.id === focused()) ? focused() : selected());
   const tabId = index => `${id()}-tab-${index}`;
   const panelId = index => `${id()}-panel-${index}`;
+  function trackItem(itemId) {
+    // Keep the old item readable until the keyed list disposes it on removal.
+    return createMemo(previous => itemsById().get(itemId) ?? previous);
+  }
   function moveFocus(event) {
     if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
     const tab = event.currentTarget;
@@ -300,61 +306,67 @@ export function Tabs(props) {
     });
     _$insert(_el$12, _$createComponent(For, {
       get each() {
-        return props.items;
+        return itemIds();
       },
-      children: (item, index) => (() => {
-        var _el$15 = _$getNextElement(_tmpl$6);
-        _el$15.$$click = () => {
-          if (item.id !== selected()) props.onValueChange?.(item.id);
-        };
-        _el$15.$$keydown = moveFocus;
-        _$addEventListener(_el$15, "focus", () => setFocused(item.id));
-        _$insert(_el$15, () => item.label);
-        _$effect(_p$ => {
-          var _v$10 = tabId(index()),
-            _v$11 = panelId(index()),
-            _v$12 = item.id === selected(),
-            _v$13 = item.disabled,
-            _v$14 = item.id === tabStop() ? 0 : -1;
-          _v$10 !== _p$.e && _$setAttribute(_el$15, "id", _p$.e = _v$10);
-          _v$11 !== _p$.t && _$setAttribute(_el$15, "aria-controls", _p$.t = _v$11);
-          _v$12 !== _p$.a && _$setAttribute(_el$15, "aria-selected", _p$.a = _v$12);
-          _v$13 !== _p$.o && _$setProperty(_el$15, "disabled", _p$.o = _v$13);
-          _v$14 !== _p$.i && _$setAttribute(_el$15, "tabindex", _p$.i = _v$14);
-          return _p$;
-        }, {
-          e: undefined,
-          t: undefined,
-          a: undefined,
-          o: undefined,
-          i: undefined
-        });
-        _$runHydrationEvents();
-        return _el$15;
-      })()
+      children: (itemId, index) => {
+        const item = trackItem(itemId);
+        return (() => {
+          var _el$15 = _$getNextElement(_tmpl$6);
+          _el$15.$$click = () => {
+            if (itemId !== selected()) props.onValueChange?.(itemId);
+          };
+          _el$15.$$keydown = moveFocus;
+          _$addEventListener(_el$15, "focus", () => setFocused(itemId));
+          _$insert(_el$15, () => item().label);
+          _$effect(_p$ => {
+            var _v$10 = tabId(index()),
+              _v$11 = panelId(index()),
+              _v$12 = itemId === selected(),
+              _v$13 = item().disabled,
+              _v$14 = itemId === tabStop() ? 0 : -1;
+            _v$10 !== _p$.e && _$setAttribute(_el$15, "id", _p$.e = _v$10);
+            _v$11 !== _p$.t && _$setAttribute(_el$15, "aria-controls", _p$.t = _v$11);
+            _v$12 !== _p$.a && _$setAttribute(_el$15, "aria-selected", _p$.a = _v$12);
+            _v$13 !== _p$.o && _$setProperty(_el$15, "disabled", _p$.o = _v$13);
+            _v$14 !== _p$.i && _$setAttribute(_el$15, "tabindex", _p$.i = _v$14);
+            return _p$;
+          }, {
+            e: undefined,
+            t: undefined,
+            a: undefined,
+            o: undefined,
+            i: undefined
+          });
+          _$runHydrationEvents();
+          return _el$15;
+        })();
+      }
     }));
     _$insert(_el$11, _$createComponent(For, {
       get each() {
-        return props.items;
+        return itemIds();
       },
-      children: (item, index) => (() => {
-        var _el$16 = _$getNextElement(_tmpl$7);
-        _$insert(_el$16, () => item.content);
-        _$effect(_p$ => {
-          var _v$15 = panelId(index()),
-            _v$16 = tabId(index()),
-            _v$17 = item.id !== selected();
-          _v$15 !== _p$.e && _$setAttribute(_el$16, "id", _p$.e = _v$15);
-          _v$16 !== _p$.t && _$setAttribute(_el$16, "aria-labelledby", _p$.t = _v$16);
-          _v$17 !== _p$.a && _$setProperty(_el$16, "hidden", _p$.a = _v$17);
-          return _p$;
-        }, {
-          e: undefined,
-          t: undefined,
-          a: undefined
-        });
-        return _el$16;
-      })()
+      children: (itemId, index) => {
+        const item = trackItem(itemId);
+        return (() => {
+          var _el$16 = _$getNextElement(_tmpl$7);
+          _$insert(_el$16, () => item().content);
+          _$effect(_p$ => {
+            var _v$15 = panelId(index()),
+              _v$16 = tabId(index()),
+              _v$17 = itemId !== selected();
+            _v$15 !== _p$.e && _$setAttribute(_el$16, "id", _p$.e = _v$15);
+            _v$16 !== _p$.t && _$setAttribute(_el$16, "aria-labelledby", _p$.t = _v$16);
+            _v$17 !== _p$.a && _$setProperty(_el$16, "hidden", _p$.a = _v$17);
+            return _p$;
+          }, {
+            e: undefined,
+            t: undefined,
+            a: undefined
+          });
+          return _el$16;
+        })();
+      }
     }), _el$14, _co$);
     _$effect(() => _$setAttribute(_el$12, "aria-label", props.label === undefined ? 'Tabs' : props.label));
     return _el$11;

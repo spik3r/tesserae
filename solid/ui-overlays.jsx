@@ -170,11 +170,18 @@ export function Popover(props) {
 export function Tabs(props) {
   const [focused, setFocused] = createSignal(null);
   const id = createMemo(() => requireId(props.id));
+  const itemsById = createMemo(() => new Map(props.items.map(item => [item.id, item])));
+  const itemIds = createMemo(() => [...itemsById().keys()]);
   const enabled = createMemo(() => props.items.filter(item => !item.disabled));
   const selected = createMemo(() => enabled().find(item => item.id === props.value)?.id ?? enabled()[0]?.id);
   const tabStop = createMemo(() => enabled().some(item => item.id === focused()) ? focused() : selected());
   const tabId = index => `${id()}-tab-${index}`;
   const panelId = index => `${id()}-panel-${index}`;
+
+  function trackItem(itemId) {
+    // Keep the old item readable until the keyed list disposes it on removal.
+    return createMemo(previous => itemsById().get(itemId) ?? previous);
+  }
 
   function moveFocus(event) {
     if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
@@ -194,18 +201,20 @@ export function Tabs(props) {
     <div class="ts-tabs">
       <div role="tablist" aria-label={props.label === undefined ? 'Tabs' : props.label} class="ts-tab-list"
         on:focusout={event => { if (!event.currentTarget.contains(event.relatedTarget)) setFocused(null); }}>
-        <For each={props.items}>{(item, index) => (
-          <button type="button" role="tab" class="ts-tab" id={tabId(index())}
-            aria-controls={panelId(index())} aria-selected={item.id === selected()}
-            disabled={item.disabled} tabindex={item.id === tabStop() ? 0 : -1}
-            on:focus={() => setFocused(item.id)} onKeyDown={moveFocus}
-            onClick={() => { if (item.id !== selected()) props.onValueChange?.(item.id); }}>{item.label}</button>
-        )}</For>
+        <For each={itemIds()}>{(itemId, index) => {
+          const item = trackItem(itemId);
+          return <button type="button" role="tab" class="ts-tab" id={tabId(index())}
+            aria-controls={panelId(index())} aria-selected={itemId === selected()}
+            disabled={item().disabled} tabindex={itemId === tabStop() ? 0 : -1}
+            on:focus={() => setFocused(itemId)} onKeyDown={moveFocus}
+            onClick={() => { if (itemId !== selected()) props.onValueChange?.(itemId); }}>{item().label}</button>;
+        }}</For>
       </div>
-      <For each={props.items}>{(item, index) => (
-        <div role="tabpanel" class="ts-tab-panel" id={panelId(index())}
-          aria-labelledby={tabId(index())} hidden={item.id !== selected()} tabindex="0">{item.content}</div>
-      )}</For>
+      <For each={itemIds()}>{(itemId, index) => {
+        const item = trackItem(itemId);
+        return <div role="tabpanel" class="ts-tab-panel" id={panelId(index())}
+          aria-labelledby={tabId(index())} hidden={itemId !== selected()} tabindex="0">{item().content}</div>;
+      }}</For>
     </div>
   );
 }

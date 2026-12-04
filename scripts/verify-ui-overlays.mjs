@@ -3,7 +3,9 @@ import {JSDOM} from 'jsdom';
 import {createElement} from 'react';
 import {renderToString as renderReact} from 'react-dom/server';
 import {createComponent} from 'solid-js';
-import {renderToString as renderSolid} from 'solid-js/web';
+import {generateHydrationScript, renderToString as renderSolid} from 'solid-js/web';
+import {runClientProof} from '../solid/verify-helpers.mjs';
+import {refreshTabs} from './verify-solid-tabs-client.mjs';
 
 const frameworks = [
   ['React', await import('tesserae/react/ui'), (component, props) => renderReact(createElement(component, props))],
@@ -70,3 +72,8 @@ for (const [name, ui, render] of frameworks) {
   assert.equal(tip.querySelector('[role=tooltip]').textContent, 'Describe & explain');
   console.log(`PASS: ${name} overlay server rendering and native/ARIA structure`);
 }
+
+const {Tabs} = await import('tesserae/solid/ui');
+runClientProof(new URL('./verify-solid-tabs-client.mjs', import.meta.url).href, {
+  html: renderSolid(() => createComponent(Tabs, refreshTabs)), bootstrap: generateHydrationScript(),
+});
