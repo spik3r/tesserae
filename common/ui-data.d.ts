@@ -23,6 +23,7 @@ export interface DataTableProps<Row, Content> {
   searchLabel?: string;
   emptyLabel?: string;
   detailLabel?: string;
+  layout?: 'scroll' | 'fit' | undefined;
 }
 
 export interface BadgeProps<Content> {

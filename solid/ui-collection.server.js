@@ -1,0 +1,96 @@
+// Generated from solid/ui-collection.jsx by node solid/build.mjs.
+import { createComponent as _$createComponent } from "solid-js/web";
+import { ssrAttribute as _$ssrAttribute } from "solid-js/web";
+import { ssr as _$ssr } from "solid-js/web";
+import { escape as _$escape } from "solid-js/web";
+import { ssrHydrationKey as _$ssrHydrationKey } from "solid-js/web";
+var _tmpl$ = ["<div", " class=\"ts-overview\"><div class=\"ts-overview-intro\"><!--$-->", "<!--/--><!--$-->", "<!--/--></div><!--$-->", "<!--/--><div class=\"ts-overview-content\">", "</div></div>"],
+  _tmpl$2 = ["<div", " class=\"ts-context-body\">", "</div>"],
+  _tmpl$3 = ["<div", " class=\"ts-context-action\">", "</div>"],
+  _tmpl$4 = ["<div", " class=\"ts-context-notice\"", "><div class=\"ts-context-copy\"><strong>", "</strong><!--$-->", "<!--/--></div><!--$-->", "<!--/--></div>"],
+  _tmpl$5 = ["<dl", " class=\"ts-summary-strip\"", ">", "</dl>"],
+  _tmpl$6 = ["<dd", " class=\"ts-summary-description\">", "</dd>"],
+  _tmpl$7 = ["<div", " class=\"ts-summary-item\"><dt>", "</dt><dd class=\"ts-summary-value\">", "</dd><!--$-->", "<!--/--></div>"],
+  _tmpl$8 = ["<span", " class=\"ts-record-count\">", "</span>"],
+  _tmpl$9 = ["<details", " class=\"ts-record-group\"", "><summary class=\"ts-record-summary\"><span>", "</span><!--$-->", "<!--/--></summary><div class=\"ts-record-body\">", "</div></details>"],
+  _tmpl$0 = ["<span", " class=\"ts-record-secondary\">", "</span>"],
+  _tmpl$1 = ["<span", " class=\"ts-record-identity\"><strong>", "</strong><!--$-->", "<!--/--></span>"],
+  _tmpl$10 = ["<div", " class=\"ts-detail-grid\">", "</div>"],
+  _tmpl$11 = ["<section", " class=\"ts-detail-section\"><!--$-->", "<!--/--><!--$-->", "<!--/--></section>"];
+import { children, For, Show } from 'solid-js';
+import { Dynamic } from 'solid-js/web';
+import { metricHeadingTag } from '../common/validation.js';
+export function OverviewLayout(props) {
+  return _$ssr(_tmpl$, _$ssrHydrationKey(), _$escape(props.header), _$escape(props.summary), _$escape(props.context), _$escape(props.children));
+}
+export function ContextNotice(props) {
+  const body = children(() => props.children);
+  const action = children(() => props.action);
+  return _$ssr(_tmpl$4, _$ssrHydrationKey(), _$ssrAttribute("data-notice-tone", _$escape(props.tone ?? 'info', true), false), _$escape(props.title), _$escape(_$createComponent(Show, {
+    get when() {
+      return body() != null;
+    },
+    get children() {
+      return _$ssr(_tmpl$2, _$ssrHydrationKey(), _$escape(body()));
+    }
+  })), _$escape(_$createComponent(Show, {
+    get when() {
+      return action() != null;
+    },
+    get children() {
+      return _$ssr(_tmpl$3, _$ssrHydrationKey(), _$escape(action()));
+    }
+  })));
+}
+export function SummaryStrip(props) {
+  return _$ssr(_tmpl$5, _$ssrHydrationKey(), _$ssrAttribute("aria-label", _$escape(props.label, true), false), _$escape(_$createComponent(For, {
+    get each() {
+      return props.items;
+    },
+    children: item => _$ssr(_tmpl$7, _$ssrHydrationKey(), _$escape(item.label), _$escape(item.value), _$escape(_$createComponent(Show, {
+      get when() {
+        return item.description;
+      },
+      get children() {
+        return _$ssr(_tmpl$6, _$ssrHydrationKey(), _$escape(item.description));
+      }
+    })))
+  })));
+}
+export function RecordGroup(props) {
+  const initialOpen = props.defaultOpen ?? false;
+  return _$ssr(_tmpl$9, _$ssrHydrationKey(), _$ssrAttribute("open", initialOpen, true), _$escape(props.title), _$escape(_$createComponent(Show, {
+    get when() {
+      return props.countLabel;
+    },
+    get children() {
+      return _$ssr(_tmpl$8, _$ssrHydrationKey(), _$escape(props.countLabel));
+    }
+  })), _$escape(props.children));
+}
+export function RecordIdentity(props) {
+  return _$ssr(_tmpl$1, _$ssrHydrationKey(), _$escape(props.title), _$escape(_$createComponent(Show, {
+    get when() {
+      return props.secondary;
+    },
+    get children() {
+      return _$ssr(_tmpl$0, _$ssrHydrationKey(), _$escape(props.secondary));
+    }
+  })));
+}
+export function DetailGrid(props) {
+  return _$ssr(_tmpl$10, _$ssrHydrationKey(), _$escape(_$createComponent(For, {
+    get each() {
+      return props.sections;
+    },
+    children: item => _$ssr(_tmpl$11, _$ssrHydrationKey(), _$escape(_$createComponent(Dynamic, {
+      get component() {
+        return metricHeadingTag(props.headingLevel);
+      },
+      "class": "ts-detail-heading",
+      get children() {
+        return item.title;
+      }
+    })), _$escape(item.content))
+  })));
+}

@@ -45,7 +45,7 @@ export function DataTable(props) {
   const detailLabel = () => props.detailLabel ?? 'Details';
 
   return (
-    <div class="ts-data-table">
+    <div class="ts-data-table" data-layout={props.layout === 'fit' ? 'fit' : undefined}>
       <Show when={props.searchLabel}>
         <div class="ts-data-table-tools">
           <label>{props.searchLabel}<input type="search" value={query()} onInput={event => setQuery(event.currentTarget.value)} /></label>

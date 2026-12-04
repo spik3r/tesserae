@@ -26,7 +26,7 @@ function DataRow({entry, columns, id, detailLabel, span, getRowDetail, expanded,
 
 export function DataTable({
   id, caption, columns, rows, getRowId, getRowDetail, getRowGroup,
-  searchLabel, emptyLabel = 'No results', detailLabel = 'Details',
+  searchLabel, emptyLabel = 'No results', detailLabel = 'Details', layout,
 }) {
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState(null);
@@ -36,7 +36,7 @@ export function DataTable({
   const count = sections.reduce((total, section) => total + section.rows.length, 0);
   const span = columns.length + Number(!!getRowDetail);
 
-  return h('div', {className: 'ts-data-table'},
+  return h('div', {className: 'ts-data-table', 'data-layout': layout === 'fit' ? 'fit' : undefined},
     searchLabel && h('div', {className: 'ts-data-table-tools'},
       h('label', null, searchLabel,
         h('input', {type: 'search', value: query, onChange: event => setQuery(event.currentTarget.value)})),

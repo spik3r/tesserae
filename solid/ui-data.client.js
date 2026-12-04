@@ -286,7 +286,16 @@ export function DataTable(props) {
         });
       }
     }), _el$32, _co$8);
-    _$effect(() => _$setAttribute(_el$21, "aria-label", props.caption));
+    _$effect(_p$ => {
+      var _v$7 = props.layout === 'fit' ? 'fit' : undefined,
+        _v$8 = props.caption;
+      _v$7 !== _p$.e && _$setAttribute(_el$0, "data-layout", _p$.e = _v$7);
+      _v$8 !== _p$.t && _$setAttribute(_el$21, "aria-label", _p$.t = _v$8);
+      return _p$;
+    }, {
+      e: undefined,
+      t: undefined
+    });
     return _el$0;
   })();
 }

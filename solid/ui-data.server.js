@@ -11,7 +11,7 @@ var _tmpl$ = ["<button", " type=\"button\" class=\"ts-data-table-detail-toggle\"
   _tmpl$4 = ["<tr", " class=\"ts-data-table-detail-row\"", "><td", " class=\"ts-data-table-detail\">", "</td></tr>"],
   _tmpl$5 = ["<div", " class=\"ts-data-table-tools\"><label><!--$-->", "<!--/--><input type=\"search\"", "></label><output class=\"ts-data-table-count\"><!--$-->", "<!--/--> of <!--$-->", "<!--/--> results</output></div>"],
   _tmpl$6 = ["<th", " scope=\"col\">", "</th>"],
-  _tmpl$7 = ["<div", " class=\"ts-data-table\"><!--$-->", "<!--/--><div class=\"ts-table-scroll\" role=\"region\"", " tabindex=\"0\"><table><caption>", "</caption><thead><tr><!--$-->", "<!--/--><!--$-->", "<!--/--></tr></thead><!--$-->", "<!--/--></table></div></div>"],
+  _tmpl$7 = ["<div", " class=\"ts-data-table\"", "><!--$-->", "<!--/--><div class=\"ts-table-scroll\" role=\"region\"", " tabindex=\"0\"><table><caption>", "</caption><thead><tr><!--$-->", "<!--/--><!--$-->", "<!--/--></tr></thead><!--$-->", "<!--/--></table></div></div>"],
   _tmpl$8 = ["<button", " type=\"button\" class=\"ts-data-table-sort\">", "</button>"],
   _tmpl$9 = ["<th", " scope=\"col\"", ">", "</th>"],
   _tmpl$0 = ["<tbody", "><tr><td", ">", "</td></tr></tbody>"],
@@ -91,7 +91,7 @@ export function DataTable(props) {
   const count = createMemo(() => sections().reduce((total, section) => total + section.rows.length, 0));
   const span = () => props.columns.length + Number(!!props.getRowDetail);
   const detailLabel = () => props.detailLabel ?? 'Details';
-  return _$ssr(_tmpl$7, _$ssrHydrationKey(), _$escape(_$createComponent(Show, {
+  return _$ssr(_tmpl$7, _$ssrHydrationKey(), _$ssrAttribute("data-layout", props.layout === 'fit' ? "fit" : _$escape(undefined, true), false), _$escape(_$createComponent(Show, {
     get when() {
       return props.searchLabel;
     },

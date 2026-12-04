@@ -13,6 +13,7 @@ their host.
 | Overlays | `Dialog`, `Drawer`, `Popover`, `Tooltip` |
 | Forms | `Field`, `Input`, `Textarea`, `Checkbox`, `Switch`, `CheckboxGroup`, `RadioGroup` |
 | Data and state | `DataTable`, `Badge`, `EmptyState`, `ViewState` |
+| Collection overviews | `OverviewLayout`, `SummaryStrip`, `ContextNotice`, `RecordGroup`, `RecordIdentity`, `DetailGrid` |
 | Chart and editor workspaces | `ChartFrame` with a textual or tabular alternative, and `EditorFrame` with action and diagnostics slots |
 
 Use the native input type for searches, dates, numbers, range sliders,
@@ -94,3 +95,45 @@ A composed workspace passed in Chromium 141 at 360 px wide and at
 checks covered the side-by-side rail and split panes, keyboard resizing,
 table filtering, native form reset, and Escape returning focus to the
 dialog opener. The page fit the viewport without horizontal overflow.
+
+## Design a collection view
+
+Use `OverviewLayout` inside `AppShell` and `PageLayout`. Put a page title and
+the most useful action in its header. Use `SummaryStrip` for a few labelled
+values and reserve `ContextNotice` for information that changes how readers
+should interpret them. Supply a number for a measured zero and text such as
+“Unrecorded” when there is no measurement. The strip displays supplied values
+in source order.
+
+Use `RecordGroup` for a group a reader can expand with a native disclosure.
+Pass a complete count label such as “3 items”. `defaultOpen` sets its initial
+state. Inside a table, `RecordIdentity` pairs the name with optional secondary
+text. Put extra information behind `DataTable`’s visible Details button and
+use `DetailGrid` to separate titled sections. Its columns wrap with the space
+available. `DataTable layout="fit"` opts a short table into tighter spacing and
+lets columns share the available space. Wider tables keep their named scroll
+region.
+
+```jsx
+import {
+  ContextNotice, OverviewLayout, PageHeader, RecordGroup, RecordIdentity, SummaryStrip,
+} from 'tesserae/react/ui';
+import 'tesserae/framework.css';
+
+export function EquipmentOverview() {
+  return (
+    <OverviewLayout header={<PageHeader title="Equipment ledger" />}
+      summary={<SummaryStrip label="Workshop at a glance" items={[
+        {id: 'ready', label: 'Ready to lend', value: 2},
+        {id: 'check', label: 'Last stock check', value: 'Unrecorded'},
+      ]} />}
+      context={<ContextNotice title="Stock count in progress">Storage notes are being checked.</ContextNotice>}>
+      <RecordGroup title="Workshop kits" countLabel="1 item" defaultOpen>
+        <RecordIdentity title="Glaze sample kit" secondary="Ceramics" />
+      </RecordGroup>
+    </OverviewLayout>
+  );
+}
+```
+
+Use the same JSX with the `tesserae/solid/ui` import in a Solid app.

@@ -1,5 +1,6 @@
 /** @jsxImportSource solid-js */
 import { ActionMenu, Button, CheckboxGroup, DataTable, Dialog, Input, LinkButton, RadioGroup, Select, Switch, Tabs, Textarea } from 'tesserae/solid/ui';
+import { ContextNotice, DetailGrid, OverviewLayout, RecordGroup, RecordIdentity, SummaryStrip } from 'tesserae/solid/ui';
 import 'tesserae/framework.css';
 
 const options = [{value: 'one', label: 'One'}, {value: 'two', label: 'Two'}] as const;
@@ -23,3 +24,13 @@ export const controls = <>
 <LinkButton>Details</LinkButton>;
 // @ts-expect-error The Select API takes one native option value.
 <Select id="wrong" label="Choose" options={options} value={['one']} onValueChange={String} />;
+
+
+export const collection = <OverviewLayout header={<h1>Equipment ledger</h1>}
+  summary={<SummaryStrip label="Equipment totals" items={[{id: 'ready', label: 'Ready', value: 0}]} />}
+  context={<ContextNotice title="Collection notes">Review checked-in items.</ContextNotice>}>
+  <RecordGroup title="Workshop kits" countLabel="1 item" defaultOpen>
+    <RecordIdentity title="Ceramics kit" secondary="Indoor equipment" />
+    <DetailGrid headingLevel={3} sections={[{id: 'care', title: 'Handling', content: <p>Store upright.</p>}]} />
+  </RecordGroup>
+</OverviewLayout>;
