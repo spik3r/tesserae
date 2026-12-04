@@ -33,7 +33,7 @@ var _tmpl$ = ["<button", " type=\"button\" class=\"ts-data-table-detail-toggle\"
 import { createMemo, createSignal, For, Index, Show } from 'solid-js';
 import { Dynamic } from 'solid-js/web';
 import { metricHeadingTag } from '../common/validation.js';
-import { hasContent, nextSort, tableEntries, tableSearchCount, tableSections, toggleDetail, viewTitles } from '../common/ui-data.js';
+import { activeTableSort, hasContent, nextSort, tableEntries, tableSearchCount, tableSections, toggleDetail, viewTitles } from '../common/ui-data.js';
 function DataRow(props) {
   const detail = createMemo(() => props.getRowDetail?.(props.entry.row));
   const available = () => hasContent(detail());
@@ -93,12 +93,16 @@ function DataRow(props) {
 }
 export function DataTable(props) {
   const [localQuery, setLocalQuery] = createSignal('');
-  const [sort, setSort] = createSignal(null);
+  const [localSort, setLocalSort] = createSignal(null);
   const [expanded, setExpanded] = createSignal(new Set());
-  const manual = () => props.searchMode === 'manual';
-  const filter = () => manual() ? '' : props.searchQuery ?? (props.searchLabel ? localQuery() : '');
+  const manualSearch = () => props.searchMode === 'manual';
+  const manualSort = () => props.sortMode === 'manual';
+  const controlledSort = () => manualSort() || props.sortState !== undefined;
+  const canSort = () => !controlledSort() || !!props.onSortChange;
+  const filter = () => manualSearch() ? '' : props.searchQuery ?? (props.searchLabel ? localQuery() : '');
+  const sort = createMemo(() => activeTableSort(props.columns, controlledSort() ? props.sortState : localSort()));
   const entries = createMemo(() => tableEntries(props.rows, props.columns, props.getRowId, props.getRowGroup));
-  const sections = createMemo(() => tableSections(entries(), props.columns, filter(), sort()));
+  const sections = createMemo(() => tableSections(entries(), props.columns, filter(), sort(), manualSort()));
   const count = createMemo(() => sections().reduce((total, section) => total + section.rows.length, 0));
   const span = () => props.columns.length + Number(!!props.getRowDetail) + Number(!!props.getRowActions);
   const detailLabel = () => props.detailLabel ?? 'Details';
@@ -110,12 +114,17 @@ export function DataTable(props) {
     // Restore the host value when an edit is declined or transformed.
     if (props.searchQuery !== undefined && input.value !== props.searchQuery) input.value = props.searchQuery;
   }
+  function changeSort(id) {
+    const next = nextSort(sort(), id);
+    if (!controlledSort()) setLocalSort(next);
+    props.onSortChange?.(next);
+  }
   return _$ssr(_tmpl$9, _$ssrHydrationKey(), _$ssrAttribute("data-layout", props.layout === 'fit' ? "fit" : _$escape(undefined, true), false), _$escape(_$createComponent(Show, {
     get when() {
       return props.searchLabel;
     },
     get children() {
-      return _$ssr(_tmpl$6, _$ssrHydrationKey(), _$escape(props.searchLabel), _$ssrAttribute("value", _$escape(props.searchQuery ?? localQuery(), true), false), _$ssrAttribute("readonly", props.searchQuery !== undefined && !props.onSearchChange, true), _$escape(tableSearchCount(count(), props.rows.length, manual())));
+      return _$ssr(_tmpl$6, _$ssrHydrationKey(), _$escape(props.searchLabel), _$ssrAttribute("value", _$escape(props.searchQuery ?? localQuery(), true), false), _$ssrAttribute("readonly", props.searchQuery !== undefined && !props.onSearchChange, true), _$escape(tableSearchCount(count(), props.rows.length, manualSearch())));
     }
   })), _$ssrAttribute("aria-label", _$escape(props.caption, true), false), _$escape(props.caption), _$escape(_$createComponent(Show, {
     get when() {
@@ -130,7 +139,7 @@ export function DataTable(props) {
     },
     children: column => _$ssr(_tmpl$1, _$ssrHydrationKey(), _$ssrAttribute("aria-sort", column.sortable && sort()?.id === column.id ? _$escape(sort().direction, true) : _$escape(undefined, true), false), _$escape(_$createComponent(Show, {
       get when() {
-        return column.sortable;
+        return _$memo(() => !!column.sortable)() && canSort();
       },
       get fallback() {
         return column.label;

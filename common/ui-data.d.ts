@@ -2,6 +2,10 @@ export type TableValue = string | number | boolean | null | undefined;
 export type HeadingLevel = 1 | 2 | 3 | 4 | 5 | 6;
 export type BadgeTone = 'neutral' | 'positive' | 'warning' | 'negative';
 export type ViewStateKind = 'loading' | 'error' | 'empty' | 'ready' | 'stale';
+export interface TableSort {
+  id: string;
+  direction: 'ascending' | 'descending';
+}
 
 export interface DataColumn<Row, Content> {
   id: string;
@@ -26,6 +30,9 @@ export interface DataTableProps<Row, Content> {
   searchQuery?: string | undefined;
   onSearchChange?(query: string): void;
   searchMode?: 'local' | 'manual' | undefined;
+  sortState?: TableSort | null | undefined;
+  onSortChange?(sort: TableSort): void;
+  sortMode?: 'local' | 'manual' | undefined;
   emptyLabel?: string;
   detailLabel?: string;
   layout?: 'scroll' | 'fit' | undefined;
