@@ -1,7 +1,7 @@
-import { createMemo, For, Show, splitProps, untrack } from 'solid-js';
+import { createEffect, createMemo, For, on, Show, splitProps, untrack } from 'solid-js';
 import { isServer } from 'solid-js/web';
 import { layoutHref, navigationKeys as keysByOccurrence } from '../common/ui-layout.js';
-import { controlId, fieldAttributes, toggleChoice } from '../common/ui-controls.js';
+import { controlId, fieldAttributes, setSelectResetDefault, toggleChoice } from '../common/ui-controls.js';
 
 export function Button(props) {
   const [local, rest] = splitProps(props, ['children', 'variant', 'type', 'pressed', 'busy', 'disabled']);
@@ -59,9 +59,12 @@ export function Input(props) { return <TextControl {...props} tag="input" />; }
 export function Textarea(props) { return <TextControl {...props} tag="textarea" />; }
 
 export function Select(props) {
+  let select;
+  const initialValue = untrack(() => props.value);
+  createEffect(on(() => props.options, () => setSelectResetDefault(select, initialValue)));
   return <Field id={props.id} label={props.label} description={props.description} error={props.error}>
     <select {...fieldAttributes(props.id, props.description, props.error, props['aria-describedby'])}
-      class="ts-input" name={props.name} disabled={props.disabled} required={props.required}
+      class="ts-input" ref={select} name={props.name} disabled={props.disabled} required={props.required}
       value={props.value} onChange={event => {
         props.onValueChange(event.currentTarget.value);
         event.currentTarget.value = props.value;

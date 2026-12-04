@@ -1,6 +1,6 @@
-import { createElement as h } from 'react';
+import { createElement as h, useLayoutEffect, useRef } from 'react';
 import { layoutHref } from '../common/ui-layout.js';
-import { controlId, fieldAttributes, toggleChoice } from '../common/ui-controls.js';
+import { controlId, fieldAttributes, setSelectResetDefault, toggleChoice } from '../common/ui-controls.js';
 
 export function Button({children, variant = 'secondary', type = 'button', pressed, busy = false, disabled, ...rest}) {
   return h('button', {...rest, type, className: 'ts-button', 'data-variant': variant,
@@ -29,9 +29,12 @@ export function Textarea(props) { return textControl('textarea', props); }
 
 export function Select({id, label, description, error, options, value, onValueChange, disabled, required, name,
   'aria-describedby': describedBy}) {
+  const select = useRef(null);
+  const initialValue = useRef(value);
+  useLayoutEffect(() => setSelectResetDefault(select.current, initialValue.current), [options]);
   const optionsMarkup = options.map(option => h('option', {key: option.value, value: option.value, disabled: option.disabled}, option.label));
   return h(Field, {id, label, description, error}, h('select', {
-    ...fieldAttributes(id, description, error, describedBy), className: 'ts-input', value, name, disabled, required,
+    ...fieldAttributes(id, description, error, describedBy), className: 'ts-input', ref: select, value, name, disabled, required,
     onChange: event => onValueChange(event.currentTarget.value),
   }, optionsMarkup));
 }

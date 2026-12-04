@@ -12,3 +12,13 @@ export function fieldAttributes(id, description, error, describedBy, invalid) {
 export function toggleChoice(values, next, checked) {
   return checked ? [...values, next] : values.filter(value => value !== next);
 }
+
+export function setSelectResetDefault(select, initialValue) {
+  const selectedIndex = select.selectedIndex;
+  for (const option of select.options) {
+    const defaultSelected = option.value === initialValue;
+    if (option.defaultSelected !== defaultSelected) option.defaultSelected = defaultSelected;
+  }
+  // Writing the reset default can also change the browser's live selection.
+  if (select.selectedIndex !== selectedIndex) select.selectedIndex = selectedIndex;
+}
