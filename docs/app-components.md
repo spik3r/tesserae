@@ -306,6 +306,9 @@ Pass `selection` to add native checkboxes. Keep `selectedIds` in app state
 and accept requested changes through `onChange`. To supply your own accessible
 names, use `selectAllLabel` and `getRowLabel(row, rowLabel)`.
 
+For TypeScript host state, import `TableSelection<Row>` and `TableSort`
+from `tesserae/react/ui` or `tesserae/solid/ui`.
+
 ```jsx
 <DataTable {...tableProps} rows={visibleRows}
   selection={{selectedIds, onChange: setSelectedIds}} />
