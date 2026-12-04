@@ -93,7 +93,7 @@ export function ActionMenu(props) {
   const targets = () => Array.from(menu.querySelectorAll('[role="menuitem"]'));
   createEffect(() => {
     if (!open()) return;
-    const unmount = props.floating ? mountFloatingMenu(menu, trigger) : undefined;
+    const unmount = props.floating ? mountFloatingMenu(menu, trigger, () => setOpen(false)) : undefined;
     const options = targets();
     (startAtEnd ? options.at(-1) : options[0])?.focus();
     const document = root.ownerDocument;

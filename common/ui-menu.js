@@ -1,4 +1,4 @@
-export function mountFloatingMenu(menu, trigger) {
+export function mountFloatingMenu(menu, trigger, dismiss) {
   if (typeof menu.showPopover !== 'function') return;
   const view = trigger.ownerDocument.defaultView;
   function position() {
@@ -12,9 +12,23 @@ export function mountFloatingMenu(menu, trigger) {
   }
   menu.showPopover({source: trigger});
   position();
+  let mounted = true;
+  // Edge contact can count as intersecting even when none of the trigger is visible.
+  const observer = typeof view.IntersectionObserver === 'function'
+    ? new view.IntersectionObserver(entries => {
+      if (!mounted) return;
+      const {width, height} = entries.at(-1).intersectionRect;
+      if (width > 0 && height > 0) return;
+      if (menu.contains(trigger.ownerDocument.activeElement)) trigger.focus({preventScroll: true});
+      dismiss();
+    }, {threshold: [0, Number.EPSILON]})
+    : undefined;
+  observer?.observe(trigger);
   view.addEventListener('resize', position);
   view.addEventListener('scroll', position, true);
   return () => {
+    mounted = false;
+    observer?.disconnect();
     view.removeEventListener('resize', position);
     view.removeEventListener('scroll', position, true);
     if (menu.matches(':popover-open')) menu.hidePopover();

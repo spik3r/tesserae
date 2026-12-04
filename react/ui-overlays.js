@@ -50,7 +50,7 @@ export function ActionMenu({label, items, accessibleLabel, floating = false}) {
 
   useEffect(() => {
     if (!open) return;
-    const unmount = floating ? mountFloatingMenu(menu.current, trigger.current) : undefined;
+    const unmount = floating ? mountFloatingMenu(menu.current, trigger.current, () => setOpen(false)) : undefined;
     const options = targets();
     (startAtEnd.current ? options.at(-1) : options[0])?.focus();
     const document = root.current.ownerDocument;
