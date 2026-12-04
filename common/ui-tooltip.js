@@ -11,7 +11,6 @@ export function mountTooltipPlacement(panel, trigger) {
     const anchor = trigger.getBoundingClientRect();
     const offscreen = anchor.right <= 0 || anchor.left >= width || anchor.bottom <= 0 || anchor.top >= height;
     panel.style.visibility = offscreen ? 'hidden' : '';
-    if (offscreen) return;
     panel.style.setProperty('--ts-tooltip-width', `${Math.max(0, width - 2 * margin)}px`);
     panel.style.setProperty('--ts-tooltip-height', `${Math.max(0, height - 2 * margin)}px`);
     const origin = parent.getBoundingClientRect();

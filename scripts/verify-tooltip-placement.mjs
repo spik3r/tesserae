@@ -43,7 +43,8 @@ try {
           page.on('pageerror', error => errors.push(error.message));
           await page.setContent(`<!doctype html><html dir="${dir}"><style>${css}
             body {min-height: 1600px}
-            main {position:absolute; inset-inline:16px; top:${placement === 'top' ? '80px' : 'calc(100vh - 58px)'}; text-align:end}
+            main {position:absolute; inset-inline:16px; top:${placement === 'top' ? '80px' : 'calc(100vh - 58px)'}; text-align:center}
+            @media (max-width: 500px) { main {text-align:end} }
             </style><main class="ts-scope"></main>`);
           await page.addScriptTag({content: bundle.text});
           const button = page.getByRole('button', {name:'Help'});
@@ -100,6 +101,14 @@ try {
           await tip.waitFor({state:'hidden'});
           assert.ok(await button.evaluate(node => node.getBoundingClientRect().bottom <= 0), 'trigger is fully offscreen');
           assert.equal(await button.evaluate(node => node === document.activeElement), true);
+          await page.setViewportSize({width: 390, height: 800});
+          await settle();
+          const pageWidth = await page.evaluate(() => {
+            const {clientWidth, scrollWidth} = document.documentElement;
+            return {clientWidth, scrollWidth};
+          });
+          assert.deepEqual(pageWidth, {clientWidth: 390, scrollWidth: 390}, 'hidden tooltip adds no overflow after resize');
+          assert.equal(await tip.isVisible(), false);
           await page.evaluate(top => window.scrollTo(0, top), visibleScroll);
           await tip.waitFor();
           fits(await geometry());
