@@ -148,6 +148,7 @@ export function TimelineChart(props) {
         }}</For>
       </div>
     </Show>
+    <Show when={period()}>{active => <p class="ts-timeline-print-period">{active().label}</p>}</Show>
     <Show when={graph()} fallback={<Empty label={props.emptyLabel ?? 'No readings'} />}>{active =>
       <div class="ts-timeline-content" data-variant={props.variant ?? 'line'}>
         <ul class="ts-timeline-legend">

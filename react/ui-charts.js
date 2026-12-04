@@ -97,6 +97,7 @@ export function TimelineChart({
           if (value === undefined) setLocalValue(id);
           onValueChange?.(id);
         }}, option))) : null,
+    period ? h('p', {className: 'ts-timeline-print-period'}, period.label) : null,
     graph ? h('div', {className: 'ts-timeline-content', 'data-variant': variant},
       h('ul', {className: 'ts-timeline-legend'},
         h('li', {className: 'ts-timeline-current'}, currentLabel),

@@ -30,11 +30,12 @@ var _tmpl$ = /*#__PURE__*/_$template(`<figure><figcaption></figcaption><!$><!/>`
   _tmpl$14 = /*#__PURE__*/_$template(`<div class=ts-timeline-gridline>`),
   _tmpl$15 = /*#__PURE__*/_$template(`<div class=ts-timeline-periods role=group>`),
   _tmpl$16 = /*#__PURE__*/_$template(`<button class=ts-button type=button>`),
-  _tmpl$17 = /*#__PURE__*/_$template(`<li class=ts-timeline-previous>`),
-  _tmpl$18 = /*#__PURE__*/_$template(`<th scope=col>`),
-  _tmpl$19 = /*#__PURE__*/_$template(`<div class=ts-timeline-content><ul class=ts-timeline-legend><li class=ts-timeline-current></li><!$><!/></ul><!$><!/><details class=ts-timeline-table><summary></summary><div class=ts-table-scroll><table><thead><tr><th scope=col></th><th scope=col></th><!$><!/></tr></thead><tbody>`),
-  _tmpl$20 = /*#__PURE__*/_$template(`<td>`),
-  _tmpl$21 = /*#__PURE__*/_$template(`<tr><th scope=row></th><td></td><!$><!/>`);
+  _tmpl$17 = /*#__PURE__*/_$template(`<p class=ts-timeline-print-period>`),
+  _tmpl$18 = /*#__PURE__*/_$template(`<li class=ts-timeline-previous>`),
+  _tmpl$19 = /*#__PURE__*/_$template(`<th scope=col>`),
+  _tmpl$20 = /*#__PURE__*/_$template(`<div class=ts-timeline-content><ul class=ts-timeline-legend><li class=ts-timeline-current></li><!$><!/></ul><!$><!/><details class=ts-timeline-table><summary></summary><div class=ts-table-scroll><table><thead><tr><th scope=col></th><th scope=col></th><!$><!/></tr></thead><tbody>`),
+  _tmpl$21 = /*#__PURE__*/_$template(`<td>`),
+  _tmpl$22 = /*#__PURE__*/_$template(`<tr><th scope=row></th><td></td><!$><!/>`);
 import { createMemo, createSignal, For, Show } from 'solid-js';
 import { navigationKeys as keysByOccurrence } from '../common/ui-layout.js';
 import { barGeometry, chartSize, formatAxisValue, formatChartValue, gaugeReading, pieGeometry, selectChartPeriod, timelineGeometry } from '../common/ui-charts.js';
@@ -446,6 +447,15 @@ export function TimelineChart(props) {
         }
       }), _$createComponent(Show, {
         get when() {
+          return period();
+        },
+        children: active => (() => {
+          var _el$56 = _$getNextElement(_tmpl$17);
+          _$insert(_el$56, () => active().label);
+          return _el$56;
+        })()
+      }), _$createComponent(Show, {
+        get when() {
           return graph();
         },
         get fallback() {
@@ -456,92 +466,92 @@ export function TimelineChart(props) {
           });
         },
         children: active => (() => {
-          var _el$56 = _$getNextElement(_tmpl$19),
-            _el$57 = _el$56.firstChild,
+          var _el$57 = _$getNextElement(_tmpl$20),
             _el$58 = _el$57.firstChild,
-            _el$60 = _el$58.nextSibling,
-            [_el$61, _co$9] = _$getNextMarker(_el$60.nextSibling),
-            _el$74 = _el$57.nextSibling,
-            [_el$75, _co$1] = _$getNextMarker(_el$74.nextSibling),
-            _el$62 = _el$75.nextSibling,
-            _el$63 = _el$62.firstChild,
-            _el$64 = _el$63.nextSibling,
-            _el$65 = _el$64.firstChild,
+            _el$59 = _el$58.firstChild,
+            _el$61 = _el$59.nextSibling,
+            [_el$62, _co$9] = _$getNextMarker(_el$61.nextSibling),
+            _el$75 = _el$58.nextSibling,
+            [_el$76, _co$1] = _$getNextMarker(_el$75.nextSibling),
+            _el$63 = _el$76.nextSibling,
+            _el$64 = _el$63.firstChild,
+            _el$65 = _el$64.nextSibling,
             _el$66 = _el$65.firstChild,
             _el$67 = _el$66.firstChild,
             _el$68 = _el$67.firstChild,
-            _el$69 = _el$68.nextSibling,
-            _el$71 = _el$69.nextSibling,
-            [_el$72, _co$0] = _$getNextMarker(_el$71.nextSibling),
-            _el$73 = _el$66.nextSibling;
-          _$insert(_el$58, currentLabel);
-          _$insert(_el$57, _$createComponent(Show, {
+            _el$69 = _el$68.firstChild,
+            _el$70 = _el$69.nextSibling,
+            _el$72 = _el$70.nextSibling,
+            [_el$73, _co$0] = _$getNextMarker(_el$72.nextSibling),
+            _el$74 = _el$67.nextSibling;
+          _$insert(_el$59, currentLabel);
+          _$insert(_el$58, _$createComponent(Show, {
             get when() {
               return active().hasPrevious;
             },
             get children() {
-              var _el$59 = _$getNextElement(_tmpl$17);
-              _$insert(_el$59, previousLabel);
-              return _el$59;
+              var _el$60 = _$getNextElement(_tmpl$18);
+              _$insert(_el$60, previousLabel);
+              return _el$60;
             }
-          }), _el$61, _co$9);
-          _$insert(_el$56, _$createComponent(TimelinePlot, {
+          }), _el$62, _co$9);
+          _$insert(_el$57, _$createComponent(TimelinePlot, {
             get graph() {
               return active();
             },
             get formatValue() {
               return props.formatValue;
             }
-          }), _el$75, _co$1);
-          _$insert(_el$63, () => props.tableLabel ?? 'Show data');
-          _$insert(_el$68, () => props.bucketLabel ?? 'Time');
-          _$insert(_el$69, currentLabel);
-          _$insert(_el$67, _$createComponent(Show, {
+          }), _el$76, _co$1);
+          _$insert(_el$64, () => props.tableLabel ?? 'Show data');
+          _$insert(_el$69, () => props.bucketLabel ?? 'Time');
+          _$insert(_el$70, currentLabel);
+          _$insert(_el$68, _$createComponent(Show, {
             get when() {
               return active().hasPrevious;
             },
             get children() {
-              var _el$70 = _$getNextElement(_tmpl$18);
-              _$insert(_el$70, previousLabel);
-              return _el$70;
+              var _el$71 = _$getNextElement(_tmpl$19);
+              _$insert(_el$71, previousLabel);
+              return _el$71;
             }
-          }), _el$72, _co$0);
-          _$insert(_el$73, _$createComponent(For, {
+          }), _el$73, _co$0);
+          _$insert(_el$74, _$createComponent(For, {
             get each() {
               return period()?.points;
             },
             children: point => (() => {
-              var _el$76 = _$getNextElement(_tmpl$21),
-                _el$77 = _el$76.firstChild,
-                _el$78 = _el$77.nextSibling,
-                _el$80 = _el$78.nextSibling,
-                [_el$81, _co$10] = _$getNextMarker(_el$80.nextSibling);
-              _$insert(_el$77, () => point.label);
-              _$insert(_el$78, () => formatChartValue(point.current, props.formatValue));
-              _$insert(_el$76, _$createComponent(Show, {
+              var _el$77 = _$getNextElement(_tmpl$22),
+                _el$78 = _el$77.firstChild,
+                _el$79 = _el$78.nextSibling,
+                _el$81 = _el$79.nextSibling,
+                [_el$82, _co$10] = _$getNextMarker(_el$81.nextSibling);
+              _$insert(_el$78, () => point.label);
+              _$insert(_el$79, () => formatChartValue(point.current, props.formatValue));
+              _$insert(_el$77, _$createComponent(Show, {
                 get when() {
                   return active().hasPrevious;
                 },
                 get children() {
-                  var _el$79 = _$getNextElement(_tmpl$20);
-                  _$insert(_el$79, () => formatChartValue(point.previous, props.formatValue));
-                  return _el$79;
+                  var _el$80 = _$getNextElement(_tmpl$21);
+                  _$insert(_el$80, () => formatChartValue(point.previous, props.formatValue));
+                  return _el$80;
                 }
-              }), _el$81, _co$10);
-              return _el$76;
+              }), _el$82, _co$10);
+              return _el$77;
             })()
           }));
           _$effect(_p$ => {
             var _v$18 = props.variant ?? 'line',
               _v$19 = period()?.label;
-            _v$18 !== _p$.e && _$setAttribute(_el$56, "data-variant", _p$.e = _v$18);
-            _v$19 !== _p$.t && _$setAttribute(_el$65, "aria-label", _p$.t = _v$19);
+            _v$18 !== _p$.e && _$setAttribute(_el$57, "data-variant", _p$.e = _v$18);
+            _v$19 !== _p$.t && _$setAttribute(_el$66, "aria-label", _p$.t = _v$19);
             return _p$;
           }, {
             e: undefined,
             t: undefined
           });
-          return _el$56;
+          return _el$57;
         })()
       })];
     }
