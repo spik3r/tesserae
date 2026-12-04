@@ -251,14 +251,17 @@
   color: var(--ts-text);
 }
 :where(.ts-scope, .ts-page) .ts-action-menu-list { max-block-size: 18rem; overflow: auto; }
-:where(.ts-scope, .ts-page) .ts-tooltip-content {
+:where(.ts-scope, .ts-page) :is(.ts-action-menu-list:not([data-floating]), .ts-tooltip-content) {
   inline-size: max-content;
-  min-inline-size: min(10rem, var(--ts-tooltip-width, 90vw));
-  max-inline-size: min(18rem, var(--ts-tooltip-width, 90vw));
-  max-block-size: var(--ts-tooltip-height, 90vh);
+  min-inline-size: min(10rem, var(--ts-overlay-width, 90vw));
+  max-inline-size: min(18rem, var(--ts-overlay-width, 90vw));
   overflow: auto;
   overflow-wrap: anywhere;
 }
+:where(.ts-scope, .ts-page) .ts-action-menu-list:not([data-floating]) {
+  max-block-size: min(18rem, var(--ts-overlay-height, 90vh));
+}
+:where(.ts-scope, .ts-page) .ts-tooltip-content { max-block-size: var(--ts-overlay-height, 90vh); }
 :where(.ts-scope, .ts-page) .ts-action-menu-item {
   inline-size: 100%;
   text-align: start;

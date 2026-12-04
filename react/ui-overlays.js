@@ -1,5 +1,5 @@
-import { mountFloatingMenu } from '../common/ui-menu.js';
-import { mountTooltipPlacement } from '../common/ui-tooltip.js';
+import { focusMenuItem, mountFloatingMenu } from '../common/ui-menu.js';
+import { mountAnchoredPlacement } from '../common/ui-placement.js';
 import {createElement as h, useEffect, useId, useLayoutEffect, useRef, useState} from 'react';
 
 function Modal({open, onOpenChange, title, children, closeLabel = 'Close', side}) {
@@ -49,11 +49,13 @@ export function ActionMenu({label, items, accessibleLabel, floating = false}) {
   const startAtEnd = useRef(false);
   const targets = () => Array.from(menu.current.querySelectorAll('[role="menuitem"]'));
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!open) return;
-    const unmount = floating ? mountFloatingMenu(menu.current, trigger.current, () => setOpen(false)) : undefined;
+    const unmount = floating ? mountFloatingMenu(menu.current, trigger.current, () => setOpen(false))
+      : mountAnchoredPlacement(menu.current, trigger.current, {dismissOffscreen: () => setOpen(false)});
+    if (!floating && !unmount) return;
     const options = targets();
-    (startAtEnd.current ? options.at(-1) : options[0])?.focus();
+    focusItem(startAtEnd.current ? options.at(-1) : options[0]);
     const document = root.current.ownerDocument;
     function dismiss(event) {
       if (!root.current?.contains(event.target)) setOpen(false);
@@ -65,6 +67,12 @@ export function ActionMenu({label, items, accessibleLabel, floating = false}) {
     };
   }, [open, floating]);
 
+  function focusItem(item) {
+    if (!item) return;
+    if (floating) item.focus();
+    else focusMenuItem(menu.current, item);
+  }
+
   function openMenu(last = false) {
     startAtEnd.current = last;
     setOpen(true);
@@ -72,7 +80,7 @@ export function ActionMenu({label, items, accessibleLabel, floating = false}) {
 
   function closeAndFocus() {
     setOpen(false);
-    trigger.current.focus();
+    trigger.current.focus({preventScroll: !floating});
   }
 
   function triggerKey(event) {
@@ -80,7 +88,7 @@ export function ActionMenu({label, items, accessibleLabel, floating = false}) {
     if (!context && !['ArrowDown', 'ArrowUp'].includes(event.key)) return;
     event.preventDefault();
     const last = event.key === 'ArrowUp';
-    if (open) (last ? targets().at(-1) : targets()[0])?.focus();
+    if (open) focusItem(last ? targets().at(-1) : targets()[0]);
     else openMenu(last);
   }
 
@@ -113,7 +121,7 @@ export function ActionMenu({label, items, accessibleLabel, floating = false}) {
     }
     if (next) {
       event.preventDefault();
-      next.focus();
+      focusItem(next);
     }
   }
 
@@ -210,7 +218,7 @@ export function Tooltip({id, label, text}) {
   useLayoutEffect(() => {
     if (!visible) return;
     const document = trigger.current.ownerDocument;
-    const unmount = mountTooltipPlacement(panel.current, trigger.current);
+    const unmount = mountAnchoredPlacement(panel.current, trigger.current, {hideOffscreen: true});
     function dismiss(event) {
       if (event.key !== 'Escape') return;
       if (document.activeElement === trigger.current) {

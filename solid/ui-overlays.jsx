@@ -1,5 +1,5 @@
-import { mountFloatingMenu } from '../common/ui-menu.js';
-import { mountTooltipPlacement } from '../common/ui-tooltip.js';
+import { focusMenuItem, mountFloatingMenu } from '../common/ui-menu.js';
+import { mountAnchoredPlacement } from '../common/ui-placement.js';
 import {createEffect, createMemo, createSignal, createUniqueId, For, onCleanup} from 'solid-js';
 
 function Modal(props) {
@@ -54,9 +54,11 @@ export function ActionMenu(props) {
 
   createEffect(() => {
     if (!open()) return;
-    const unmount = props.floating ? mountFloatingMenu(menu, trigger, () => setOpen(false)) : undefined;
+    const unmount = props.floating ? mountFloatingMenu(menu, trigger, () => setOpen(false))
+      : mountAnchoredPlacement(menu, trigger, {dismissOffscreen: () => setOpen(false)});
+    if (!props.floating && !unmount) return;
     const options = targets();
-    (startAtEnd ? options.at(-1) : options[0])?.focus();
+    focusItem(startAtEnd ? options.at(-1) : options[0]);
     const document = root.ownerDocument;
     function dismiss(event) {
       if (!root.contains(event.target)) setOpen(false);
@@ -68,6 +70,12 @@ export function ActionMenu(props) {
     });
   });
 
+  function focusItem(item) {
+    if (!item) return;
+    if (props.floating) item.focus();
+    else focusMenuItem(menu, item);
+  }
+
   function openMenu(last = false) {
     startAtEnd = last;
     setOpen(true);
@@ -75,7 +83,7 @@ export function ActionMenu(props) {
 
   function closeAndFocus() {
     setOpen(false);
-    trigger.focus();
+    trigger.focus({preventScroll: !props.floating});
   }
 
   function triggerKey(event) {
@@ -83,7 +91,7 @@ export function ActionMenu(props) {
     if (!context && !['ArrowDown', 'ArrowUp'].includes(event.key)) return;
     event.preventDefault();
     const last = event.key === 'ArrowUp';
-    if (open()) (last ? targets().at(-1) : targets()[0])?.focus();
+    if (open()) focusItem(last ? targets().at(-1) : targets()[0]);
     else openMenu(last);
   }
 
@@ -116,7 +124,7 @@ export function ActionMenu(props) {
     }
     if (next) {
       event.preventDefault();
-      next.focus();
+      focusItem(next);
     }
   }
 
@@ -218,7 +226,7 @@ export function Tooltip(props) {
   createEffect(() => {
     if (!visible()) return;
     const document = trigger.ownerDocument;
-    const unmount = mountTooltipPlacement(panel, trigger);
+    const unmount = mountAnchoredPlacement(panel, trigger, {hideOffscreen: true});
     function dismiss(event) {
       if (event.key !== 'Escape') return;
       if (document.activeElement === trigger) {
