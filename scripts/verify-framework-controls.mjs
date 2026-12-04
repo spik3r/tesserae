@@ -7,6 +7,7 @@ import { generateHydrationScript, renderToString as renderSolid } from 'solid-js
 import * as react from 'tesserae/react/ui';
 import * as solid from 'tesserae/solid/ui';
 import { runClientProof } from '../solid/verify-helpers.mjs';
+import { binaryFixtures } from './verify-solid-binary-reset.mjs';
 import { choiceFixture } from './verify-solid-choice-refresh.mjs';
 
 const options = [{value: 'north', label: 'North'}, {value: 'south', label: 'South'}, {
@@ -78,6 +79,11 @@ const defaults = renderSolid(() => [
 ]);
 runClientProof(new URL('./verify-solid-controls-client.mjs', import.meta.url), {
   html: `<form>${defaults}</form>`, bootstrap: generateHydrationScript(),
+});
+
+const binaryDefaults = renderSolid(() => binaryFixtures.map(({kind, ...props}) => createComponent(solid[kind], props)));
+runClientProof(new URL('./verify-solid-binary-reset.mjs', import.meta.url).href, {
+  html: `<form>${binaryDefaults}</form>`, bootstrap: generateHydrationScript(),
 });
 
 for (const kind of ['RadioGroup', 'CheckboxGroup', 'SegmentedControl']) {
