@@ -15,8 +15,8 @@ var _tmpl$ = ["<div", " class=\"ts-app-rail\">", "</div>"],
   _tmpl$6 = ["<footer", " class=\"ts-page-footer\">", "</footer>"],
   _tmpl$7 = ["<ul", ">", "</ul>"],
   _tmpl$8 = ["<li", "><a", ">", "</a></li>"],
-  _tmpl$9 = ["<nav", " class=\"ts-navigation\"", ">", "</nav>"],
-  _tmpl$0 = ["<div", " class=\"ts-navigation-group\"><p class=\"ts-navigation-group-title\">", "</p><!--$-->", "<!--/--></div>"],
+  _tmpl$9 = ["<div", " class=\"ts-navigation-group\"><p class=\"ts-navigation-group-title\">", "</p><!--$-->", "<!--/--></div>"],
+  _tmpl$0 = ["<nav", " class=\"ts-navigation\"", ">", "</nav>"],
   _tmpl$1 = ["<nav", " class=\"ts-breadcrumbs\"", "><ol>", "</ol></nav>"],
   _tmpl$10 = ["<a", ">", "</a>"],
   _tmpl$11 = ["<li", ">", "</li>"],
@@ -30,9 +30,9 @@ var _tmpl$ = ["<div", " class=\"ts-app-rail\">", "</div>"],
   _tmpl$19 = ["<div", " class=\"ts-toolbar\"", ">", "</div>"],
   _tmpl$20 = ["<details", " class=\"ts-disclosure\"", "><summary>", "</summary><!--$-->", "<!--/--></details>"],
   _tmpl$21 = ["<hr", " class=\"ts-separator\">"];
-import { children as resolveChildren, createMemo, Index, Show } from 'solid-js';
+import { children as resolveChildren, createMemo, For, Index, Show } from 'solid-js';
 import { Dynamic } from 'solid-js/web';
-import { currentLink, hasSlot, layoutHref, shellAttributes, splitResize } from '../common/ui-layout.js';
+import { currentLink, hasSlot, layoutHref, navigationKeys, shellAttributes, splitResize } from '../common/ui-layout.js';
 import { choice, metricHeadingTag } from '../common/validation.js';
 export function AppShell(props) {
   const attributes = createMemo(() => shellAttributes(props));
@@ -92,17 +92,43 @@ export function PageHeader(props) {
 export function PageFooter(props) {
   return _$ssr(_tmpl$6, _$ssrHydrationKey(), _$escape(props.children));
 }
+function keyedNavigation(items, identify) {
+  return createMemo(() => new Map(navigationKeys(items() ?? [], identify).map(entry => [entry.key, entry])));
+}
 function NavigationList(props) {
-  return _$ssr(_tmpl$7, _$ssrHydrationKey() + _$ssrAttribute("aria-label", _$escape(props.label, true), false), _$escape(_$createComponent(Index, {
+  const entries = keyedNavigation(() => props.items, item => layoutHref(item.href));
+  return _$ssr(_tmpl$7, _$ssrHydrationKey() + _$ssrAttribute("aria-label", _$escape(props.label, true), false), _$escape(_$createComponent(For, {
     get each() {
-      return props.items;
+      return [...entries().keys()];
     },
-    children: item => _$ssr(_tmpl$8, _$ssrHydrationKey(), _$ssrAttribute("href", _$escape(layoutHref(item().href), true), false) + _$ssrAttribute("aria-current", _$escape(currentLink(item().current), true), false), _$escape(item().label))
+    children: key => {
+      const entry = createMemo(previous => entries().get(key) ?? previous);
+      return _$ssr(_tmpl$8, _$ssrHydrationKey(), _$ssrAttribute("href", _$escape(entry().identity, true), false) + _$ssrAttribute("aria-current", _$escape(currentLink(entry().item.current), true), false), _$escape(entry().item.label));
+    }
   })));
+}
+function NavigationGroups(props) {
+  const entries = keyedNavigation(() => props.groups, group => group.label);
+  return _$createComponent(For, {
+    get each() {
+      return [...entries().keys()];
+    },
+    children: key => {
+      const entry = createMemo(previous => entries().get(key) ?? previous);
+      return _$ssr(_tmpl$9, _$ssrHydrationKey(), _$escape(entry().identity), _$escape(_$createComponent(NavigationList, {
+        get items() {
+          return entry().item.items;
+        },
+        get label() {
+          return entry().identity;
+        }
+      })));
+    }
+  });
 }
 export function Navigation(props) {
   const variant = createMemo(() => choice(props.variant === undefined ? 'inline' : props.variant, ['inline', 'rail'], '$.variant'));
-  return _$ssr(_tmpl$9, _$ssrHydrationKey(), _$ssrAttribute("aria-label", _$escape(props.label, true), false) + _$ssrAttribute("data-variant", _$escape(variant(), true), false), _$escape(_$createComponent(Show, {
+  return _$ssr(_tmpl$0, _$ssrHydrationKey(), _$ssrAttribute("aria-label", _$escape(props.label, true), false) + _$ssrAttribute("data-variant", _$escape(variant(), true), false), _$escape(_$createComponent(Show, {
     get when() {
       return props.groups;
     },
@@ -114,18 +140,10 @@ export function Navigation(props) {
       });
     },
     get children() {
-      return _$createComponent(Index, {
-        get each() {
+      return _$createComponent(NavigationGroups, {
+        get groups() {
           return props.groups;
-        },
-        children: group => _$ssr(_tmpl$0, _$ssrHydrationKey(), _$escape(group().label), _$escape(_$createComponent(NavigationList, {
-          get items() {
-            return group().items;
-          },
-          get label() {
-            return group().label;
-          }
-        })))
+        }
       });
     }
   })));

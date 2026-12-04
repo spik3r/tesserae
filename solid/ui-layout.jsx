@@ -1,6 +1,6 @@
-import { children as resolveChildren, createMemo, Index, Show } from 'solid-js';
+import { children as resolveChildren, createMemo, For, Index, Show } from 'solid-js';
 import { Dynamic } from 'solid-js/web';
-import { currentLink, hasSlot, layoutHref, shellAttributes, splitResize } from '../common/ui-layout.js';
+import { currentLink, hasSlot, layoutHref, navigationKeys, shellAttributes, splitResize } from '../common/ui-layout.js';
 import { choice, metricHeadingTag } from '../common/validation.js';
 
 export function AppShell(props) {
@@ -37,14 +37,31 @@ export function PageFooter(props) {
   return <footer class="ts-page-footer">{props.children}</footer>;
 }
 
+function keyedNavigation(items, identify) {
+  return createMemo(() => new Map(navigationKeys(items() ?? [], identify).map(entry => [entry.key, entry])));
+}
+
 function NavigationList(props) {
+  const entries = keyedNavigation(() => props.items, item => layoutHref(item.href));
   return (
     <ul aria-label={props.label}>
-      <Index each={props.items}>{item => (
-        <li><a href={layoutHref(item().href)} aria-current={currentLink(item().current)}>{item().label}</a></li>
-      )}</Index>
+      <For each={[...entries().keys()]}>{key => {
+        const entry = createMemo(previous => entries().get(key) ?? previous);
+        return <li><a href={entry().identity} aria-current={currentLink(entry().item.current)}>{entry().item.label}</a></li>;
+      }}</For>
     </ul>
   );
+}
+
+function NavigationGroups(props) {
+  const entries = keyedNavigation(() => props.groups, group => group.label);
+  return <For each={[...entries().keys()]}>{key => {
+    const entry = createMemo(previous => entries().get(key) ?? previous);
+    return <div class="ts-navigation-group">
+      <p class="ts-navigation-group-title">{entry().identity}</p>
+      <NavigationList items={entry().item.items} label={entry().identity} />
+    </div>;
+  }}</For>;
 }
 
 export function Navigation(props) {
@@ -52,12 +69,7 @@ export function Navigation(props) {
   return (
     <nav class="ts-navigation" aria-label={props.label} data-variant={variant()}>
       <Show when={props.groups} fallback={<NavigationList items={props.items} />}>
-        <Index each={props.groups}>{group => (
-          <div class="ts-navigation-group">
-            <p class="ts-navigation-group-title">{group().label}</p>
-            <NavigationList items={group().items} label={group().label} />
-          </div>
-        )}</Index>
+        <NavigationGroups groups={props.groups} />
       </Show>
     </nav>
   );

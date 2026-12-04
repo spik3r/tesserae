@@ -1,5 +1,5 @@
 import { createElement as h } from 'react';
-import { currentLink, hasSlot, layoutHref, shellAttributes, splitResize } from '../common/ui-layout.js';
+import { currentLink, hasSlot, layoutHref, navigationKeys, shellAttributes, splitResize } from '../common/ui-layout.js';
 import { choice, metricHeadingTag } from '../common/validation.js';
 
 export function AppShell(props) {
@@ -27,8 +27,8 @@ export function PageFooter({children}) {
 }
 
 function NavigationList({items, label}) {
-  return h('ul', {'aria-label': label}, items.map((item, index) =>
-    h('li', {key: index}, h('a', {href: layoutHref(item.href), 'aria-current': currentLink(item.current)}, item.label))));
+  return h('ul', {'aria-label': label}, navigationKeys(items, item => layoutHref(item.href)).map(({key, identity: href, item}) =>
+    h('li', {key}, h('a', {href, 'aria-current': currentLink(item.current)}, item.label))));
 }
 
 export function Navigation({label, items, groups, variant = 'inline'}) {
@@ -36,7 +36,7 @@ export function Navigation({label, items, groups, variant = 'inline'}) {
   return h('nav', {className: 'ts-navigation', 'aria-label': label, 'data-variant': view},
     groups === undefined
       ? h(NavigationList, {items})
-      : groups.map((group, index) => h('div', {key: index, className: 'ts-navigation-group'},
+      : navigationKeys(groups, group => group.label).map(({key, item: group}) => h('div', {key, className: 'ts-navigation-group'},
         h('p', {className: 'ts-navigation-group-title'}, group.label),
         h(NavigationList, {items: group.items, label: group.label}))));
 }

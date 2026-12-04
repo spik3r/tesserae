@@ -7,6 +7,7 @@ import * as React from 'tesserae/react/ui';
 import * as Solid from 'tesserae/solid/ui';
 import { documentFor, runClientProof, semanticTree } from '../solid/verify-helpers.mjs';
 import { interactiveLayout } from './verify-solid-layout-client.mjs';
+import { navigationFixture, verifyReactNavigation } from './verify-navigation-refresh.mjs';
 
 const resize = {label: 'Primary pane width', value: 40, onChange() {}};
 const shellOptions = {theme: 'sand', mode: 'dark', density: 'compact', lang: 'ar', dir: 'rtl'};
@@ -105,6 +106,15 @@ for (const {components: C, render} of adapters) {
 }
 assert.deepEqual(trees[0], trees[1]);
 console.log('React and Solid layout SSR preserve native structure, slots, links and resize attributes');
+
+for (const grouped of [false, true]) {
+  const props = navigationFixture(grouped);
+  await verifyReactNavigation(reactSsr(createElement(React.Navigation, props)), grouped, React.Navigation);
+  runClientProof(new URL('./verify-navigation-refresh.mjs', import.meta.url).href, {
+    html: solidSsr(() => createComponent(Solid.Navigation, props)), bootstrap: generateHydrationScript(), grouped,
+  });
+}
+console.log('React flat and grouped navigation keep the focused destination on insert');
 
 runClientProof(new URL('./verify-solid-layout-client.mjs', import.meta.url).href, {
   html: solidSsr(() => interactiveLayout(createComponent, Solid, () => shellOptions, () => resize)),

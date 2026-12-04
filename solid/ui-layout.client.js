@@ -20,8 +20,8 @@ var _tmpl$ = /*#__PURE__*/_$template(`<div class=ts-app-rail>`),
   _tmpl$6 = /*#__PURE__*/_$template(`<footer class=ts-page-footer>`),
   _tmpl$7 = /*#__PURE__*/_$template(`<ul>`),
   _tmpl$8 = /*#__PURE__*/_$template(`<li><a>`),
-  _tmpl$9 = /*#__PURE__*/_$template(`<nav class=ts-navigation>`),
-  _tmpl$0 = /*#__PURE__*/_$template(`<div class=ts-navigation-group><p class=ts-navigation-group-title></p><!$><!/>`),
+  _tmpl$9 = /*#__PURE__*/_$template(`<div class=ts-navigation-group><p class=ts-navigation-group-title></p><!$><!/>`),
+  _tmpl$0 = /*#__PURE__*/_$template(`<nav class=ts-navigation>`),
   _tmpl$1 = /*#__PURE__*/_$template(`<nav class=ts-breadcrumbs><ol>`),
   _tmpl$10 = /*#__PURE__*/_$template(`<a>`),
   _tmpl$11 = /*#__PURE__*/_$template(`<li>`),
@@ -35,9 +35,9 @@ var _tmpl$ = /*#__PURE__*/_$template(`<div class=ts-app-rail>`),
   _tmpl$19 = /*#__PURE__*/_$template(`<div class=ts-toolbar>`),
   _tmpl$20 = /*#__PURE__*/_$template(`<details class=ts-disclosure><summary></summary><!$><!/>`),
   _tmpl$21 = /*#__PURE__*/_$template(`<hr class=ts-separator>`);
-import { children as resolveChildren, createMemo, Index, Show } from 'solid-js';
+import { children as resolveChildren, createMemo, For, Index, Show } from 'solid-js';
 import { Dynamic } from 'solid-js/web';
-import { currentLink, hasSlot, layoutHref, shellAttributes, splitResize } from '../common/ui-layout.js';
+import { currentLink, hasSlot, layoutHref, navigationKeys, shellAttributes, splitResize } from '../common/ui-layout.js';
 import { choice, metricHeadingTag } from '../common/validation.js';
 export function AppShell(props) {
   const attributes = createMemo(() => shellAttributes(props));
@@ -128,39 +128,73 @@ export function PageFooter(props) {
     return _el$14;
   })();
 }
+function keyedNavigation(items, identify) {
+  return createMemo(() => new Map(navigationKeys(items() ?? [], identify).map(entry => [entry.key, entry])));
+}
 function NavigationList(props) {
+  const entries = keyedNavigation(() => props.items, item => layoutHref(item.href));
   return (() => {
     var _el$15 = _$getNextElement(_tmpl$7);
-    _$insert(_el$15, _$createComponent(Index, {
+    _$insert(_el$15, _$createComponent(For, {
       get each() {
-        return props.items;
+        return [...entries().keys()];
       },
-      children: item => (() => {
-        var _el$16 = _$getNextElement(_tmpl$8),
-          _el$17 = _el$16.firstChild;
-        _$insert(_el$17, () => item().label);
-        _$effect(_p$ => {
-          var _v$ = layoutHref(item().href),
-            _v$2 = currentLink(item().current);
-          _v$ !== _p$.e && _$setAttribute(_el$17, "href", _p$.e = _v$);
-          _v$2 !== _p$.t && _$setAttribute(_el$17, "aria-current", _p$.t = _v$2);
-          return _p$;
-        }, {
-          e: undefined,
-          t: undefined
-        });
-        return _el$16;
-      })()
+      children: key => {
+        const entry = createMemo(previous => entries().get(key) ?? previous);
+        return (() => {
+          var _el$16 = _$getNextElement(_tmpl$8),
+            _el$17 = _el$16.firstChild;
+          _$insert(_el$17, () => entry().item.label);
+          _$effect(_p$ => {
+            var _v$ = entry().identity,
+              _v$2 = currentLink(entry().item.current);
+            _v$ !== _p$.e && _$setAttribute(_el$17, "href", _p$.e = _v$);
+            _v$2 !== _p$.t && _$setAttribute(_el$17, "aria-current", _p$.t = _v$2);
+            return _p$;
+          }, {
+            e: undefined,
+            t: undefined
+          });
+          return _el$16;
+        })();
+      }
     }));
     _$effect(() => _$setAttribute(_el$15, "aria-label", props.label));
     return _el$15;
   })();
 }
+function NavigationGroups(props) {
+  const entries = keyedNavigation(() => props.groups, group => group.label);
+  return _$createComponent(For, {
+    get each() {
+      return [...entries().keys()];
+    },
+    children: key => {
+      const entry = createMemo(previous => entries().get(key) ?? previous);
+      return (() => {
+        var _el$18 = _$getNextElement(_tmpl$9),
+          _el$19 = _el$18.firstChild,
+          _el$20 = _el$19.nextSibling,
+          [_el$21, _co$5] = _$getNextMarker(_el$20.nextSibling);
+        _$insert(_el$19, () => entry().identity);
+        _$insert(_el$18, _$createComponent(NavigationList, {
+          get items() {
+            return entry().item.items;
+          },
+          get label() {
+            return entry().identity;
+          }
+        }), _el$21, _co$5);
+        return _el$18;
+      })();
+    }
+  });
+}
 export function Navigation(props) {
   const variant = createMemo(() => choice(props.variant === undefined ? 'inline' : props.variant, ['inline', 'rail'], '$.variant'));
   return (() => {
-    var _el$18 = _$getNextElement(_tmpl$9);
-    _$insert(_el$18, _$createComponent(Show, {
+    var _el$22 = _$getNextElement(_tmpl$0);
+    _$insert(_el$22, _$createComponent(Show, {
       get when() {
         return props.groups;
       },
@@ -172,40 +206,24 @@ export function Navigation(props) {
         });
       },
       get children() {
-        return _$createComponent(Index, {
-          get each() {
+        return _$createComponent(NavigationGroups, {
+          get groups() {
             return props.groups;
-          },
-          children: group => (() => {
-            var _el$19 = _$getNextElement(_tmpl$0),
-              _el$20 = _el$19.firstChild,
-              _el$21 = _el$20.nextSibling,
-              [_el$22, _co$5] = _$getNextMarker(_el$21.nextSibling);
-            _$insert(_el$20, () => group().label);
-            _$insert(_el$19, _$createComponent(NavigationList, {
-              get items() {
-                return group().items;
-              },
-              get label() {
-                return group().label;
-              }
-            }), _el$22, _co$5);
-            return _el$19;
-          })()
+          }
         });
       }
     }));
     _$effect(_p$ => {
       var _v$3 = props.label,
         _v$4 = variant();
-      _v$3 !== _p$.e && _$setAttribute(_el$18, "aria-label", _p$.e = _v$3);
-      _v$4 !== _p$.t && _$setAttribute(_el$18, "data-variant", _p$.t = _v$4);
+      _v$3 !== _p$.e && _$setAttribute(_el$22, "aria-label", _p$.e = _v$3);
+      _v$4 !== _p$.t && _$setAttribute(_el$22, "data-variant", _p$.t = _v$4);
       return _p$;
     }, {
       e: undefined,
       t: undefined
     });
-    return _el$18;
+    return _el$22;
   })();
 }
 export function Breadcrumbs(props) {
