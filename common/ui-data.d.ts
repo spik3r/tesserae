@@ -10,6 +10,7 @@ export interface TableSort {
 export interface TableSelection<Row> {
   selectedIds: readonly string[];
   onChange(selectedIds: string[]): void;
+  isRowSelectable?(row: Row): boolean;
   selectAllLabel?: string;
   getRowLabel?(row: Row, rowLabel: string): string;
 }

@@ -47,7 +47,7 @@ import { activeTableSort, changeTableSelection, hasContent, nextSort, tableEntri
 function SelectionCheckbox(props) {
   function change(event) {
     const input = event.currentTarget;
-    props.onChange(input.checked);
+    if (!props.disabled) props.onChange(input.checked);
     input.checked = props.checked;
     input.indeterminate = !!props.mixed;
   }
@@ -98,6 +98,9 @@ function DataRow(props) {
           },
           get checked() {
             return props.selected;
+          },
+          get disabled() {
+            return !props.selectable;
           },
           onChange: checked => props.onSelect([props.entry.id], checked)
         }));
@@ -211,7 +214,7 @@ export function DataTable(props) {
   const sections = createMemo(() => tableSections(entries(), props.columns, filter(), sort(), manualSort()));
   const count = createMemo(() => sections().reduce((total, section) => total + section.rows.length, 0));
   const selected = createMemo(() => props.selection ? new Set(props.selection.selectedIds) : null);
-  const all = createMemo(() => selected() ? tableSelectionState(sections(), selected()) : null);
+  const all = createMemo(() => selected() ? tableSelectionState(sections(), selected(), props.selection.isRowSelectable) : null);
   const span = () => props.columns.length + Number(!!props.getRowDetail) + Number(!!props.getRowActions) + Number(!!props.selection);
   const detailLabel = () => props.detailLabel ?? 'Details';
   function changeSearch(event) {
@@ -287,7 +290,7 @@ export function DataTable(props) {
             return visible().mixed;
           },
           get disabled() {
-            return !visible().ids.length;
+            return !visible().ids.size;
           },
           onChange: checked => changeSelection(visible().ids, checked)
         }));
@@ -433,6 +436,9 @@ export function DataTable(props) {
                     },
                     get selected() {
                       return selected()?.has(id);
+                    },
+                    get selectable() {
+                      return all()?.ids.has(id);
                     },
                     onSelect: changeSelection,
                     onToggle: id => setExpanded(current => toggleDetail(current, id))

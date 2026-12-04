@@ -9,7 +9,7 @@ import {
 function SelectionCheckbox(props) {
   function change(event) {
     const input = event.currentTarget;
-    props.onChange(input.checked);
+    if (!props.disabled) props.onChange(input.checked);
     input.checked = props.checked;
     input.indeterminate = !!props.mixed;
   }
@@ -25,7 +25,7 @@ function DataRow(props) {
   return <>
     <tr>
       <Show when={props.selection}><td class="ts-data-table-selection">
-        <SelectionCheckbox label={tableRowSelectionLabel(props.selection, props.entry)} checked={props.selected}
+        <SelectionCheckbox label={tableRowSelectionLabel(props.selection, props.entry)} checked={props.selected} disabled={!props.selectable}
           onChange={checked => props.onSelect([props.entry.id], checked)} />
       </td></Show>
       <Show when={props.getRowDetail}>
@@ -69,7 +69,7 @@ export function DataTable(props) {
   const sections = createMemo(() => tableSections(entries(), props.columns, filter(), sort(), manualSort()));
   const count = createMemo(() => sections().reduce((total, section) => total + section.rows.length, 0));
   const selected = createMemo(() => props.selection ? new Set(props.selection.selectedIds) : null);
-  const all = createMemo(() => selected() ? tableSelectionState(sections(), selected()) : null);
+  const all = createMemo(() => selected() ? tableSelectionState(sections(), selected(), props.selection.isRowSelectable) : null);
   const span = () => props.columns.length + Number(!!props.getRowDetail) + Number(!!props.getRowActions) + Number(!!props.selection);
   const detailLabel = () => props.detailLabel ?? 'Details';
 
@@ -107,7 +107,7 @@ export function DataTable(props) {
           <thead><tr>
             <Show when={all()}>{visible => <th scope="col" class="ts-data-table-selection">
               <SelectionCheckbox label={props.selection.selectAllLabel ?? 'Select all visible rows'} checked={visible().checked}
-                mixed={visible().mixed} disabled={!visible().ids.length} onChange={checked => changeSelection(visible().ids, checked)} />
+                mixed={visible().mixed} disabled={!visible().ids.size} onChange={checked => changeSelection(visible().ids, checked)} />
             </th>}</Show>
             <Show when={props.getRowDetail}><th scope="col" class="ts-data-table-disclosure">{detailLabel()}</th></Show>
             <For each={props.columns}>{column => {
@@ -138,7 +138,7 @@ export function DataTable(props) {
                   const entry = createMemo(previous => rowsById().get(id) ?? previous);
                   return <DataRow entry={entry()} columns={props.columns} tableId={props.id} detailLabel={detailLabel()} span={span()}
                     getRowDetail={props.getRowDetail} getRowActions={props.getRowActions} expanded={expanded()}
-                    selection={props.selection} selected={selected()?.has(id)} onSelect={changeSelection}
+                    selection={props.selection} selected={selected()?.has(id)} selectable={all()?.ids.has(id)} onSelect={changeSelection}
                     onToggle={id => setExpanded(current => toggleDetail(current, id))} />;
                 }}</For>
               </tbody>;
