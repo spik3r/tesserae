@@ -376,64 +376,73 @@ export function DataTable(props) {
           get each() {
             return sections();
           },
-          children: section => (() => {
-            var _el$49 = _$getNextElement(_tmpl$17),
-              _el$52 = _el$49.firstChild,
-              [_el$53, _co$10] = _$getNextMarker(_el$52.nextSibling),
-              _el$54 = _el$53.nextSibling,
-              [_el$55, _co$11] = _$getNextMarker(_el$54.nextSibling);
-            _$insert(_el$49, _$createComponent(Show, {
-              get when() {
-                return section().name !== undefined;
-              },
-              get children() {
-                var _el$50 = _$getNextElement(_tmpl$16),
-                  _el$51 = _el$50.firstChild;
-                _$insert(_el$51, () => section().name);
-                _$effect(() => _$setAttribute(_el$51, "colspan", span()));
-                return _el$50;
-              }
-            }), _el$53, _co$10);
-            _$insert(_el$49, _$createComponent(For, {
-              get each() {
-                return section().rows;
-              },
-              children: entry => _$createComponent(DataRow, {
-                entry: entry,
-                get columns() {
-                  return props.columns;
+          children: section => {
+            const rowsById = createMemo(() => new Map(section().rows.map(entry => [entry.id, entry])));
+            return (() => {
+              var _el$49 = _$getNextElement(_tmpl$17),
+                _el$52 = _el$49.firstChild,
+                [_el$53, _co$10] = _$getNextMarker(_el$52.nextSibling),
+                _el$54 = _el$53.nextSibling,
+                [_el$55, _co$11] = _$getNextMarker(_el$54.nextSibling);
+              _$insert(_el$49, _$createComponent(Show, {
+                get when() {
+                  return section().name !== undefined;
                 },
-                get tableId() {
-                  return props.id;
+                get children() {
+                  var _el$50 = _$getNextElement(_tmpl$16),
+                    _el$51 = _el$50.firstChild;
+                  _$insert(_el$51, () => section().name);
+                  _$effect(() => _$setAttribute(_el$51, "colspan", span()));
+                  return _el$50;
+                }
+              }), _el$53, _co$10);
+              _$insert(_el$49, _$createComponent(For, {
+                get each() {
+                  return [...rowsById().keys()];
                 },
-                get detailLabel() {
-                  return detailLabel();
-                },
-                get span() {
-                  return span();
-                },
-                get getRowDetail() {
-                  return props.getRowDetail;
-                },
-                get getRowActions() {
-                  return props.getRowActions;
-                },
-                get expanded() {
-                  return expanded();
-                },
-                get selection() {
-                  return props.selection;
-                },
-                get selected() {
-                  return selected()?.has(entry.id);
-                },
-                onSelect: changeSelection,
-                onToggle: id => setExpanded(current => toggleDetail(current, id))
-              })
-            }), _el$55, _co$11);
-            _$effect(() => _$setAttribute(_el$49, "aria-label", section().name));
-            return _el$49;
-          })()
+                children: id => {
+                  // Keep the last entry readable until the list disposes a removed row.
+                  const entry = createMemo(previous => rowsById().get(id) ?? previous);
+                  return _$createComponent(DataRow, {
+                    get entry() {
+                      return entry();
+                    },
+                    get columns() {
+                      return props.columns;
+                    },
+                    get tableId() {
+                      return props.id;
+                    },
+                    get detailLabel() {
+                      return detailLabel();
+                    },
+                    get span() {
+                      return span();
+                    },
+                    get getRowDetail() {
+                      return props.getRowDetail;
+                    },
+                    get getRowActions() {
+                      return props.getRowActions;
+                    },
+                    get expanded() {
+                      return expanded();
+                    },
+                    get selection() {
+                      return props.selection;
+                    },
+                    get selected() {
+                      return selected()?.has(id);
+                    },
+                    onSelect: changeSelection,
+                    onToggle: id => setExpanded(current => toggleDetail(current, id))
+                  });
+                }
+              }), _el$55, _co$11);
+              _$effect(() => _$setAttribute(_el$49, "aria-label", section().name));
+              return _el$49;
+            })();
+          }
         });
       }
     }), _el$38, _co$0);

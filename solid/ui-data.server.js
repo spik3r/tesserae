@@ -234,50 +234,59 @@ export function DataTable(props) {
         get each() {
           return sections();
         },
-        children: section => _$ssr(_tmpl$17, _$ssrHydrationKey() + _$ssrAttribute("aria-label", _$escape(section().name, true), false), _$escape(_$createComponent(Show, {
-          get when() {
-            return section().name !== undefined;
-          },
-          get children() {
-            return _$ssr(_tmpl$16, _$ssrHydrationKey(), _$ssrAttribute("colspan", _$escape(span(), true), false), _$escape(section().name));
-          }
-        })), _$escape(_$createComponent(For, {
-          get each() {
-            return section().rows;
-          },
-          children: entry => _$createComponent(DataRow, {
-            entry: entry,
-            get columns() {
-              return props.columns;
+        children: section => {
+          const rowsById = createMemo(() => new Map(section().rows.map(entry => [entry.id, entry])));
+          return _$ssr(_tmpl$17, _$ssrHydrationKey() + _$ssrAttribute("aria-label", _$escape(section().name, true), false), _$escape(_$createComponent(Show, {
+            get when() {
+              return section().name !== undefined;
             },
-            get tableId() {
-              return props.id;
+            get children() {
+              return _$ssr(_tmpl$16, _$ssrHydrationKey(), _$ssrAttribute("colspan", _$escape(span(), true), false), _$escape(section().name));
+            }
+          })), _$escape(_$createComponent(For, {
+            get each() {
+              return [...rowsById().keys()];
             },
-            get detailLabel() {
-              return detailLabel();
-            },
-            get span() {
-              return span();
-            },
-            get getRowDetail() {
-              return props.getRowDetail;
-            },
-            get getRowActions() {
-              return props.getRowActions;
-            },
-            get expanded() {
-              return expanded();
-            },
-            get selection() {
-              return props.selection;
-            },
-            get selected() {
-              return selected()?.has(entry.id);
-            },
-            onSelect: changeSelection,
-            onToggle: id => setExpanded(current => toggleDetail(current, id))
-          })
-        })))
+            children: id => {
+              // Keep the last entry readable until the list disposes a removed row.
+              const entry = createMemo(previous => rowsById().get(id) ?? previous);
+              return _$createComponent(DataRow, {
+                get entry() {
+                  return entry();
+                },
+                get columns() {
+                  return props.columns;
+                },
+                get tableId() {
+                  return props.id;
+                },
+                get detailLabel() {
+                  return detailLabel();
+                },
+                get span() {
+                  return span();
+                },
+                get getRowDetail() {
+                  return props.getRowDetail;
+                },
+                get getRowActions() {
+                  return props.getRowActions;
+                },
+                get expanded() {
+                  return expanded();
+                },
+                get selection() {
+                  return props.selection;
+                },
+                get selected() {
+                  return selected()?.has(id);
+                },
+                onSelect: changeSelection,
+                onToggle: id => setExpanded(current => toggleDetail(current, id))
+              });
+            }
+          })));
+        }
       });
     }
   })));

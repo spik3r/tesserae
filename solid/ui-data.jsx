@@ -127,19 +127,22 @@ export function DataTable(props) {
             <Show when={props.getRowActions}><th scope="col" class="ts-data-table-actions">{props.actionsLabel ?? 'Actions'}</th></Show>
           </tr></thead>
           <Show when={count()} fallback={<tbody><tr><td colSpan={span()}>{props.emptyLabel ?? 'No results'}</td></tr></tbody>}>
-            <Index each={sections()}>{section =>
-              <tbody aria-label={section().name}>
+            <Index each={sections()}>{section => {
+              const rowsById = createMemo(() => new Map(section().rows.map(entry => [entry.id, entry])));
+              return <tbody aria-label={section().name}>
                 <Show when={section().name !== undefined}>
                   <tr class="ts-data-table-group"><th scope="rowgroup" colSpan={span()}>{section().name}</th></tr>
                 </Show>
-                <For each={section().rows}>{entry =>
-                  <DataRow entry={entry} columns={props.columns} tableId={props.id} detailLabel={detailLabel()} span={span()}
+                <For each={[...rowsById().keys()]}>{id => {
+                  // Keep the last entry readable until the list disposes a removed row.
+                  const entry = createMemo(previous => rowsById().get(id) ?? previous);
+                  return <DataRow entry={entry()} columns={props.columns} tableId={props.id} detailLabel={detailLabel()} span={span()}
                     getRowDetail={props.getRowDetail} getRowActions={props.getRowActions} expanded={expanded()}
-                    selection={props.selection} selected={selected()?.has(entry.id)} onSelect={changeSelection}
-                    onToggle={id => setExpanded(current => toggleDetail(current, id))} />
-                }</For>
-              </tbody>
-            }</Index>
+                    selection={props.selection} selected={selected()?.has(id)} onSelect={changeSelection}
+                    onToggle={id => setExpanded(current => toggleDetail(current, id))} />;
+                }}</For>
+              </tbody>;
+            }}</Index>
           </Show>
         </table>
       </div>
