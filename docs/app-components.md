@@ -280,3 +280,24 @@ Ready”. Removing a filter calls the host with its ID. After keyboard
 removal, focus moves to an adjacent filter if one exists. Add `onClear`
 to show a Clear all button. Reset or clamp the page when a query or filter
 changes the result count.
+
+### Row selection
+
+Pass `selection` to add native checkboxes. Keep `selectedIds` in app state
+and accept requested changes through `onChange`. To supply your own accessible
+names, use `selectAllLabel` and `getRowLabel(row, rowLabel)`.
+
+```jsx
+<DataTable {...tableProps} rows={visibleRows}
+  selection={{selectedIds, onChange: setSelectedIds}} />
+```
+
+The header checkbox applies to the rows the table displays after filtering.
+It shows a mixed state when some of those rows are selected. A select-all or
+clear-all request preserves IDs from other pages and hidden rows. Existing
+IDs keep their order, and newly selected IDs are appended in display order.
+
+For a paged collection, supply stable IDs across pages and decide when to
+clear selection, such as when the user changes collections. Resolve the IDs
+against the full dataset before running a bulk operation. The table only
+knows about the rows you supply and the IDs you mark selected.

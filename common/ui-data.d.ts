@@ -7,6 +7,13 @@ export interface TableSort {
   direction: 'ascending' | 'descending';
 }
 
+export interface TableSelection<Row> {
+  selectedIds: readonly string[];
+  onChange(selectedIds: string[]): void;
+  selectAllLabel?: string;
+  getRowLabel?(row: Row, rowLabel: string): string;
+}
+
 export interface DataColumn<Row, Content> {
   id: string;
   label: string;
@@ -33,6 +40,7 @@ export interface DataTableProps<Row, Content> {
   sortState?: TableSort | null | undefined;
   onSortChange?(sort: TableSort): void;
   sortMode?: 'local' | 'manual' | undefined;
+  selection?: TableSelection<Row> | undefined;
   emptyLabel?: string;
   detailLabel?: string;
   layout?: 'scroll' | 'fit' | undefined;
