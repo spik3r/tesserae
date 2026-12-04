@@ -378,13 +378,16 @@ function TimelinePlot(props) {
         _$insert(_el$53, () => bucket.label);
         _$effect(_p$ => {
           var _v$15 = `${bucket.percent}%`,
-            _v$16 = bucket.percent === 0 ? 'start' : bucket.percent === 100 ? 'end' : undefined;
+            _v$16 = `${bucket.maxPercent}%`,
+            _v$17 = bucket.percent === 0 ? 'start' : bucket.percent === 100 ? 'end' : undefined;
           _v$15 !== _p$.e && _$setStyleProperty(_el$53, "inset-inline-start", _p$.e = _v$15);
-          _v$16 !== _p$.t && _$setAttribute(_el$53, "data-edge", _p$.t = _v$16);
+          _v$16 !== _p$.t && _$setStyleProperty(_el$53, "--ts-timeline-bucket-width", _p$.t = _v$16);
+          _v$17 !== _p$.a && _$setAttribute(_el$53, "data-edge", _p$.a = _v$17);
           return _p$;
         }, {
           e: undefined,
-          t: undefined
+          t: undefined,
+          a: undefined
         });
         return _el$53;
       })()
@@ -520,10 +523,10 @@ export function TimelineChart(props) {
             })()
           }));
           _$effect(_p$ => {
-            var _v$17 = props.variant ?? 'line',
-              _v$18 = period()?.label;
-            _v$17 !== _p$.e && _$setAttribute(_el$56, "data-variant", _p$.e = _v$17);
-            _v$18 !== _p$.t && _$setAttribute(_el$65, "aria-label", _p$.t = _v$18);
+            var _v$18 = props.variant ?? 'line',
+              _v$19 = period()?.label;
+            _v$18 !== _p$.e && _$setAttribute(_el$56, "data-variant", _p$.e = _v$18);
+            _v$19 !== _p$.t && _$setAttribute(_el$65, "aria-label", _p$.t = _v$19);
             return _p$;
           }, {
             e: undefined,

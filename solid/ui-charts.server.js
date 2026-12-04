@@ -197,7 +197,7 @@ function TimelinePlot(props) {
     get each() {
       return props.graph.labels;
     },
-    children: bucket => _$ssr(_tmpl$15, _$ssrHydrationKey(), _$ssrStyleProperty("inset-inline-start:", `${_$escape(bucket.percent, true)}%`), _$ssrAttribute("data-edge", bucket.percent === 0 ? "start" : bucket.percent === 100 ? "end" : _$escape(undefined, true), false), _$escape(bucket.label))
+    children: bucket => _$ssr(_tmpl$15, _$ssrHydrationKey(), _$ssrStyleProperty("inset-inline-start:", `${_$escape(bucket.percent, true)}%`) + _$ssrStyleProperty(";--ts-timeline-bucket-width:", `${_$escape(bucket.maxPercent, true)}%`), _$ssrAttribute("data-edge", bucket.percent === 0 ? "start" : bucket.percent === 100 ? "end" : _$escape(undefined, true), false), _$escape(bucket.label))
   })));
 }
 export function TimelineChart(props) {

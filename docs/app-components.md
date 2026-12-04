@@ -113,6 +113,14 @@ viewport edges, internal scrolling, and keyboard and outside dismissal.
 The tooltip check covers viewport edges, text wrapping, hover, keyboard
 dismissal, scroll, and resize. The browser tools are optional.
 
+The timeline browser replay uses a Playwright project with Chromium installed.
+It checks label space, bucket alignment, and full table labels at narrow and
+wide viewport widths in both text directions.
+
+```sh
+node scripts/verify-timeline-labels.mjs --playwright-manifest /absolute/path/to/package.json
+```
+
 ## Design a collection view
 
 Use `OverviewLayout` inside `AppShell` and `PageLayout`. Put a page title and
@@ -246,6 +254,7 @@ future current values and keep zero as a valid reading. The dotted series
 can continue into the remaining buckets where previous values exist.
 It shows measured history as a reference, with no forecast calculation.
 The host supplies timezone, period boundaries, and aggregation.
+The plotted labels may shorten to fit. The data table keeps every label in full.
 
 The picker starts on the first period unless `defaultValue` is supplied.
 Pass `value` and `onValueChange` to host the selection in app state.

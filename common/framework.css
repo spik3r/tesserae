@@ -721,7 +721,7 @@
 }
 :where(.ts-scope, .ts-page) .ts-timeline-buckets > span {
   inline-size: max-content;
-  max-inline-size: 30%;
+  max-inline-size: max(0px, calc(var(--ts-timeline-bucket-width) - .5rem));
   overflow: hidden;
   line-height: 1.1;
   text-align: center;
