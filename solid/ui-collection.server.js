@@ -27,8 +27,8 @@ var _tmpl$ = ["<div", " class=\"ts-overview\"><div class=\"ts-overview-intro\"><
   _tmpl$19 = ["<div", " class=\"ts-applied-filters\" role=\"group\"", " tabindex=\"-1\">", "</div>"],
   _tmpl$20 = ["<li", "><button type=\"button\" class=\"ts-button ts-filter-chip\"", "><span>", "</span><span aria-hidden=\"true\">\xD7</span></button></li>"],
   _tmpl$21 = ["<button", " type=\"button\" class=\"ts-button ts-filter-clear\">", "</button>"];
-import { downloadCollectionCsv, focusAfterFilterAction, pageLabel, paginationPages, removeFilterLabel, toggleRecordGroups } from '../common/ui-collection.js';
-import { children, createMemo, For, Show } from 'solid-js';
+import { downloadCollectionCsv, focusAfterFilterAction, pageLabel, paginationPages, rememberPaginationStep, removeFilterLabel, restorePaginationFocus, toggleRecordGroups } from '../common/ui-collection.js';
+import { children, createEffect, createMemo, For, Show } from 'solid-js';
 import { Dynamic } from 'solid-js/web';
 import { metricHeadingTag } from '../common/validation.js';
 export function OverviewLayout(props) {
@@ -128,8 +128,19 @@ export function CollectionToolbar(props) {
 }
 export function Pagination(props) {
   const model = createMemo(() => paginationPages(props.page, props.totalPages));
+  let pendingFocus;
+  createEffect(() => {
+    pendingFocus = restorePaginationFocus(pendingFocus, model()?.current);
+  });
   function select(destination) {
     if (destination !== model().current) props.onPageChange(destination);
+  }
+  function step(event, destination) {
+    pendingFocus = rememberPaginationStep(event.currentTarget, model().current, destination);
+    select(destination);
+  }
+  function cancelStepFocus(event) {
+    if (!event.currentTarget.disabled) pendingFocus = null;
   }
   return _$createComponent(Show, {
     get when() {

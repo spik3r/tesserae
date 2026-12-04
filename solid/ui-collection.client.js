@@ -32,8 +32,8 @@ var _tmpl$ = /*#__PURE__*/_$template(`<div class=ts-overview><div class=ts-overv
   _tmpl$18 = /*#__PURE__*/_$template(`<div class=ts-applied-filters role=group tabindex=-1>`),
   _tmpl$19 = /*#__PURE__*/_$template(`<li><button type=button class="ts-button ts-filter-chip"><span></span><span aria-hidden=true>×`),
   _tmpl$20 = /*#__PURE__*/_$template(`<button type=button class="ts-button ts-filter-clear">`);
-import { downloadCollectionCsv, focusAfterFilterAction, pageLabel, paginationPages, removeFilterLabel, toggleRecordGroups } from '../common/ui-collection.js';
-import { children, createMemo, For, Show } from 'solid-js';
+import { downloadCollectionCsv, focusAfterFilterAction, pageLabel, paginationPages, rememberPaginationStep, removeFilterLabel, restorePaginationFocus, toggleRecordGroups } from '../common/ui-collection.js';
+import { children, createEffect, createMemo, For, Show } from 'solid-js';
 import { Dynamic } from 'solid-js/web';
 import { metricHeadingTag } from '../common/validation.js';
 export function OverviewLayout(props) {
@@ -261,8 +261,19 @@ export function CollectionToolbar(props) {
 }
 export function Pagination(props) {
   const model = createMemo(() => paginationPages(props.page, props.totalPages));
+  let pendingFocus;
+  createEffect(() => {
+    pendingFocus = restorePaginationFocus(pendingFocus, model()?.current);
+  });
   function select(destination) {
     if (destination !== model().current) props.onPageChange(destination);
+  }
+  function step(event, destination) {
+    pendingFocus = rememberPaginationStep(event.currentTarget, model().current, destination);
+    select(destination);
+  }
+  function cancelStepFocus(event) {
+    if (!event.currentTarget.disabled) pendingFocus = null;
   }
   return _$createComponent(Show, {
     get when() {
@@ -277,7 +288,8 @@ export function Pagination(props) {
         [_el$63, _co$12] = _$getNextMarker(_el$62.nextSibling),
         _el$60 = _el$63.nextSibling,
         _el$61 = _el$60.firstChild;
-      _el$59.$$click = () => select(active().current - 1);
+      _el$59.addEventListener("blur", cancelStepFocus);
+      _el$59.$$click = event => step(event, active().current - 1);
       _$insert(_el$59, () => props.previousLabel ?? 'Previous');
       _$insert(_el$57, _$createComponent(For, {
         get each() {
@@ -308,7 +320,8 @@ export function Pagination(props) {
           }
         })
       }), _el$63, _co$12);
-      _el$61.$$click = () => select(active().current + 1);
+      _el$61.addEventListener("blur", cancelStepFocus);
+      _el$61.$$click = event => step(event, active().current + 1);
       _$insert(_el$61, () => props.nextLabel ?? 'Next');
       _$effect(_p$ => {
         var _v$ = props.label ?? 'Pagination',

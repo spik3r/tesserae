@@ -1,7 +1,8 @@
 import {
-  downloadCollectionCsv, focusAfterFilterAction, pageLabel, paginationPages, removeFilterLabel, toggleRecordGroups,
+  downloadCollectionCsv, focusAfterFilterAction, pageLabel, paginationPages, rememberPaginationStep,
+  removeFilterLabel, restorePaginationFocus, toggleRecordGroups,
 } from '../common/ui-collection.js';
-import { children, createMemo, For, Show } from 'solid-js';
+import { children, createEffect, createMemo, For, Show } from 'solid-js';
 import { Dynamic } from 'solid-js/web';
 import { metricHeadingTag } from '../common/validation.js';
 
@@ -85,15 +86,28 @@ export function CollectionToolbar(props) {
 
 export function Pagination(props) {
   const model = createMemo(() => paginationPages(props.page, props.totalPages));
+  let pendingFocus;
+  createEffect(() => {
+    pendingFocus = restorePaginationFocus(pendingFocus, model()?.current);
+  });
 
   function select(destination) {
     if (destination !== model().current) props.onPageChange(destination);
   }
 
+  function step(event, destination) {
+    pendingFocus = rememberPaginationStep(event.currentTarget, model().current, destination);
+    select(destination);
+  }
+
+  function cancelStepFocus(event) {
+    if (!event.currentTarget.disabled) pendingFocus = null;
+  }
+
   return <Show when={model()}>{active => <nav class="ts-pagination" aria-label={props.label ?? 'Pagination'}>
     <ul>
       <li><button type="button" class="ts-button" disabled={active().current === 1}
-        onClick={() => select(active().current - 1)}>{props.previousLabel ?? 'Previous'}</button></li>
+        onClick={event => step(event, active().current - 1)} onBlur={cancelStepFocus}>{props.previousLabel ?? 'Previous'}</button></li>
       <For each={active().pages}>{destination =>
         <Show when={destination !== null} fallback={<li class="ts-pagination-gap" aria-hidden="true">…</li>}>
           <li><button type="button" class="ts-button" aria-label={(props.getPageLabel ?? pageLabel)(destination)}
@@ -102,7 +116,7 @@ export function Pagination(props) {
         </Show>
       }</For>
       <li><button type="button" class="ts-button" disabled={active().current === props.totalPages}
-        onClick={() => select(active().current + 1)}>{props.nextLabel ?? 'Next'}</button></li>
+        onClick={event => step(event, active().current + 1)} onBlur={cancelStepFocus}>{props.nextLabel ?? 'Next'}</button></li>
     </ul>
   </nav>}</Show>;
 }

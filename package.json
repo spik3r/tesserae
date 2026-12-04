@@ -47,7 +47,7 @@
     "test:react": "node react/verify-dashboard.mjs && node react/verify-report.mjs",
     "test:solid": "node solid/build.mjs --check && node solid/verify-dashboard.mjs && node solid/verify-report.mjs",
     "test:types": "tsc -p tsconfig.frameworks.json && tsc -p tsconfig.frameworks.json --module ESNext --moduleResolution Bundler --customConditions browser",
-    "test:ui": "node scripts/verify-framework-controls.mjs && node scripts/verify-framework-layout.mjs && node scripts/verify-ui-data.mjs && node scripts/verify-ui-selection.mjs && node scripts/verify-ui-overlays.mjs && node scripts/verify-ui-collection.mjs && node scripts/verify-ui-charts.mjs",
+    "test:ui": "node scripts/verify-framework-controls.mjs && node scripts/verify-framework-layout.mjs && node scripts/verify-ui-data.mjs && node scripts/verify-ui-selection.mjs && node scripts/verify-ui-overlays.mjs && node scripts/verify-ui-collection.mjs && node scripts/verify-ui-pagination.mjs && node scripts/verify-ui-charts.mjs",
     "test:packed-ui": "node scripts/verify-packed-ui.mjs"
   },
   "engines": {
