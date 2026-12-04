@@ -1,6 +1,6 @@
-import { For, Show, splitProps } from 'solid-js';
+import { createMemo, For, Show, splitProps } from 'solid-js';
 import { isServer } from 'solid-js/web';
-import { layoutHref } from '../common/ui-layout.js';
+import { layoutHref, navigationKeys as keysByOccurrence } from '../common/ui-layout.js';
 import { controlId, fieldAttributes, toggleChoice } from '../common/ui-controls.js';
 
 export function Button(props) {
@@ -91,6 +91,8 @@ export function Switch(props) { return <BinaryControl {...props} role="switch" /
 
 function Choices(props) {
   const multiple = () => props.type === 'checkbox';
+  const optionsByKey = createMemo(() => new Map(keysByOccurrence(props.options, option => option.value)
+    .map(({key, item}) => [key, item])));
   const checked = option => multiple() ? props.value.includes(option.value) : props.value === option.value;
   function changed(event, option) {
     const input = event.currentTarget;
@@ -103,11 +105,15 @@ function Choices(props) {
   return <fieldset class={props.segmented ? 'ts-choices ts-segmented' : 'ts-choices'} disabled={props.disabled}>
     <legend>{props.legend}</legend>
     <div class="ts-choice-list">
-      <For each={props.options}>{option => <label class="ts-choice">
-        <input type={props.type} name={props.name} value={option.value} disabled={option.disabled}
-          required={!multiple() && props.required} checked={checked(option)} onChange={event => changed(event, option)} />
-        <span>{option.label}</span>
-      </label>}</For>
+      <For each={[...optionsByKey().keys()]}>{key => {
+        // A removed choice keeps its last option until the keyed list disposes it.
+        const option = createMemo(previous => optionsByKey().get(key) ?? previous);
+        return <label class="ts-choice">
+          <input type={props.type} name={props.name} value={option().value} disabled={option().disabled}
+            required={!multiple() && props.required} checked={checked(option())} onChange={event => changed(event, option())} />
+          <span>{option().label}</span>
+        </label>;
+      }}</For>
     </div>
   </fieldset>;
 }

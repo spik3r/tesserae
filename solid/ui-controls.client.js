@@ -27,9 +27,9 @@ var _tmpl$ = /*#__PURE__*/_$template(`<button>`),
   _tmpl$11 = /*#__PURE__*/_$template(`<p>`),
   _tmpl$12 = /*#__PURE__*/_$template(`<figure class=ts-chart-frame><figcaption class=ts-frame-heading><strong></strong><!$><!/></figcaption><!$><!/><div class=ts-chart-content></div><!$><!/>`),
   _tmpl$13 = /*#__PURE__*/_$template(`<section class=ts-editor-frame><!$><!/><div class=ts-editor-content></div><!$><!/>`);
-import { For, Show, splitProps } from 'solid-js';
+import { createMemo, For, Show, splitProps } from 'solid-js';
 import { isServer } from 'solid-js/web';
-import { layoutHref } from '../common/ui-layout.js';
+import { layoutHref, navigationKeys as keysByOccurrence } from '../common/ui-layout.js';
 import { controlId, fieldAttributes, toggleChoice } from '../common/ui-controls.js';
 export function Button(props) {
   const [local, rest] = splitProps(props, ['children', 'variant', 'type', 'pressed', 'busy', 'disabled']);
@@ -318,6 +318,10 @@ export function Switch(props) {
 }
 function Choices(props) {
   const multiple = () => props.type === 'checkbox';
+  const optionsByKey = createMemo(() => new Map(keysByOccurrence(props.options, option => option.value).map(({
+    key,
+    item
+  }) => [key, item])));
   const checked = option => multiple() ? props.value.includes(option.value) : props.value === option.value;
   function changed(event, option) {
     const input = event.currentTarget;
@@ -334,34 +338,38 @@ function Choices(props) {
     _$insert(_el$23, () => props.legend);
     _$insert(_el$24, _$createComponent(For, {
       get each() {
-        return props.options;
+        return [...optionsByKey().keys()];
       },
-      children: option => (() => {
-        var _el$25 = _$getNextElement(_tmpl$10),
-          _el$26 = _el$25.firstChild,
-          _el$27 = _el$26.nextSibling;
-        _el$26.addEventListener("change", event => changed(event, option));
-        _$insert(_el$27, () => option.label);
-        _$effect(_p$ => {
-          var _v$5 = props.type,
-            _v$6 = props.name,
-            _v$7 = option.disabled,
-            _v$8 = !multiple() && props.required;
-          _v$5 !== _p$.e && _$setAttribute(_el$26, "type", _p$.e = _v$5);
-          _v$6 !== _p$.t && _$setAttribute(_el$26, "name", _p$.t = _v$6);
-          _v$7 !== _p$.a && _$setProperty(_el$26, "disabled", _p$.a = _v$7);
-          _v$8 !== _p$.o && _$setProperty(_el$26, "required", _p$.o = _v$8);
-          return _p$;
-        }, {
-          e: undefined,
-          t: undefined,
-          a: undefined,
-          o: undefined
-        });
-        _$effect(() => _$setProperty(_el$26, "value", option.value));
-        _$effect(() => _$setProperty(_el$26, "checked", checked(option)));
-        return _el$25;
-      })()
+      children: key => {
+        // A removed choice keeps its last option until the keyed list disposes it.
+        const option = createMemo(previous => optionsByKey().get(key) ?? previous);
+        return (() => {
+          var _el$25 = _$getNextElement(_tmpl$10),
+            _el$26 = _el$25.firstChild,
+            _el$27 = _el$26.nextSibling;
+          _el$26.addEventListener("change", event => changed(event, option()));
+          _$insert(_el$27, () => option().label);
+          _$effect(_p$ => {
+            var _v$5 = props.type,
+              _v$6 = props.name,
+              _v$7 = option().disabled,
+              _v$8 = !multiple() && props.required;
+            _v$5 !== _p$.e && _$setAttribute(_el$26, "type", _p$.e = _v$5);
+            _v$6 !== _p$.t && _$setAttribute(_el$26, "name", _p$.t = _v$6);
+            _v$7 !== _p$.a && _$setProperty(_el$26, "disabled", _p$.a = _v$7);
+            _v$8 !== _p$.o && _$setProperty(_el$26, "required", _p$.o = _v$8);
+            return _p$;
+          }, {
+            e: undefined,
+            t: undefined,
+            a: undefined,
+            o: undefined
+          });
+          _$effect(() => _$setProperty(_el$26, "value", option().value));
+          _$effect(() => _$setProperty(_el$26, "checked", checked(option())));
+          return _el$25;
+        })();
+      }
     }));
     _$effect(_p$ => {
       var _v$3 = props.segmented ? 'ts-choices ts-segmented' : 'ts-choices',
