@@ -34,7 +34,7 @@ try {
 
   run(process.execPath, ['runtime.mjs']);
   run(process.execPath, ['--conditions=browser', 'runtime.mjs', '--browser']);
-  console.log('Packed React and Solid app UI, Solid DOM smoke test, stylesheet, and consumer types passed');
+  console.log('Packed React and Solid collection replay, stylesheet, and consumer types passed');
 } finally {
   rmSync(work, {recursive: true, force: true});
 }
