@@ -12,11 +12,15 @@ var _tmpl$ = ["<div", " class=\"ts-overview\"><div class=\"ts-overview-intro\"><
   _tmpl$6 = ["<dd", " class=\"ts-summary-description\">", "</dd>"],
   _tmpl$7 = ["<div", " class=\"ts-summary-item\"><dt>", "</dt><dd class=\"ts-summary-value\">", "</dd><!--$-->", "<!--/--></div>"],
   _tmpl$8 = ["<span", " class=\"ts-record-count\">", "</span>"],
-  _tmpl$9 = ["<details", " class=\"ts-record-group\"", "><summary class=\"ts-record-summary\"><span>", "</span><!--$-->", "<!--/--></summary><div class=\"ts-record-body\">", "</div></details>"],
+  _tmpl$9 = ["<details", " class=\"ts-record-group\"", "><summary class=\"ts-record-summary\"><span>", "</span><!--$-->", "<!--/--><span class=\"ts-record-toggle-label\" aria-hidden=\"true\"><span class=\"ts-record-expand\">", "</span><span class=\"ts-record-collapse\">", "</span></span></summary><div class=\"ts-record-body\">", "</div></details>"],
   _tmpl$0 = ["<span", " class=\"ts-record-secondary\">", "</span>"],
   _tmpl$1 = ["<span", " class=\"ts-record-identity\"><strong>", "</strong><!--$-->", "<!--/--></span>"],
   _tmpl$10 = ["<div", " class=\"ts-detail-grid\">", "</div>"],
-  _tmpl$11 = ["<section", " class=\"ts-detail-section\"><!--$-->", "<!--/--><!--$-->", "<!--/--></section>"];
+  _tmpl$11 = ["<section", " class=\"ts-detail-section\"><!--$-->", "<!--/--><!--$-->", "<!--/--></section>"],
+  _tmpl$12 = ["<button", " type=\"button\" class=\"ts-button\">", "</button>"],
+  _tmpl$13 = ["<div", " class=\"ts-collection-toolbar\" role=\"group\"", "><!--$-->", "<!--/--><!--$-->", "<!--/--><!--$-->", "<!--/--></div>"],
+  _tmpl$14 = ["<button", " type=\"button\" class=\"ts-button\"", ">", "</button>"];
+import { downloadCollectionCsv, toggleRecordGroups } from '../common/ui-collection.js';
 import { children, For, Show } from 'solid-js';
 import { Dynamic } from 'solid-js/web';
 import { metricHeadingTag } from '../common/validation.js';
@@ -66,7 +70,7 @@ export function RecordGroup(props) {
     get children() {
       return _$ssr(_tmpl$8, _$ssrHydrationKey(), _$escape(props.countLabel));
     }
-  })), _$escape(props.children));
+  })), _$escape(props.expandLabel ?? 'Expand'), _$escape(props.collapseLabel ?? 'Collapse'), _$escape(props.children));
 }
 export function RecordIdentity(props) {
   return _$ssr(_tmpl$1, _$ssrHydrationKey(), _$escape(props.title), _$escape(_$createComponent(Show, {
@@ -92,5 +96,26 @@ export function DetailGrid(props) {
         return item.title;
       }
     })), _$escape(item.content))
+  })));
+}
+export { createCollectionCsv } from '../common/ui-collection.js';
+export function CollectionToolbar(props) {
+  return _$ssr(_tmpl$13, _$ssrHydrationKey(), _$ssrAttribute("aria-label", _$escape(props.label ?? 'Collection actions', true), false), _$escape(_$createComponent(Show, {
+    get when() {
+      return props.groupsId;
+    },
+    children: id => [_$ssr(_tmpl$14, _$ssrHydrationKey(), _$ssrAttribute("aria-controls", _$escape(id(), true), false), _$escape(props.expandLabel ?? 'Expand all')), _$ssr(_tmpl$14, _$ssrHydrationKey(), _$ssrAttribute("aria-controls", _$escape(id(), true), false), _$escape(props.collapseLabel ?? 'Collapse all'))]
+  })), _$escape(_$createComponent(Show, {
+    get when() {
+      return props.csv;
+    },
+    children: csv => _$ssr(_tmpl$12, _$ssrHydrationKey(), _$escape(props.csvLabel ?? 'Download CSV'))
+  })), _$escape(_$createComponent(Show, {
+    get when() {
+      return props.print;
+    },
+    get children() {
+      return _$ssr(_tmpl$12, _$ssrHydrationKey(), _$escape(props.printLabel ?? 'Print / Save as PDF'));
+    }
   })));
 }

@@ -1,5 +1,8 @@
 // Generated from solid/ui-collection.jsx by node solid/build.mjs.
 import { template as _$template } from "solid-js/web";
+import { delegateEvents as _$delegateEvents } from "solid-js/web";
+import { runHydrationEvents as _$runHydrationEvents } from "solid-js/web";
+import { memo as _$memo } from "solid-js/web";
 import { setProperty as _$setProperty } from "solid-js/web";
 import { setAttribute as _$setAttribute } from "solid-js/web";
 import { effect as _$effect } from "solid-js/web";
@@ -15,11 +18,14 @@ var _tmpl$ = /*#__PURE__*/_$template(`<div class=ts-overview><div class=ts-overv
   _tmpl$6 = /*#__PURE__*/_$template(`<dd class=ts-summary-description>`),
   _tmpl$7 = /*#__PURE__*/_$template(`<div class=ts-summary-item><dt></dt><dd class=ts-summary-value></dd><!$><!/>`),
   _tmpl$8 = /*#__PURE__*/_$template(`<span class=ts-record-count>`),
-  _tmpl$9 = /*#__PURE__*/_$template(`<details class=ts-record-group><summary class=ts-record-summary><span></span><!$><!/></summary><div class=ts-record-body>`),
+  _tmpl$9 = /*#__PURE__*/_$template(`<details class=ts-record-group><summary class=ts-record-summary><span></span><!$><!/><span class=ts-record-toggle-label aria-hidden=true><span class=ts-record-expand></span><span class=ts-record-collapse></span></span></summary><div class=ts-record-body>`),
   _tmpl$0 = /*#__PURE__*/_$template(`<span class=ts-record-secondary>`),
   _tmpl$1 = /*#__PURE__*/_$template(`<span class=ts-record-identity><strong></strong><!$><!/>`),
   _tmpl$10 = /*#__PURE__*/_$template(`<div class=ts-detail-grid>`),
-  _tmpl$11 = /*#__PURE__*/_$template(`<section class=ts-detail-section><!$><!/><!$><!/>`);
+  _tmpl$11 = /*#__PURE__*/_$template(`<section class=ts-detail-section><!$><!/><!$><!/>`),
+  _tmpl$12 = /*#__PURE__*/_$template(`<button type=button class=ts-button>`),
+  _tmpl$13 = /*#__PURE__*/_$template(`<div class=ts-collection-toolbar role=group><!$><!/><!$><!/><!$><!/>`);
+import { downloadCollectionCsv, toggleRecordGroups } from '../common/ui-collection.js';
 import { children, For, Show } from 'solid-js';
 import { Dynamic } from 'solid-js/web';
 import { metricHeadingTag } from '../common/validation.js';
@@ -115,9 +121,12 @@ export function RecordGroup(props) {
     var _el$24 = _$getNextElement(_tmpl$9),
       _el$25 = _el$24.firstChild,
       _el$26 = _el$25.firstChild,
-      _el$28 = _el$26.nextSibling,
-      [_el$29, _co$7] = _$getNextMarker(_el$28.nextSibling),
-      _el$30 = _el$25.nextSibling;
+      _el$31 = _el$26.nextSibling,
+      [_el$32, _co$7] = _$getNextMarker(_el$31.nextSibling),
+      _el$28 = _el$32.nextSibling,
+      _el$29 = _el$28.firstChild,
+      _el$30 = _el$29.nextSibling,
+      _el$33 = _el$25.nextSibling;
     _$setProperty(_el$24, "open", initialOpen);
     _$insert(_el$26, () => props.title);
     _$insert(_el$25, _$createComponent(Show, {
@@ -129,45 +138,47 @@ export function RecordGroup(props) {
         _$insert(_el$27, () => props.countLabel);
         return _el$27;
       }
-    }), _el$29, _co$7);
-    _$insert(_el$30, () => props.children);
+    }), _el$32, _co$7);
+    _$insert(_el$29, () => props.expandLabel ?? 'Expand');
+    _$insert(_el$30, () => props.collapseLabel ?? 'Collapse');
+    _$insert(_el$33, () => props.children);
     return _el$24;
   })();
 }
 export function RecordIdentity(props) {
   return (() => {
-    var _el$31 = _$getNextElement(_tmpl$1),
-      _el$32 = _el$31.firstChild,
-      _el$34 = _el$32.nextSibling,
-      [_el$35, _co$8] = _$getNextMarker(_el$34.nextSibling);
-    _$insert(_el$32, () => props.title);
-    _$insert(_el$31, _$createComponent(Show, {
+    var _el$34 = _$getNextElement(_tmpl$1),
+      _el$35 = _el$34.firstChild,
+      _el$37 = _el$35.nextSibling,
+      [_el$38, _co$8] = _$getNextMarker(_el$37.nextSibling);
+    _$insert(_el$35, () => props.title);
+    _$insert(_el$34, _$createComponent(Show, {
       get when() {
         return props.secondary;
       },
       get children() {
-        var _el$33 = _$getNextElement(_tmpl$0);
-        _$insert(_el$33, () => props.secondary);
-        return _el$33;
+        var _el$36 = _$getNextElement(_tmpl$0);
+        _$insert(_el$36, () => props.secondary);
+        return _el$36;
       }
-    }), _el$35, _co$8);
-    return _el$31;
+    }), _el$38, _co$8);
+    return _el$34;
   })();
 }
 export function DetailGrid(props) {
   return (() => {
-    var _el$36 = _$getNextElement(_tmpl$10);
-    _$insert(_el$36, _$createComponent(For, {
+    var _el$39 = _$getNextElement(_tmpl$10);
+    _$insert(_el$39, _$createComponent(For, {
       get each() {
         return props.sections;
       },
       children: item => (() => {
-        var _el$37 = _$getNextElement(_tmpl$11),
-          _el$38 = _el$37.firstChild,
-          [_el$39, _co$9] = _$getNextMarker(_el$38.nextSibling),
-          _el$40 = _el$39.nextSibling,
-          [_el$41, _co$0] = _$getNextMarker(_el$40.nextSibling);
-        _$insert(_el$37, _$createComponent(Dynamic, {
+        var _el$40 = _$getNextElement(_tmpl$11),
+          _el$41 = _el$40.firstChild,
+          [_el$42, _co$9] = _$getNextMarker(_el$41.nextSibling),
+          _el$43 = _el$42.nextSibling,
+          [_el$44, _co$0] = _$getNextMarker(_el$43.nextSibling);
+        _$insert(_el$40, _$createComponent(Dynamic, {
           get component() {
             return metricHeadingTag(props.headingLevel);
           },
@@ -175,11 +186,70 @@ export function DetailGrid(props) {
           get children() {
             return item.title;
           }
-        }), _el$39, _co$9);
-        _$insert(_el$37, () => item.content, _el$41, _co$0);
-        return _el$37;
+        }), _el$42, _co$9);
+        _$insert(_el$40, () => item.content, _el$44, _co$0);
+        return _el$40;
       })()
     }));
-    return _el$36;
+    return _el$39;
   })();
 }
+export { createCollectionCsv } from '../common/ui-collection.js';
+export function CollectionToolbar(props) {
+  return (() => {
+    var _el$45 = _$getNextElement(_tmpl$13),
+      _el$47 = _el$45.firstChild,
+      [_el$48, _co$1] = _$getNextMarker(_el$47.nextSibling),
+      _el$49 = _el$48.nextSibling,
+      [_el$50, _co$10] = _$getNextMarker(_el$49.nextSibling),
+      _el$51 = _el$50.nextSibling,
+      [_el$52, _co$11] = _$getNextMarker(_el$51.nextSibling);
+    _$insert(_el$45, _$createComponent(Show, {
+      get when() {
+        return props.groupsId;
+      },
+      children: id => [(() => {
+        var _el$53 = _$getNextElement(_tmpl$12);
+        _el$53.$$click = event => toggleRecordGroups(event.currentTarget, id(), true);
+        _$insert(_el$53, () => props.expandLabel ?? 'Expand all');
+        _$effect(() => _$setAttribute(_el$53, "aria-controls", id()));
+        _$runHydrationEvents();
+        return _el$53;
+      })(), (() => {
+        var _el$54 = _$getNextElement(_tmpl$12);
+        _el$54.$$click = event => toggleRecordGroups(event.currentTarget, id(), false);
+        _$insert(_el$54, () => props.collapseLabel ?? 'Collapse all');
+        _$effect(() => _$setAttribute(_el$54, "aria-controls", id()));
+        _$runHydrationEvents();
+        return _el$54;
+      })()]
+    }), _el$48, _co$1);
+    _$insert(_el$45, _$createComponent(Show, {
+      get when() {
+        return props.csv;
+      },
+      children: csv => (() => {
+        var _el$55 = _$getNextElement(_tmpl$12);
+        _el$55.$$click = event => downloadCollectionCsv(event.currentTarget, csv());
+        _$insert(_el$55, () => props.csvLabel ?? 'Download CSV');
+        _$runHydrationEvents();
+        return _el$55;
+      })()
+    }), _el$50, _co$10);
+    _$insert(_el$45, _$createComponent(Show, {
+      get when() {
+        return props.print;
+      },
+      get children() {
+        var _el$46 = _$getNextElement(_tmpl$12);
+        _el$46.$$click = event => event.currentTarget.ownerDocument.defaultView.print();
+        _$insert(_el$46, () => props.printLabel ?? 'Print / Save as PDF');
+        _$runHydrationEvents();
+        return _el$46;
+      }
+    }), _el$52, _co$11);
+    _$effect(() => _$setAttribute(_el$45, "aria-label", props.label ?? 'Collection actions'));
+    return _el$45;
+  })();
+}
+_$delegateEvents(["click"]);

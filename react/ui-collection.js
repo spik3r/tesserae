@@ -1,3 +1,4 @@
+import { downloadCollectionCsv, toggleRecordGroups } from '../common/ui-collection.js';
 import { createElement as h, useState } from 'react';
 import { metricHeadingTag } from '../common/validation.js';
 
@@ -25,12 +26,15 @@ export function SummaryStrip({label, items}) {
         description ? h('dd', {className: 'ts-summary-description'}, description) : null)));
 }
 
-export function RecordGroup({title, countLabel, defaultOpen = false, children}) {
+export function RecordGroup({title, countLabel, defaultOpen = false, expandLabel = 'Expand', collapseLabel = 'Collapse', children}) {
   const [initialOpen] = useState(defaultOpen);
   return h('details', {className: 'ts-record-group', open: initialOpen},
     h('summary', {className: 'ts-record-summary'},
       h('span', null, title),
-      countLabel ? h('span', {className: 'ts-record-count'}, countLabel) : null),
+      countLabel ? h('span', {className: 'ts-record-count'}, countLabel) : null,
+      h('span', {className: 'ts-record-toggle-label', 'aria-hidden': true},
+        h('span', {className: 'ts-record-expand'}, expandLabel),
+        h('span', {className: 'ts-record-collapse'}, collapseLabel))),
     h('div', {className: 'ts-record-body'}, children));
 }
 
@@ -46,4 +50,20 @@ export function DetailGrid({sections, headingLevel}) {
     sections.map(({id, title, content}) =>
       h('section', {key: id, className: 'ts-detail-section'},
         h(tag, {className: 'ts-detail-heading'}, title), content)));
+}
+
+export { createCollectionCsv } from '../common/ui-collection.js';
+
+export function CollectionToolbar({
+  label = 'Collection actions', groupsId, csv, print, expandLabel = 'Expand all',
+  collapseLabel = 'Collapse all', csvLabel = 'Download CSV', printLabel = 'Print / Save as PDF',
+}) {
+  function button(text, onClick, controls) {
+    return h('button', {type: 'button', className: 'ts-button', 'aria-controls': controls, onClick}, text);
+  }
+  return h('div', {className: 'ts-collection-toolbar', role: 'group', 'aria-label': label},
+    groupsId ? button(expandLabel, event => toggleRecordGroups(event.currentTarget, groupsId, true), groupsId) : null,
+    groupsId ? button(collapseLabel, event => toggleRecordGroups(event.currentTarget, groupsId, false), groupsId) : null,
+    csv ? button(csvLabel, event => downloadCollectionCsv(event.currentTarget, csv)) : null,
+    print ? button(printLabel, event => event.currentTarget.ownerDocument.defaultView.print()) : null);
 }

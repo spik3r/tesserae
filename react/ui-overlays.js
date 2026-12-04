@@ -1,3 +1,4 @@
+import { mountFloatingMenu } from '../common/ui-menu.js';
 import {createElement as h, useEffect, useId, useRef, useState} from 'react';
 
 function Modal({open, onOpenChange, title, children, closeLabel = 'Close', side}) {
@@ -37,7 +38,7 @@ export function Drawer({side = 'end', ...props}) {
   return h(Modal, {...props, side});
 }
 
-export function ActionMenu({label, items}) {
+export function ActionMenu({label, items, accessibleLabel, floating = false}) {
   const triggerId = useId();
   const menuId = useId();
   const [open, setOpen] = useState(false);
@@ -49,6 +50,7 @@ export function ActionMenu({label, items}) {
 
   useEffect(() => {
     if (!open) return;
+    const unmount = floating ? mountFloatingMenu(menu.current, trigger.current) : undefined;
     const options = targets();
     (startAtEnd.current ? options.at(-1) : options[0])?.focus();
     const document = root.current.ownerDocument;
@@ -56,8 +58,11 @@ export function ActionMenu({label, items}) {
       if (!root.current?.contains(event.target)) setOpen(false);
     }
     document.addEventListener('pointerdown', dismiss, true);
-    return () => document.removeEventListener('pointerdown', dismiss, true);
-  }, [open]);
+    return () => {
+      document.removeEventListener('pointerdown', dismiss, true);
+      unmount?.();
+    };
+  }, [open, floating]);
 
   function openMenu(last = false) {
     startAtEnd.current = last;
@@ -70,7 +75,8 @@ export function ActionMenu({label, items}) {
   }
 
   function triggerKey(event) {
-    if (!['ArrowDown', 'ArrowUp'].includes(event.key)) return;
+    const context = floating && (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10'));
+    if (!context && !['ArrowDown', 'ArrowUp'].includes(event.key)) return;
     event.preventDefault();
     const last = event.key === 'ArrowUp';
     if (open) (last ? targets().at(-1) : targets()[0])?.focus();
@@ -114,13 +120,18 @@ export function ActionMenu({label, items}) {
     if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
   }},
   h('button', {
-    ref: trigger, id: triggerId, type: 'button', className: 'ts-action-menu-trigger',
+    ref: trigger, id: triggerId, type: 'button', className: 'ts-action-menu-trigger', 'aria-label': accessibleLabel,
     disabled: items.length === 0, 'aria-haspopup': 'menu', 'aria-expanded': open, 'aria-controls': menuId,
     onClick: () => open ? setOpen(false) : openMenu(), onKeyDown: triggerKey,
+    onContextMenu: floating ? event => {
+      event.preventDefault();
+      openMenu();
+    } : undefined,
   }, label),
   h('div', {
     ref: menu, id: menuId, role: 'menu', className: 'ts-action-menu-list', hidden: !open,
     'aria-labelledby': triggerId, onKeyDown: menuKey,
+    popover: floating ? 'manual' : undefined, 'data-floating': floating ? '' : undefined,
   }, items.map(item => h('button', {
     key: item.id, type: 'button', role: 'menuitem', tabIndex: -1, className: 'ts-action-menu-item',
     'aria-disabled': item.disabled || undefined,
@@ -215,4 +226,8 @@ export function Tooltip({id, label, text}) {
       onFocus: () => setFocused(true), onBlur: () => setFocused(false),
     }, label),
     h('span', {id, role: 'tooltip', className: 'ts-tooltip-content', hidden: !visible}, text));
+}
+
+export function RowActionMenu({rowLabel, items, label = 'Actions'}) {
+  return h(ActionMenu, {label, items, accessibleLabel: `${label}: ${rowLabel}`, floating: true});
 }

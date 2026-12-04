@@ -30,6 +30,8 @@ export interface RecordGroupProps<Content> {
   title: string;
   countLabel?: string | undefined;
   defaultOpen?: boolean | undefined;
+  expandLabel?: string | undefined;
+  collapseLabel?: string | undefined;
   children: Content;
 }
 
@@ -48,3 +50,24 @@ export interface DetailGridProps<Content> {
   sections: readonly DetailSection<Content>[];
   headingLevel?: HeadingLevel | undefined;
 }
+
+export type CsvCell = string | number | boolean | null | undefined;
+
+export interface CollectionCsv {
+  filename?: string | undefined;
+  headers: readonly string[];
+  rows: readonly (readonly CsvCell[])[];
+}
+
+export interface CollectionToolbarProps {
+  label?: string | undefined;
+  groupsId?: string | undefined;
+  csv?: CollectionCsv | undefined;
+  print?: boolean | undefined;
+  expandLabel?: string | undefined;
+  collapseLabel?: string | undefined;
+  csvLabel?: string | undefined;
+  printLabel?: string | undefined;
+}
+
+export function createCollectionCsv(headers: readonly string[], rows: readonly (readonly CsvCell[])[]): string;

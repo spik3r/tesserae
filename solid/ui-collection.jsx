@@ -1,3 +1,4 @@
+import { downloadCollectionCsv, toggleRecordGroups } from '../common/ui-collection.js';
 import { children, For, Show } from 'solid-js';
 import { Dynamic } from 'solid-js/web';
 import { metricHeadingTag } from '../common/validation.js';
@@ -38,6 +39,10 @@ export function RecordGroup(props) {
     <summary class="ts-record-summary">
       <span>{props.title}</span>
       <Show when={props.countLabel}><span class="ts-record-count">{props.countLabel}</span></Show>
+      <span class="ts-record-toggle-label" aria-hidden="true">
+        <span class="ts-record-expand">{props.expandLabel ?? 'Expand'}</span>
+        <span class="ts-record-collapse">{props.collapseLabel ?? 'Collapse'}</span>
+      </span>
     </summary>
     <div class="ts-record-body">{props.children}</div>
   </details>;
@@ -56,5 +61,22 @@ export function DetailGrid(props) {
       <Dynamic component={metricHeadingTag(props.headingLevel)} class="ts-detail-heading">{item.title}</Dynamic>
       {item.content}
     </section>}</For>
+  </div>;
+}
+
+export { createCollectionCsv } from '../common/ui-collection.js';
+
+export function CollectionToolbar(props) {
+  return <div class="ts-collection-toolbar" role="group" aria-label={props.label ?? 'Collection actions'}>
+    <Show when={props.groupsId}>{id => <>
+      <button type="button" class="ts-button" aria-controls={id()}
+        onClick={event => toggleRecordGroups(event.currentTarget, id(), true)}>{props.expandLabel ?? 'Expand all'}</button>
+      <button type="button" class="ts-button" aria-controls={id()}
+        onClick={event => toggleRecordGroups(event.currentTarget, id(), false)}>{props.collapseLabel ?? 'Collapse all'}</button>
+    </>}</Show>
+    <Show when={props.csv}>{csv => <button type="button" class="ts-button"
+      onClick={event => downloadCollectionCsv(event.currentTarget, csv())}>{props.csvLabel ?? 'Download CSV'}</button>}</Show>
+    <Show when={props.print}><button type="button" class="ts-button"
+      onClick={event => event.currentTarget.ownerDocument.defaultView.print()}>{props.printLabel ?? 'Print / Save as PDF'}</button></Show>
   </div>;
 }

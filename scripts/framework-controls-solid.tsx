@@ -1,6 +1,6 @@
 /** @jsxImportSource solid-js */
 import { ActionMenu, Button, CheckboxGroup, DataTable, Dialog, Input, LinkButton, RadioGroup, Select, Switch, Tabs, Textarea } from 'tesserae/solid/ui';
-import { ContextNotice, DetailGrid, OverviewLayout, RecordGroup, RecordIdentity, SummaryStrip } from 'tesserae/solid/ui';
+import { CollectionToolbar, ContextNotice, DetailGrid, OverviewLayout, RecordGroup, RecordIdentity, RowActionMenu, SummaryStrip } from 'tesserae/solid/ui';
 import 'tesserae/framework.css';
 
 const options = [{value: 'one', label: 'One'}, {value: 'two', label: 'Two'}] as const;
@@ -34,3 +34,8 @@ export const collection = <OverviewLayout header={<h1>Equipment ledger</h1>}
     <DetailGrid headingLevel={3} sections={[{id: 'care', title: 'Handling', content: <p>Store upright.</p>}]} />
   </RecordGroup>
 </OverviewLayout>;
+
+export const collectionActions = <>
+  <CollectionToolbar groupsId="groups" print csv={{headers: ['Name'], rows: [['Ceramics kit']]}} />
+  <RowActionMenu rowLabel="Ceramics kit" items={[{id: 'review', label: 'Review', onSelect() {}}]} />
+</>;

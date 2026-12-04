@@ -11,7 +11,7 @@ function DataRow(props) {
   return <>
     <tr>
       <Show when={props.getRowDetail}>
-        <td>
+        <td class="ts-data-table-disclosure">
           <Show when={available()}>
             <button type="button" class="ts-data-table-detail-toggle"
               aria-label={`${props.detailLabel}: ${props.entry.label}`}
@@ -25,6 +25,9 @@ function DataRow(props) {
           {column.render ? column.render(props.entry.row) : String(props.entry.values[index()] ?? '')}
         </Dynamic>
       }</For>
+      <Show when={props.getRowActions}><td class="ts-data-table-actions">
+        {props.getRowActions?.(props.entry.row, String(props.entry.label))}
+      </td></Show>
     </tr>
     <Show when={available()}>
       <tr id={detailId()} class="ts-data-table-detail-row" hidden={!open()}>
@@ -41,7 +44,7 @@ export function DataTable(props) {
   const entries = createMemo(() => tableEntries(props.rows, props.columns, props.getRowId, props.getRowGroup));
   const sections = createMemo(() => tableSections(entries(), props.columns, props.searchLabel ? query() : '', sort()));
   const count = createMemo(() => sections().reduce((total, section) => total + section.rows.length, 0));
-  const span = () => props.columns.length + Number(!!props.getRowDetail);
+  const span = () => props.columns.length + Number(!!props.getRowDetail) + Number(!!props.getRowActions);
   const detailLabel = () => props.detailLabel ?? 'Details';
 
   return (
@@ -56,7 +59,7 @@ export function DataTable(props) {
         <table>
           <caption>{props.caption}</caption>
           <thead><tr>
-            <Show when={props.getRowDetail}><th scope="col">{detailLabel()}</th></Show>
+            <Show when={props.getRowDetail}><th scope="col" class="ts-data-table-disclosure">{detailLabel()}</th></Show>
             <For each={props.columns}>{column =>
               <th scope="col" aria-sort={column.sortable && sort()?.id === column.id ? sort().direction : undefined}>
                 <Show when={column.sortable} fallback={column.label}>
@@ -66,6 +69,7 @@ export function DataTable(props) {
                 </Show>
               </th>
             }</For>
+            <Show when={props.getRowActions}><th scope="col" class="ts-data-table-actions">{props.actionsLabel ?? 'Actions'}</th></Show>
           </tr></thead>
           <Show when={count()} fallback={<tbody><tr><td colSpan={span()}>{props.emptyLabel ?? 'No results'}</td></tr></tbody>}>
             <Index each={sections()}>{section =>
@@ -75,7 +79,7 @@ export function DataTable(props) {
                 </Show>
                 <For each={section().rows}>{entry =>
                   <DataRow entry={entry} columns={props.columns} tableId={props.id} detailLabel={detailLabel()} span={span()}
-                    getRowDetail={props.getRowDetail} expanded={expanded()}
+                    getRowDetail={props.getRowDetail} getRowActions={props.getRowActions} expanded={expanded()}
                     onToggle={id => setExpanded(current => toggleDetail(current, id))} />
                 }</For>
               </tbody>

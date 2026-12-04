@@ -436,3 +436,62 @@
   :where(.ts-scope, .ts-page) .ts-summary-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   :where(.ts-scope, .ts-page) .ts-summary-item { padding: .65rem; }
 }
+
+:where(.ts-scope, .ts-page) .ts-collection-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .45rem;
+}
+:where(.ts-scope, .ts-page) .ts-record-summary {
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+}
+:where(.ts-scope, .ts-page) .ts-record-toggle-label {
+  grid-column: 4;
+  color: var(--ts-muted);
+  font-size: .85rem;
+  font-weight: 500;
+}
+:where(.ts-scope, .ts-page) :is(.ts-record-group[open] .ts-record-expand, .ts-record-group:not([open]) .ts-record-collapse) {
+  display: none;
+}
+:where(.ts-scope, .ts-page) .ts-action-menu-list[data-floating]:popover-open {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  max-block-size: min(18rem, calc(100dvh - 1rem));
+}
+:where(.ts-scope, .ts-page) .ts-data-table-actions { inline-size: 1%; white-space: nowrap; }
+@media print {
+  :where(.ts-scope, .ts-page) :is(.ts-collection-toolbar, .ts-record-toggle-label,
+    .ts-overview .ts-data-table-tools, .ts-overview .ts-data-table-actions,
+    .ts-overview .ts-data-table-disclosure),
+  :where(.ts-scope, .ts-page) .ts-overview .ts-record-summary::before { display: none; }
+  :where(.ts-scope, .ts-page) :is(.ts-overview, .ts-overview-intro, .ts-overview-content) { gap: .6rem; }
+  :where(.ts-scope, .ts-page) .ts-overview-intro { padding-block-end: .6rem; }
+  :where(.ts-scope, .ts-page) .ts-overview .ts-summary-strip {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr));
+    break-inside: avoid;
+  }
+  :where(.ts-scope, .ts-page) .ts-overview .ts-summary-item { padding: .5rem .65rem; }
+  :where(.ts-scope, .ts-page) .ts-overview .ts-record-summary {
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding: .45rem .65rem;
+    break-after: avoid;
+  }
+  :where(.ts-scope, .ts-page) .ts-overview .ts-record-body { padding: .55rem; }
+  :where(.ts-scope, .ts-page) .ts-overview .ts-table-scroll :is(th, td) { padding: .4rem .55rem; }
+  :where(.ts-scope, .ts-page) .ts-overview .ts-detail-section { break-inside: avoid; }
+  :where(.ts-scope, .ts-page) .ts-overview .ts-table-scroll > table {
+    min-inline-size: 0;
+    table-layout: auto;
+  }
+  :where(.ts-scope, .ts-page) .ts-overview .ts-table-scroll { overflow: visible; }
+  :where(.ts-scope, .ts-page) .ts-overview .ts-data-table-sort {
+    background: transparent;
+    border: 0;
+    color: inherit;
+    padding: 0;
+    min-block-size: 0;
+    display: inline;
+  }
+}

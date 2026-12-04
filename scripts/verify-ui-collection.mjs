@@ -46,3 +46,30 @@ const trees = [reactHtml, solidHtml].map(html => {
 });
 assert.deepEqual(trees[0], trees[1]);
 console.log('React and Solid collection overviews share native summary, disclosure and detail structure.');
+
+for (const [api, render] of [
+  [react, (Component, props) => renderReact(createElement(Component, props))],
+  [solid, (Component, props) => renderSolid(() => createComponent(Component, props))],
+]) {
+  const controls = documentFor(render(api.CollectionToolbar, {
+    groupsId: 'workshop-groups', print: true, csv: {headers: ['Name'], rows: [['Kit']]},
+  })).querySelectorAll('button');
+  assert.deepEqual([...controls].map(node => node.textContent),
+    ['Expand all', 'Collapse all', 'Download CSV', 'Print / Save as PDF']);
+  assert.equal(controls[0].getAttribute('aria-controls'), 'workshop-groups');
+  const table = documentFor(render(api.DataTable, {
+    id: 'gear-actions', caption: 'Kits', rows: [{id: 'one', name: 'Kit'}], getRowId: row => row.id,
+    columns: [{id: 'name', label: 'Name', value: row => row.name, rowHeader: true}],
+    getRowActions: (_row, rowLabel) => rowLabel,
+  })).querySelector('table');
+  assert.equal(table.querySelector('th.ts-data-table-actions').textContent, 'Actions');
+  assert.equal(table.querySelector('td.ts-data-table-actions').textContent, 'Kit');
+  const menu = documentFor(render(api.RowActionMenu, {
+    rowLabel: 'Kit', items: [{id: 'review', label: 'Review', onSelect() {}}],
+  }));
+  assert.equal(menu.querySelector('button').getAttribute('aria-label'), 'Actions: Kit');
+  assert.equal(menu.querySelector('[role="menu"]').getAttribute('popover'), 'manual');
+  assert.equal(api.createCollectionCsv(['Name', 'Count'], [['A, "B"', -1], ['  =1+1', 0], ['line\nbreak', null]]),
+    ['"Name","Count"', '"A, ""B""","-1"', "\"'  =1+1\",\"0\"", '"line\nbreak",""', ''].join('\r\n'));
+  assert.throws(() => api.createCollectionCsv(['Name'], [['A', 'B']]), /same width/u);
+}

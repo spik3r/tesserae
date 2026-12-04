@@ -20,6 +20,8 @@ export interface DataTableProps<Row, Content> {
   getRowId(row: Row): string;
   getRowDetail?(row: Row): Content;
   getRowGroup?(row: Row): string;
+  getRowActions?(row: Row, rowLabel: string): Content;
+  actionsLabel?: string | undefined;
   searchLabel?: string;
   emptyLabel?: string;
   detailLabel?: string;

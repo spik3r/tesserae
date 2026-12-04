@@ -137,3 +137,42 @@ export function EquipmentOverview() {
 ```
 
 Use the same JSX with the `tesserae/solid/ui` import in a Solid app.
+
+## Add collection actions
+
+Give the wrapper around your `RecordGroup` elements a unique ID and pass it
+as `CollectionToolbar groupsId`. The toolbar expands or collapses those native
+groups. Row details have their own state, and each group keeps its own visible
+Expand or Collapse cue.
+
+Use `getRowActions` to put a menu in the last column of a `DataTable`. The
+callback receives the row and its accessible label. `RowActionMenu` works
+with a click, right-click on its button, or Shift+F10 when that button has
+focus. On browsers with native popovers, the menu opens above the table
+scroll area. Escape returns focus to its button. [Native popovers](https://html.spec.whatwg.org/multipage/popover.html)
+
+```jsx
+<CollectionToolbar groupsId="workshop-groups" print csv={{
+  filename: 'workshop-ledger',
+  headers: ['Equipment', 'Status'],
+  rows: kits.map(kit => [kit.name, kit.state]),
+}} />
+
+<DataTable {...tableProps} getRowActions={(kit, rowLabel) =>
+  <RowActionMenu rowLabel={rowLabel} items={[
+    {id: 'review', label: 'Mark for review', onSelect: () => markForReview(kit.id)},
+  ]} />
+} />
+```
+
+**CSV** writes the rows supplied to the toolbar. Pass the full export set
+or a filtered set explicitly. The table's search and sort state do not
+change the supplied export rows. `createCollectionCsv` also returns the
+text for callers that handle their own downloads. It quotes fields and
+prefixes common formula-like text with an apostrophe, so those strings
+can differ from their source value in the CSV. [CSV format](https://www.rfc-editor.org/info/rfc4180/)
+
+**Print / Save as PDF** opens the browser's print dialog. The print stylesheet
+for collection overviews removes search and action controls and keeps visible
+rows and open details. Use Expand all before printing to include closed
+groups. Choose paper settings and Save as PDF in the browser.
