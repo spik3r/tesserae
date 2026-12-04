@@ -86,6 +86,8 @@ export interface DisclosureProps<Content> extends LayoutSlot<Content> {
 }
 
 export function layoutHref(value: unknown): string;
+export function navigationKeys<Item>(items: readonly Item[], identify: (item: Item) => string):
+  {key: string; identity: string; item: Item}[];
 export function shellAttributes(options: AppShellOptions): {
   'data-theme': Theme | undefined;
   'data-mode': ColorMode | undefined;

@@ -22,6 +22,16 @@ export function layoutHref(value) {
   return value;
 }
 
+export function navigationKeys(items, identify) {
+  const occurrences = new Map();
+  return items.map(item => {
+    const identity = identify(item);
+    const occurrence = occurrences.get(identity) ?? 0;
+    occurrences.set(identity, occurrence + 1);
+    return {key: `${occurrence}:${identity}`, identity, item};
+  });
+}
+
 export function currentLink(value) {
   if (value === true) return 'page';
   if (value === undefined || value === false) return undefined;
