@@ -12,11 +12,11 @@ var _tmpl$ = ["<p", " id=\"", "\" class=\"ts-field-help\">", "</p>"],
   _tmpl$4 = ["<option", "", "", ">", "</option>"],
   _tmpl$5 = ["<div", " class=\"ts-field\"><label class=\"ts-choice\">", "<!--$-->", "<!--/--></label><!--$-->", "<!--/--></div>"],
   _tmpl$6 = ["<fieldset", "", "><legend>", "</legend><div class=\"ts-choice-list\">", "</div></fieldset>"],
-  _tmpl$7 = ["<label", " class=\"ts-choice\"><input", "", "", "", "><span>", "</span></label>"],
+  _tmpl$7 = ["<label", " class=\"ts-choice\"><input", "", "", "", "", "><span>", "</span></label>"],
   _tmpl$8 = ["<p", ">", "</p>"],
   _tmpl$9 = ["<figure", " class=\"ts-chart-frame\"><figcaption class=\"ts-frame-heading\"><strong>", "</strong><!--$-->", "<!--/--></figcaption><!--$-->", "<!--/--><div class=\"ts-chart-content\">", "</div><!--$-->", "<!--/--></figure>"],
   _tmpl$0 = ["<section", " class=\"ts-editor-frame\"", "><!--$-->", "<!--/--><div class=\"ts-editor-content\">", "</div><!--$-->", "<!--/--></section>"];
-import { createMemo, For, Show, splitProps } from 'solid-js';
+import { createMemo, For, Show, splitProps, untrack } from 'solid-js';
 import { isServer } from 'solid-js/web';
 import { layoutHref, navigationKeys as keysByOccurrence } from '../common/ui-layout.js';
 import { controlId, fieldAttributes, toggleChoice } from '../common/ui-controls.js';
@@ -235,7 +235,9 @@ function Choices(props) {
     children: key => {
       // A removed choice keeps its last option until the keyed list disposes it.
       const option = createMemo(previous => optionsByKey().get(key) ?? previous);
-      return _$ssr(_tmpl$7, _$ssrHydrationKey(), _$ssrAttribute("type", _$escape(props.type, true), false) + _$ssrAttribute("name", _$escape(props.name, true), false) + _$ssrAttribute("value", _$escape(option().value, true), false), _$ssrAttribute("disabled", option().disabled, true), _$ssrAttribute("required", !multiple() && props.required, true), _$ssrAttribute("checked", checked(option()), true), _$escape(option().label));
+      // Snapshot the reset default and let Solid skip writes to hydrated inputs.
+      const defaultChecked = createMemo(() => untrack(() => checked(option())));
+      return _$ssr(_tmpl$7, _$ssrHydrationKey(), _$ssrAttribute("type", _$escape(props.type, true), false) + _$ssrAttribute("name", _$escape(props.name, true), false) + _$ssrAttribute("value", _$escape(option().value, true), false), _$ssrAttribute("disabled", option().disabled, true), _$ssrAttribute("required", !multiple() && props.required, true), _$ssrAttribute("defaultchecked", isServer ? undefined : defaultChecked(), true), _$ssrAttribute("checked", checked(option()), true), _$escape(option().label));
     }
   })));
 }
