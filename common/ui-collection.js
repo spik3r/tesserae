@@ -36,3 +36,32 @@ export function downloadCollectionCsv(control, {filename, headers, rows}) {
     view.setTimeout(() => view.URL.revokeObjectURL(url), 1000);
   }
 }
+
+export function paginationPages(page, totalPages) {
+  if (!Number.isSafeInteger(totalPages) || totalPages < 1) return null;
+  const current = Number.isSafeInteger(page) ? Math.max(1, Math.min(totalPages, page)) : 1;
+  if (totalPages <= 7) {
+    return {current, pages: Array.from({length: totalPages}, (_, index) => index + 1)};
+  }
+  if (current <= 4) return {current, pages: [1, 2, 3, 4, 5, null, totalPages]};
+  if (current >= totalPages - 3) {
+    return {current, pages: [1, null, totalPages - 4, totalPages - 3, totalPages - 2, totalPages - 1, totalPages]};
+  }
+  return {current, pages: [1, null, current - 1, current, current + 1, null, totalPages]};
+}
+
+export function pageLabel(page) {
+  return `Page ${page}`;
+}
+
+export function removeFilterLabel(filter) {
+  return `Remove filter: ${filter.label}`;
+}
+
+export function focusAfterFilterAction(button, removingOne) {
+  const group = button.closest('.ts-applied-filters');
+  if (button.ownerDocument.activeElement !== button) return;
+  const row = removingOne ? button.closest('li') : null;
+  const neighbor = row?.nextElementSibling ?? row?.previousElementSibling;
+  (neighbor?.querySelector('button') ?? group)?.focus();
+}

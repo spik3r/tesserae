@@ -1,5 +1,7 @@
-import { downloadCollectionCsv, toggleRecordGroups } from '../common/ui-collection.js';
-import { children, For, Show } from 'solid-js';
+import {
+  downloadCollectionCsv, focusAfterFilterAction, pageLabel, paginationPages, removeFilterLabel, toggleRecordGroups,
+} from '../common/ui-collection.js';
+import { children, createMemo, For, Show } from 'solid-js';
 import { Dynamic } from 'solid-js/web';
 import { metricHeadingTag } from '../common/validation.js';
 
@@ -78,5 +80,53 @@ export function CollectionToolbar(props) {
       onClick={event => downloadCollectionCsv(event.currentTarget, csv())}>{props.csvLabel ?? 'Download CSV'}</button>}</Show>
     <Show when={props.print}><button type="button" class="ts-button"
       onClick={event => event.currentTarget.ownerDocument.defaultView.print()}>{props.printLabel ?? 'Print / Save as PDF'}</button></Show>
+  </div>;
+}
+
+export function Pagination(props) {
+  const model = createMemo(() => paginationPages(props.page, props.totalPages));
+
+  function select(destination) {
+    if (destination !== model().current) props.onPageChange(destination);
+  }
+
+  return <Show when={model()}>{active => <nav class="ts-pagination" aria-label={props.label ?? 'Pagination'}>
+    <ul>
+      <li><button type="button" class="ts-button" disabled={active().current === 1}
+        onClick={() => select(active().current - 1)}>{props.previousLabel ?? 'Previous'}</button></li>
+      <For each={active().pages}>{destination =>
+        <Show when={destination !== null} fallback={<li class="ts-pagination-gap" aria-hidden="true">…</li>}>
+          <li><button type="button" class="ts-button" aria-label={(props.getPageLabel ?? pageLabel)(destination)}
+            aria-current={destination === active().current ? 'page' : undefined}
+            onClick={() => select(destination)}>{destination}</button></li>
+        </Show>
+      }</For>
+      <li><button type="button" class="ts-button" disabled={active().current === props.totalPages}
+        onClick={() => select(active().current + 1)}>{props.nextLabel ?? 'Next'}</button></li>
+    </ul>
+  </nav>}</Show>;
+}
+
+export function AppliedFilters(props) {
+  const filters = createMemo(() => new Map(props.items.map(item => [item.id, item])));
+  return <div class="ts-applied-filters" role="group" aria-label={props.label ?? 'Applied filters'} tabIndex={-1}>
+    <Show when={props.items.length}>
+      <ul><For each={[...filters().keys()]}>{id => <li>
+        <button type="button" class="ts-button ts-filter-chip" aria-label={(props.getRemoveLabel ?? removeFilterLabel)(filters().get(id))}
+          onClick={event => {
+            focusAfterFilterAction(event.currentTarget, true);
+            props.onRemove(id);
+          }}>
+          <span>{filters().get(id).label}</span><span aria-hidden="true">×</span>
+        </button>
+      </li>}</For></ul>
+      <Show when={props.onClear}>{clear =>
+        <button type="button" class="ts-button ts-filter-clear"
+          onClick={event => {
+            focusAfterFilterAction(event.currentTarget, false);
+            clear()();
+          }}>{props.clearLabel ?? 'Clear all'}</button>
+      }</Show>
+    </Show>
   </div>;
 }
