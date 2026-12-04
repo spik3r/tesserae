@@ -95,6 +95,14 @@ try {
           await page.setViewportSize({width: 1280, height: 800});
           await settle();
           fits(await geometry());
+          const visibleScroll = await page.evaluate(() => window.scrollY);
+          await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+          await tip.waitFor({state:'hidden'});
+          assert.ok(await button.evaluate(node => node.getBoundingClientRect().bottom <= 0), 'trigger is fully offscreen');
+          assert.equal(await button.evaluate(node => node === document.activeElement), true);
+          await page.evaluate(top => window.scrollTo(0, top), visibleScroll);
+          await tip.waitFor();
+          fits(await geometry());
           assert.deepEqual(errors, []);
           console.log(`PASS: ${framework} ${dir} ${placement}, Chromium ${browser.version()}`);
         } finally {
