@@ -92,8 +92,15 @@ npm ci --ignore-scripts
 npm run test:react
 npm run test:solid
 npm run test:types
+npm run test:packed-ui
 npm run check:framework-styles
 ```
+
+The packed UI check extracts the package into a temporary consumer, reuses
+the installed test dependencies and runs offline. It verifies the public
+React and Solid app entries, the archived stylesheet and the public type
+declarations. It also mounts a small Solid view in jsdom using the browser
+condition.
 
 For a self-contained HTML file, use the [Node CLI](../html/README.md#json-command-line-interface)
 with the same JSON fixture.
