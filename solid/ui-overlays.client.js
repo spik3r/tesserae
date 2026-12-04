@@ -87,6 +87,7 @@ export function ActionMenu(props) {
   const triggerId = createUniqueId();
   const menuId = createUniqueId();
   const [open, setOpen] = createSignal(false);
+  const itemsById = createMemo(() => new Map(props.items.map(item => [item.id, item])));
   let root;
   let trigger;
   let menu;
@@ -201,20 +202,25 @@ export function ActionMenu(props) {
     _$setAttribute(_el$8, "aria-labelledby", triggerId);
     _$insert(_el$8, _$createComponent(For, {
       get each() {
-        return props.items;
+        return [...itemsById().keys()];
       },
-      children: item => (() => {
-        var _el$9 = _$getNextElement(_tmpl$3);
-        _el$9.$$click = () => {
-          if (item.disabled) return;
-          closeAndFocus();
-          item.onSelect();
-        };
-        _$insert(_el$9, () => item.label);
-        _$effect(() => _$setAttribute(_el$9, "aria-disabled", item.disabled || undefined));
-        _$runHydrationEvents();
-        return _el$9;
-      })()
+      children: id => {
+        // Keep the old item readable until the keyed list disposes it on removal.
+        const item = createMemo(previous => itemsById().get(id) ?? previous);
+        return (() => {
+          var _el$9 = _$getNextElement(_tmpl$3);
+          _el$9.$$click = () => {
+            const action = item();
+            if (action.disabled) return;
+            closeAndFocus();
+            action.onSelect();
+          };
+          _$insert(_el$9, () => item().label);
+          _$effect(() => _$setAttribute(_el$9, "aria-disabled", item().disabled || undefined));
+          _$runHydrationEvents();
+          return _el$9;
+        })();
+      }
     }));
     _$effect(_p$ => {
       var _v$3 = props.accessibleLabel,
