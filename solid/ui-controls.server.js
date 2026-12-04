@@ -16,9 +16,9 @@ var _tmpl$ = ["<p", " id=\"", "\" class=\"ts-field-help\">", "</p>"],
   _tmpl$8 = ["<p", ">", "</p>"],
   _tmpl$9 = ["<figure", " class=\"ts-chart-frame\"><figcaption class=\"ts-frame-heading\"><strong>", "</strong><!--$-->", "<!--/--></figcaption><!--$-->", "<!--/--><div class=\"ts-chart-content\">", "</div><!--$-->", "<!--/--></figure>"],
   _tmpl$0 = ["<section", " class=\"ts-editor-frame\"", "><!--$-->", "<!--/--><div class=\"ts-editor-content\">", "</div><!--$-->", "<!--/--></section>"];
-import { For, Show, splitProps } from 'solid-js';
+import { createMemo, For, Show, splitProps } from 'solid-js';
 import { isServer } from 'solid-js/web';
-import { layoutHref } from '../common/ui-layout.js';
+import { layoutHref, navigationKeys as keysByOccurrence } from '../common/ui-layout.js';
 import { controlId, fieldAttributes, toggleChoice } from '../common/ui-controls.js';
 export function Button(props) {
   const [local, rest] = splitProps(props, ['children', 'variant', 'type', 'pressed', 'busy', 'disabled']);
@@ -214,6 +214,10 @@ export function Switch(props) {
 }
 function Choices(props) {
   const multiple = () => props.type === 'checkbox';
+  const optionsByKey = createMemo(() => new Map(keysByOccurrence(props.options, option => option.value).map(({
+    key,
+    item
+  }) => [key, item])));
   const checked = option => multiple() ? props.value.includes(option.value) : props.value === option.value;
   function changed(event, option) {
     const input = event.currentTarget;
@@ -225,9 +229,13 @@ function Choices(props) {
   }
   return _$ssr(_tmpl$6, _$ssrHydrationKey() + _$ssrAttribute("class", props.segmented ? "ts-choices ts-segmented" : "ts-choices", false), _$ssrAttribute("disabled", props.disabled, true), _$escape(props.legend), _$escape(_$createComponent(For, {
     get each() {
-      return props.options;
+      return [...optionsByKey().keys()];
     },
-    children: option => _$ssr(_tmpl$7, _$ssrHydrationKey(), _$ssrAttribute("type", _$escape(props.type, true), false) + _$ssrAttribute("name", _$escape(props.name, true), false) + _$ssrAttribute("value", _$escape(option.value, true), false), _$ssrAttribute("disabled", option.disabled, true), _$ssrAttribute("required", !multiple() && props.required, true), _$ssrAttribute("checked", checked(option), true), _$escape(option.label))
+    children: key => {
+      // A removed choice keeps its last option until the keyed list disposes it.
+      const option = createMemo(previous => optionsByKey().get(key) ?? previous);
+      return _$ssr(_tmpl$7, _$ssrHydrationKey(), _$ssrAttribute("type", _$escape(props.type, true), false) + _$ssrAttribute("name", _$escape(props.name, true), false) + _$ssrAttribute("value", _$escape(option().value, true), false), _$ssrAttribute("disabled", option().disabled, true), _$ssrAttribute("required", !multiple() && props.required, true), _$ssrAttribute("checked", checked(option()), true), _$escape(option().label));
+    }
   })));
 }
 export function RadioGroup(props) {

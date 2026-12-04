@@ -7,6 +7,7 @@ import { generateHydrationScript, renderToString as renderSolid } from 'solid-js
 import * as react from 'tesserae/react/ui';
 import * as solid from 'tesserae/solid/ui';
 import { runClientProof } from '../solid/verify-helpers.mjs';
+import { choiceFixture } from './verify-solid-choice-refresh.mjs';
 
 const options = [{value: 'north', label: 'North'}, {value: 'south', label: 'South'}, {
   value: 'west', label: 'West', disabled: true,
@@ -76,3 +77,10 @@ const defaults = renderSolid(() => [
 runClientProof(new URL('./verify-solid-controls-client.mjs', import.meta.url), {
   html: `<form>${defaults}</form>`, bootstrap: generateHydrationScript(),
 });
+
+for (const kind of ['RadioGroup', 'CheckboxGroup', 'SegmentedControl']) {
+  const html = renderSolid(() => createComponent(solid[kind], choiceFixture(kind)));
+  runClientProof(new URL('./verify-solid-choice-refresh.mjs', import.meta.url).href, {
+    kind, html: `<form>${html}</form>`, bootstrap: generateHydrationScript(),
+  });
+}
