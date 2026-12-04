@@ -11,6 +11,8 @@ import { renderToString as renderSolid } from 'solid-js/web';
 import { renderPage } from 'tesserae';
 import { Report as ReactReport } from 'tesserae/react';
 import { Report as SolidReport } from 'tesserae/solid';
+import { TimelineChart as ReactTimeline } from 'tesserae/react/ui';
+import { TimelineChart as SolidTimeline } from 'tesserae/solid/ui';
 
 const [flag, manifest, ...extra] = process.argv.slice(2);
 if (flag !== '--playwright-manifest' || !manifest || !isAbsolute(manifest) || extra.length) {
@@ -55,6 +57,29 @@ const renderers = {
 };
 const fixtures = {a, b, long, states, omitted};
 const headers = ['Queue', 'Fixes awaiting verification', 'Status'];
+const timeline = {
+  label: 'Service throughput', variant: 'area', value: 'day', defaultValue: 'hour',
+  bucketLabel: 'Observed bucket', tableLabel: 'Show detail data',
+  currentLabel: 'Current readings', previousLabel: 'Previous readings', formatValue: value => `Q${value}`,
+  periods: [
+    {id:'hour', label:'Hour view', points:[{label:'Hourly bucket', current:15, previous:10}]},
+    {id:'day', label:'Day view', points:[
+      {label:'Morning bucket', current:55, previous:20}, {label:'Afternoon bucket', current:45, previous:32},
+    ]},
+    {id:'week', label:'Week view', points:[{label:'Weekly bucket', current:120, previous:55}]},
+  ],
+};
+
+async function printPages(page, path) {
+  await page.evaluate(() => document.fonts.ready);
+  await page.pdf({path, preferCSSPageSize: true, printBackground: true});
+  const info = execFileSync('pdfinfo', [path], {encoding: 'utf8'});
+  const text = execFileSync('pdftotext', ['-layout', path, '-'], {encoding: 'utf8'});
+  const pages = text.split('\f').filter(part => part.trim());
+  assert.match(info, /^Page size:\s.*\(A4\)$/mu);
+  assert.equal(Number(info.match(/^Pages:\s+(\d+)/mu)?.[1]), pages.length);
+  return {pages, text};
+}
 
 function verifyTable(pages) {
   assert.ok(pages.length > 1, 'long report must exercise continuation pages');
@@ -88,14 +113,8 @@ try {
   for (const [adapter, render] of Object.entries(renderers)) {
     for (const [name, fixture] of Object.entries(fixtures)) {
       await page.setContent(render(fixture));
-      await page.evaluate(() => document.fonts.ready);
       const path = join(output, `${adapter}-${name}.pdf`);
-      await page.pdf({path, preferCSSPageSize: true, printBackground: true});
-      const info = execFileSync('pdfinfo', [path], {encoding: 'utf8'});
-      const text = execFileSync('pdftotext', ['-layout', path, '-'], {encoding: 'utf8'});
-      const pages = text.split('\f').filter(part => part.trim());
-      assert.match(info, /^Page size:\s.*\(A4\)$/mu);
-      assert.equal(Number(info.match(/^Pages:\s+(\d+)/mu)?.[1]), pages.length);
+      const {pages, text} = await printPages(page, path);
       if (name === 'long') {
         console.log(adapter, verifyTable(pages).join(', '));
       } else {
@@ -105,6 +124,54 @@ try {
       if (adapter === 'html') baseline.set(name, text);
       else assert.equal(text, baseline.get(name), `${adapter} ${name} print layout matches HTML`);
     }
+  }
+
+  const timelineRenderers = {
+    react: props => renderReact(createElement(ReactTimeline, props)),
+    solid: props => renderSolid(() => createComponent(SolidTimeline, props)),
+  };
+  const single = {...timeline, periods: [{...timeline.periods[1], label:'Stand-alone day'}]};
+  const empty = {...timeline, periods: [{...timeline.periods[1], label:'Quiet day', points:[]}]};
+  for (const [adapter, render] of Object.entries(timelineRenderers)) {
+    for (const [name, props, caption, open, hasPlot] of [
+      ['closed', timeline, 'Day view', false, true],
+      ['open', timeline, 'Day view', true, true],
+      ['single', single, 'Stand-alone day', false, true],
+      ['empty-period', empty, 'Quiet day', false, false],
+      ['no-periods', {...timeline, periods: []}, null, false, false],
+    ]) {
+      await page.emulateMedia({media:'screen'});
+      await page.setContent(host(`<main class="ts-scope">${render(props)}</main>`));
+      const periodCaption = page.locator('.ts-timeline-print-period');
+      const picker = page.locator('.ts-timeline-periods');
+      const disclosure = page.locator('.ts-timeline-table > summary');
+      assert.equal(await periodCaption.isVisible(), false);
+      assert.equal(await picker.isVisible(), props.periods.length > 1);
+      assert.equal(await disclosure.isVisible(), hasPlot);
+      if (open) await disclosure.click();
+
+      await page.emulateMedia({media:'print'});
+      assert.equal(await periodCaption.isVisible(), caption !== null);
+      assert.equal(await picker.isVisible(), false);
+      assert.equal(await disclosure.isVisible(), false);
+      assert.equal(await page.locator('.ts-timeline-plot > svg').isVisible(), hasPlot);
+      assert.equal(await page.locator('.ts-timeline-table table').isVisible(), open);
+      const {pages} = await printPages(page, join(output, `${adapter}-timeline-${name}.pdf`));
+      assert.equal(pages.length, 1, `${adapter} timeline ${name} fits one A4 page`);
+      const text = pages[0].replace(/\s+/gu, ' ').trim();
+      assert.match(text, /Service throughput/u);
+      assert.doesNotMatch(text, /Hour view|Week view|Show detail data/u);
+      if (caption) assert.equal(text.split(caption).length - 1, 1);
+      else assert.doesNotMatch(text, /Day view|Stand-alone day|Quiet day/u);
+      if (hasPlot) assert.match(text, /Current readings Previous readings/u);
+      else assert.match(text, /No readings/u);
+      if (open) {
+        assert.match(text, /Observed bucket.*Morning bucket Q55 Q20.*Afternoon bucket Q45 Q32/u);
+      } else {
+        assert.doesNotMatch(text, /Observed bucket|Q20|Q32|Q45/u);
+      }
+    }
+    console.log(`${adapter} timeline prints the selected period and includes the data table only when open`);
   }
 } finally {
   await browser.close();

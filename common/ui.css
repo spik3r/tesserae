@@ -582,6 +582,18 @@
   background: var(--ts-slice);
 }
 :where(.ts-scope, .ts-page) .ts-timeline-content { display: grid; gap: .9rem; min-inline-size: 0; }
+:where(.ts-scope, .ts-page) .ts-timeline-print-period { display: none; }
+@media print {
+  :where(.ts-scope, .ts-page) :is(.ts-timeline-periods, .ts-timeline-table:not([open]), .ts-timeline-table > summary) {
+    display: none;
+  }
+  :where(.ts-scope, .ts-page) .ts-timeline-print-period {
+    display: block;
+    margin: 0;
+    color: var(--ts-muted);
+    overflow-wrap: anywhere;
+  }
+}
 :where(.ts-scope, .ts-page) :is(.ts-timeline-periods, .ts-timeline-legend) {
   display: flex;
   align-items: center;

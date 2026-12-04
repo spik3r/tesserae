@@ -92,6 +92,7 @@ if (process.argv.includes('--client')) {
   assert.deepEqual(buttons().map(button => button.tabIndex), [0, 0]);
   hour.focus();
   assert.equal(root.querySelector('[aria-pressed=true]').textContent, 'Today');
+  assert.equal(root.querySelector('.ts-timeline-print-period').textContent, 'Today');
   const refreshed = [
     {...periods[0], label: 'Updated today', points: [{label: 'Morning', current: 7}]},
     {...periods[1], label: 'Updated hour', points: [{label: 'Now', current: 22, previous: 6}]},
@@ -109,6 +110,7 @@ if (process.argv.includes('--client')) {
     setValue(requested);
   }
   assert.equal(root.querySelector('[aria-pressed=true]').textContent, 'Updated hour');
+  assert.equal(root.querySelector('.ts-timeline-print-period').textContent, 'Updated hour');
   assert.equal(root.querySelector('table').getAttribute('aria-label'), 'Updated hour');
   assert.equal(root.querySelector('tbody th').textContent, 'Now');
   assert.deepEqual([...root.querySelectorAll('tbody td')].map(cell => cell.textContent), ['22', '6']);
@@ -197,9 +199,11 @@ try {
     }), {onRecoverableError: error => errors.push(error)});
   });
   assert.equal(reactRoot.firstElementChild, original);
+  assert.equal(reactRoot.querySelector('.ts-timeline-print-period').textContent, 'Today');
   await act(async () => reactRoot.querySelectorAll('button')[1].click());
   assert.equal(requested, 'hour');
   assert.equal(reactRoot.querySelector('[aria-pressed=true]').textContent, 'This hour');
+  assert.equal(reactRoot.querySelector('.ts-timeline-print-period').textContent, 'This hour');
   assert.equal(reactRoot.querySelector('table').getAttribute('aria-label'), 'This hour');
   assert.deepEqual(errors, []);
 } finally {

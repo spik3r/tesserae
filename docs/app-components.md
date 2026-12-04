@@ -113,6 +113,13 @@ viewport edges, internal scrolling, and keyboard and outside dismissal.
 The tooltip check covers viewport edges, text wrapping, hover, keyboard
 dismissal, scroll, and resize. The browser tools are optional.
 
+To check A4 printouts of reports and timelines, install Poppler so that
+`pdfinfo` and `pdftotext` are on your path, then run with a Playwright manifest.
+
+```sh
+node scripts/verify-framework-print.mjs --playwright-manifest /absolute/path/to/package.json
+```
+
 The timeline browser replay uses a Playwright project with Chromium installed.
 It checks label space, bucket alignment, and full table labels at narrow and
 wide viewport widths in both text directions.
@@ -258,6 +265,7 @@ The plotted labels may shorten to fit. The data table keeps every label in full.
 
 The picker starts on the first period unless `defaultValue` is supplied.
 Pass `value` and `onValueChange` to host the selection in app state.
+Printouts name the selected period and include the data table when it is open.
 
 ## Browse a filtered collection
 

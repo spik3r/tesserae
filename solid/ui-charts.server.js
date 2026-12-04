@@ -25,11 +25,12 @@ var _tmpl$ = ["<figure", " class=\"", "\"><figcaption>", "</figcaption><!--$-->"
   _tmpl$15 = ["<span", " style=\"", "\"", ">", "</span>"],
   _tmpl$16 = ["<div", " class=\"ts-timeline-periods\" role=\"group\"", ">", "</div>"],
   _tmpl$17 = ["<button", " class=\"ts-button\" type=\"button\"", ">", "</button>"],
-  _tmpl$18 = ["<li", " class=\"ts-timeline-previous\">", "</li>"],
-  _tmpl$19 = ["<th", " scope=\"col\">", "</th>"],
-  _tmpl$20 = ["<div", " class=\"ts-timeline-content\"", "><ul class=\"ts-timeline-legend\"><li class=\"ts-timeline-current\">", "</li><!--$-->", "<!--/--></ul><!--$-->", "<!--/--><details class=\"ts-timeline-table\"><summary>", "</summary><div class=\"ts-table-scroll\"><table", "><thead><tr><th scope=\"col\">", "</th><th scope=\"col\">", "</th><!--$-->", "<!--/--></tr></thead><tbody>", "</tbody></table></div></details></div>"],
-  _tmpl$21 = ["<td", ">", "</td>"],
-  _tmpl$22 = ["<tr", "><th scope=\"row\">", "</th><td>", "</td><!--$-->", "<!--/--></tr>"];
+  _tmpl$18 = ["<p", " class=\"ts-timeline-print-period\">", "</p>"],
+  _tmpl$19 = ["<li", " class=\"ts-timeline-previous\">", "</li>"],
+  _tmpl$20 = ["<th", " scope=\"col\">", "</th>"],
+  _tmpl$21 = ["<div", " class=\"ts-timeline-content\"", "><ul class=\"ts-timeline-legend\"><li class=\"ts-timeline-current\">", "</li><!--$-->", "<!--/--></ul><!--$-->", "<!--/--><details class=\"ts-timeline-table\"><summary>", "</summary><div class=\"ts-table-scroll\"><table", "><thead><tr><th scope=\"col\">", "</th><th scope=\"col\">", "</th><!--$-->", "<!--/--></tr></thead><tbody>", "</tbody></table></div></details></div>"],
+  _tmpl$22 = ["<td", ">", "</td>"],
+  _tmpl$23 = ["<tr", "><th scope=\"row\">", "</th><td>", "</td><!--$-->", "<!--/--></tr>"];
 import { createMemo, createSignal, For, Show } from 'solid-js';
 import { navigationKeys as keysByOccurrence } from '../common/ui-layout.js';
 import { barGeometry, chartSize, formatAxisValue, formatChartValue, gaugeReading, pieGeometry, selectChartPeriod, timelineGeometry } from '../common/ui-charts.js';
@@ -240,6 +241,11 @@ export function TimelineChart(props) {
         }
       }), _$createComponent(Show, {
         get when() {
+          return period();
+        },
+        children: active => _$ssr(_tmpl$18, _$ssrHydrationKey(), _$escape(active().label))
+      }), _$createComponent(Show, {
+        get when() {
           return graph();
         },
         get fallback() {
@@ -249,12 +255,12 @@ export function TimelineChart(props) {
             }
           });
         },
-        children: active => _$ssr(_tmpl$20, _$ssrHydrationKey(), _$ssrAttribute("data-variant", _$escape(props.variant ?? 'line', true), false), _$escape(currentLabel()), _$escape(_$createComponent(Show, {
+        children: active => _$ssr(_tmpl$21, _$ssrHydrationKey(), _$ssrAttribute("data-variant", _$escape(props.variant ?? 'line', true), false), _$escape(currentLabel()), _$escape(_$createComponent(Show, {
           get when() {
             return active().hasPrevious;
           },
           get children() {
-            return _$ssr(_tmpl$18, _$ssrHydrationKey(), _$escape(previousLabel()));
+            return _$ssr(_tmpl$19, _$ssrHydrationKey(), _$escape(previousLabel()));
           }
         })), _$escape(_$createComponent(TimelinePlot, {
           get graph() {
@@ -268,18 +274,18 @@ export function TimelineChart(props) {
             return active().hasPrevious;
           },
           get children() {
-            return _$ssr(_tmpl$19, _$ssrHydrationKey(), _$escape(previousLabel()));
+            return _$ssr(_tmpl$20, _$ssrHydrationKey(), _$escape(previousLabel()));
           }
         })), _$escape(_$createComponent(For, {
           get each() {
             return period()?.points;
           },
-          children: point => _$ssr(_tmpl$22, _$ssrHydrationKey(), _$escape(point.label), _$escape(formatChartValue(point.current, props.formatValue)), _$escape(_$createComponent(Show, {
+          children: point => _$ssr(_tmpl$23, _$ssrHydrationKey(), _$escape(point.label), _$escape(formatChartValue(point.current, props.formatValue)), _$escape(_$createComponent(Show, {
             get when() {
               return active().hasPrevious;
             },
             get children() {
-              return _$ssr(_tmpl$21, _$ssrHydrationKey(), _$escape(formatChartValue(point.previous, props.formatValue)));
+              return _$ssr(_tmpl$22, _$ssrHydrationKey(), _$escape(formatChartValue(point.previous, props.formatValue)));
             }
           })))
         })))
