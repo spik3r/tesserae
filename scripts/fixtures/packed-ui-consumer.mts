@@ -1,11 +1,12 @@
 import {createElement as h, useState} from 'react';
 import {createComponent, createMemo, createSignal, mergeProps} from 'solid-js';
 import * as react from 'tesserae/react/ui';
+import type {TableSelection, TableSort} from 'tesserae/react/ui';
 import * as solid from 'tesserae/solid/ui';
+import type {TableSelection as SolidTableSelection, TableSort as SolidTableSort} from 'tesserae/solid/ui';
 import type {} from 'tesserae/framework.css';
 
 type Supply = {id: string; name: string; stock: number; keyword: string; eligible: boolean};
-type TableSort = NonNullable<react.DataTableProps<Supply, unknown>['sortState']>;
 type State = {query: string; sort: TableSort | null; page: number; selectedIds: string[]};
 type Update = (update: (previous: State) => State) => void;
 
@@ -42,9 +43,11 @@ function collection(state: State, update: Update) {
       searchLabel: 'Search supplies', searchQuery: state.query, searchMode: 'manual' as const,
       onSearchChange: (query: string) => update(previous => ({...previous, query, page: 1})),
       sortState: state.sort, sortMode: 'manual' as const,
-      onSortChange: (sort: TableSort) => update(previous => ({...previous, sort, page: 1})),
-      selection: {selectedIds: state.selectedIds, isRowSelectable,
-        onChange: (selectedIds: string[]) => update(previous => ({...previous, selectedIds}))},
+      onSortChange: (sort: SolidTableSort) => update(previous => ({...previous, sort, page: 1})),
+      selection: {
+        selectedIds: state.selectedIds, isRowSelectable,
+        onChange: selectedIds => update(previous => ({...previous, selectedIds})),
+      } satisfies TableSelection<Supply> & SolidTableSelection<Supply>,
     },
     pager: {label: 'Supply pages', page: state.page, totalPages: Math.ceil(matches.length / pageSize),
       onPageChange: (page: number) => update(previous => ({...previous, page}))},
