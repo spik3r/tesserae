@@ -50,6 +50,11 @@ for (const [name, ui, render] of frameworks) {
   assert.equal(popover.querySelector('button').getAttribute('popovertarget'), 'filters');
   assert.equal(popover.querySelector('#filters').getAttribute('popover'), 'auto');
   assert.equal(popover.querySelector('#filters').getAttribute('aria-label'), 'Filter settings');
+  assert.equal(popover.querySelector('#filters').hasAttribute('data-anchored'), false);
+  const anchored = parse(ui.Popover, {id:'anchored-filters', label:'Filter settings', anchored:true});
+  assert.equal(anchored.querySelector('#anchored-filters').hasAttribute('data-anchored'), true);
+  assert.equal(anchored.querySelector('#anchored-filters').hasAttribute('style'), false);
+  assert.equal(anchored.querySelector('button').getAttribute('popovertarget'), 'anchored-filters');
 
   const tabs = parse(ui.Tabs, {id:'review', label:'Review sections', value:'first', items:[
     {id:'first', label:'Overview', content:'Contents'},

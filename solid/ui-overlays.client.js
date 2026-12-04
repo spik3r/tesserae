@@ -23,7 +23,7 @@ var _tmpl$ = /*#__PURE__*/_$template(`<dialog><header class=ts-overlay-header><h
   _tmpl$7 = /*#__PURE__*/_$template(`<div role=tabpanel class=ts-tab-panel tabindex=0>`),
   _tmpl$8 = /*#__PURE__*/_$template(`<span class=ts-tooltip><button type=button class=ts-tooltip-trigger></button><span role=tooltip class=ts-tooltip-content>`);
 import { focusMenuItem, mountFloatingMenu } from '../common/ui-menu.js';
-import { mountAnchoredPlacement } from '../common/ui-placement.js';
+import { mountAnchoredPlacement, mountPopoverPlacement } from '../common/ui-placement.js';
 import { createEffect, createMemo, createSignal, createUniqueId, For, onCleanup } from 'solid-js';
 function Modal(props) {
   let dialog;
@@ -254,24 +254,38 @@ function requireId(id) {
 }
 export function Popover(props) {
   const id = createMemo(() => requireId(props.id));
+  let trigger;
+  let panel;
+  createEffect(() => {
+    if (!props.anchored) return;
+    const unmount = mountPopoverPlacement(panel, trigger);
+    if (unmount) onCleanup(unmount);
+  });
   return (() => {
     var _el$0 = _$getNextElement(_tmpl$4),
       _el$1 = _el$0.firstChild,
       _el$10 = _el$1.nextSibling;
+    var _ref$5 = trigger;
+    typeof _ref$5 === "function" ? _$use(_ref$5, _el$1) : trigger = _el$1;
     _$insert(_el$1, () => props.label);
+    var _ref$6 = panel;
+    typeof _ref$6 === "function" ? _$use(_ref$6, _el$10) : panel = _el$10;
     _$insert(_el$10, () => props.children);
     _$effect(_p$ => {
       var _v$9 = id(),
         _v$0 = id(),
-        _v$1 = props.label;
+        _v$1 = props.label,
+        _v$10 = props.anchored ? '' : undefined;
       _v$9 !== _p$.e && _$setAttribute(_el$1, "popovertarget", _p$.e = _v$9);
       _v$0 !== _p$.t && _$setAttribute(_el$10, "id", _p$.t = _v$0);
       _v$1 !== _p$.a && _$setAttribute(_el$10, "aria-label", _p$.a = _v$1);
+      _v$10 !== _p$.o && _$setAttribute(_el$10, "data-anchored", _p$.o = _v$10);
       return _p$;
     }, {
       e: undefined,
       t: undefined,
-      a: undefined
+      a: undefined,
+      o: undefined
     });
     return _el$0;
   })();
@@ -325,16 +339,16 @@ export function Tabs(props) {
           _$addEventListener(_el$15, "focus", () => setFocused(itemId));
           _$insert(_el$15, () => item().label);
           _$effect(_p$ => {
-            var _v$10 = tabId(index()),
-              _v$11 = panelId(index()),
-              _v$12 = itemId === selected(),
-              _v$13 = item().disabled,
-              _v$14 = itemId === tabStop() ? 0 : -1;
-            _v$10 !== _p$.e && _$setAttribute(_el$15, "id", _p$.e = _v$10);
-            _v$11 !== _p$.t && _$setAttribute(_el$15, "aria-controls", _p$.t = _v$11);
-            _v$12 !== _p$.a && _$setAttribute(_el$15, "aria-selected", _p$.a = _v$12);
-            _v$13 !== _p$.o && _$setProperty(_el$15, "disabled", _p$.o = _v$13);
-            _v$14 !== _p$.i && _$setAttribute(_el$15, "tabindex", _p$.i = _v$14);
+            var _v$11 = tabId(index()),
+              _v$12 = panelId(index()),
+              _v$13 = itemId === selected(),
+              _v$14 = item().disabled,
+              _v$15 = itemId === tabStop() ? 0 : -1;
+            _v$11 !== _p$.e && _$setAttribute(_el$15, "id", _p$.e = _v$11);
+            _v$12 !== _p$.t && _$setAttribute(_el$15, "aria-controls", _p$.t = _v$12);
+            _v$13 !== _p$.a && _$setAttribute(_el$15, "aria-selected", _p$.a = _v$13);
+            _v$14 !== _p$.o && _$setProperty(_el$15, "disabled", _p$.o = _v$14);
+            _v$15 !== _p$.i && _$setAttribute(_el$15, "tabindex", _p$.i = _v$15);
             return _p$;
           }, {
             e: undefined,
@@ -358,12 +372,12 @@ export function Tabs(props) {
           var _el$16 = _$getNextElement(_tmpl$7);
           _$insert(_el$16, () => item().content);
           _$effect(_p$ => {
-            var _v$15 = panelId(index()),
-              _v$16 = tabId(index()),
-              _v$17 = itemId !== selected();
-            _v$15 !== _p$.e && _$setAttribute(_el$16, "id", _p$.e = _v$15);
-            _v$16 !== _p$.t && _$setAttribute(_el$16, "aria-labelledby", _p$.t = _v$16);
-            _v$17 !== _p$.a && _$setProperty(_el$16, "hidden", _p$.a = _v$17);
+            var _v$16 = panelId(index()),
+              _v$17 = tabId(index()),
+              _v$18 = itemId !== selected();
+            _v$16 !== _p$.e && _$setAttribute(_el$16, "id", _p$.e = _v$16);
+            _v$17 !== _p$.t && _$setAttribute(_el$16, "aria-labelledby", _p$.t = _v$17);
+            _v$18 !== _p$.a && _$setProperty(_el$16, "hidden", _p$.a = _v$18);
             return _p$;
           }, {
             e: undefined,
@@ -417,19 +431,19 @@ export function Tooltip(props) {
     _$addEventListener(_el$17, "pointerenter", () => setHovered(true));
     _$addEventListener(_el$18, "blur", () => setFocused(false));
     _$addEventListener(_el$18, "focus", () => setFocused(true));
-    var _ref$5 = trigger;
-    typeof _ref$5 === "function" ? _$use(_ref$5, _el$18) : trigger = _el$18;
+    var _ref$7 = trigger;
+    typeof _ref$7 === "function" ? _$use(_ref$7, _el$18) : trigger = _el$18;
     _$insert(_el$18, () => props.label);
-    var _ref$6 = panel;
-    typeof _ref$6 === "function" ? _$use(_ref$6, _el$19) : panel = _el$19;
+    var _ref$8 = panel;
+    typeof _ref$8 === "function" ? _$use(_ref$8, _el$19) : panel = _el$19;
     _$insert(_el$19, () => props.text);
     _$effect(_p$ => {
-      var _v$18 = id(),
-        _v$19 = id(),
-        _v$20 = !visible();
-      _v$18 !== _p$.e && _$setAttribute(_el$18, "aria-describedby", _p$.e = _v$18);
-      _v$19 !== _p$.t && _$setAttribute(_el$19, "id", _p$.t = _v$19);
-      _v$20 !== _p$.a && _$setProperty(_el$19, "hidden", _p$.a = _v$20);
+      var _v$19 = id(),
+        _v$20 = id(),
+        _v$21 = !visible();
+      _v$19 !== _p$.e && _$setAttribute(_el$18, "aria-describedby", _p$.e = _v$19);
+      _v$20 !== _p$.t && _$setAttribute(_el$19, "id", _p$.t = _v$20);
+      _v$21 !== _p$.a && _$setProperty(_el$19, "hidden", _p$.a = _v$21);
       return _p$;
     }, {
       e: undefined,

@@ -15,7 +15,7 @@ var _tmpl$ = ["<dialog", "><header class=\"ts-overlay-header\"><h2", ">", "</h2>
   _tmpl$7 = ["<div", " role=\"tabpanel\" class=\"ts-tab-panel\"", "", " tabindex=\"0\">", "</div>"],
   _tmpl$8 = ["<span", " class=\"ts-tooltip\"><button type=\"button\" class=\"ts-tooltip-trigger\"", ">", "</button><span", " role=\"tooltip\" class=\"ts-tooltip-content\"", ">", "</span></span>"];
 import { focusMenuItem, mountFloatingMenu } from '../common/ui-menu.js';
-import { mountAnchoredPlacement } from '../common/ui-placement.js';
+import { mountAnchoredPlacement, mountPopoverPlacement } from '../common/ui-placement.js';
 import { createEffect, createMemo, createSignal, createUniqueId, For, onCleanup } from 'solid-js';
 function Modal(props) {
   let dialog;
@@ -151,7 +151,14 @@ function requireId(id) {
 }
 export function Popover(props) {
   const id = createMemo(() => requireId(props.id));
-  return _$ssr(_tmpl$4, _$ssrHydrationKey(), _$ssrAttribute("popovertarget", _$escape(id(), true), false), _$escape(props.label), _$ssrAttribute("id", _$escape(id(), true), false), _$ssrAttribute("aria-label", _$escape(props.label, true), false), _$escape(props.children));
+  let trigger;
+  let panel;
+  createEffect(() => {
+    if (!props.anchored) return;
+    const unmount = mountPopoverPlacement(panel, trigger);
+    if (unmount) onCleanup(unmount);
+  });
+  return _$ssr(_tmpl$4, _$ssrHydrationKey(), _$ssrAttribute("popovertarget", _$escape(id(), true), false), _$escape(props.label), _$ssrAttribute("id", _$escape(id(), true), false), _$ssrAttribute("aria-label", _$escape(props.label, true), false) + _$ssrAttribute("data-anchored", props.anchored ? "" : _$escape(undefined, true), false), _$escape(props.children));
 }
 export function Tabs(props) {
   const [focused, setFocused] = createSignal(null);

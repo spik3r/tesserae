@@ -1,5 +1,5 @@
 import { focusMenuItem, mountFloatingMenu } from '../common/ui-menu.js';
-import { mountAnchoredPlacement } from '../common/ui-placement.js';
+import { mountAnchoredPlacement, mountPopoverPlacement } from '../common/ui-placement.js';
 import {createEffect, createMemo, createSignal, createUniqueId, For, onCleanup} from 'solid-js';
 
 function Modal(props) {
@@ -163,10 +163,18 @@ function requireId(id) {
 
 export function Popover(props) {
   const id = createMemo(() => requireId(props.id));
+  let trigger;
+  let panel;
+  createEffect(() => {
+    if (!props.anchored) return;
+    const unmount = mountPopoverPlacement(panel, trigger);
+    if (unmount) onCleanup(unmount);
+  });
   return (
     <div class="ts-popover-root">
-      <button type="button" class="ts-popover-trigger" popovertarget={id()}>{props.label}</button>
-      <div id={id()} popover="auto" role="region" class="ts-popover" aria-label={props.label}>{props.children}</div>
+      <button ref={trigger} type="button" class="ts-popover-trigger" popovertarget={id()}>{props.label}</button>
+      <div ref={panel} id={id()} popover="auto" role="region" class="ts-popover" aria-label={props.label}
+        data-anchored={props.anchored ? '' : undefined}>{props.children}</div>
     </div>
   );
 }

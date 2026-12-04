@@ -1,5 +1,5 @@
 import { focusMenuItem, mountFloatingMenu } from '../common/ui-menu.js';
-import { mountAnchoredPlacement } from '../common/ui-placement.js';
+import { mountAnchoredPlacement, mountPopoverPlacement } from '../common/ui-placement.js';
 import {createElement as h, useEffect, useId, useLayoutEffect, useRef, useState} from 'react';
 
 function Modal({open, onOpenChange, title, children, closeLabel = 'Close', side}) {
@@ -156,11 +156,17 @@ function requireId(id) {
   if (typeof id !== 'string' || !id || /\s/u.test(id)) throw new TypeError('A nonempty id without whitespace is required');
 }
 
-export function Popover({id, label, children}) {
+export function Popover({id, label, anchored = false, children}) {
+  const trigger = useRef(null);
+  const panel = useRef(null);
+  useEffect(() => {
+    if (anchored) return mountPopoverPlacement(panel.current, trigger.current);
+  }, [anchored]);
   requireId(id);
   return h('div', {className: 'ts-popover-root'},
-    h('button', {type: 'button', className: 'ts-popover-trigger', popoverTarget: id}, label),
-    h('div', {id, popover: 'auto', role: 'region', className: 'ts-popover', 'aria-label': label}, children));
+    h('button', {ref: trigger, type: 'button', className: 'ts-popover-trigger', popoverTarget: id}, label),
+    h('div', {ref: panel, id, popover: 'auto', role: 'region', className: 'ts-popover',
+      'aria-label': label, 'data-anchored': anchored ? '' : undefined}, children));
 }
 
 export function Tabs({id, label = 'Tabs', items, value, onValueChange}) {
