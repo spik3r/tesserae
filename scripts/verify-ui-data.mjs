@@ -21,7 +21,10 @@ const props = {
   getRowDetail: row => row.id === 'b' ? 'Record detail' : undefined,
   searchLabel: 'Filter records',
 };
-const controlledProps = {...props, id: 'controlled-data', searchQuery: 'Beta'};
+const controlledProps = {...props, id: 'controlled-data', searchQuery: 'Beta', sortState: null};
+const interleaved = [rows[0], rows[3], rows[1], rows[2]];
+const ascending = {id: 'amount', direction: 'ascending'};
+const descending = {id: 'amount', direction: 'descending'};
 const rowNames = root => [...root.querySelectorAll('tbody th[scope="row"]')].map(node => node.textContent);
 
 async function verifyInteractions(root, click, input) {
@@ -86,13 +89,67 @@ async function verifyControlledSearch(root, edit, update, requests) {
   assert.deepEqual(requests, ['Alpha', 'rejected']);
 }
 
+async function verifyControlledSort(root, click, update, requests) {
+  const sortHeader = () => root.querySelector('[aria-sort]');
+  const sortButton = () => root.querySelector('.ts-data-table-sort');
+  const defaultOrder = ['Alpha', 'Beta', 'Gamma', '<Delta>'];
+  const manualOrder = ['Alpha', '<Delta>', 'Beta', 'Gamma'];
+  await update({rows: interleaved, searchMode: 'manual', sortState: null});
+  assert.equal(sortHeader(), null);
+  assert.deepEqual(rowNames(root), defaultOrder);
+
+  await click(sortButton());
+  assert.deepEqual(requests, [ascending]);
+  assert.equal(sortHeader(), null);
+  assert.deepEqual(rowNames(root), defaultOrder);
+
+  await update({sortState: ascending});
+  assert.equal(sortHeader().getAttribute('aria-sort'), 'ascending');
+  assert.deepEqual(rowNames(root), ['Beta', 'Gamma', 'Alpha', '<Delta>']);
+  await click(sortButton());
+  assert.deepEqual(requests, [ascending, descending]);
+  assert.equal(sortHeader().getAttribute('aria-sort'), 'descending');
+  assert.deepEqual(rowNames(root), defaultOrder);
+
+  for (const sortState of [null, {...ascending, id: 'missing'}, {...ascending, id: 'name'},
+    {...ascending, direction: 'invalid'}]) {
+    await update({sortState});
+    assert.equal(sortHeader(), null);
+    assert.deepEqual(rowNames(root), defaultOrder);
+  }
+
+  await update({sortState: ascending, sortMode: 'manual'});
+  const groupRows = [...root.querySelectorAll('tbody')];
+  assert.deepEqual(groupRows.map(group => group.getAttribute('aria-label')), ['East', 'West', 'East']);
+  assert.deepEqual(rowNames(root), manualOrder);
+  assert.equal(sortHeader().getAttribute('aria-sort'), 'ascending');
+  await click(sortButton());
+  assert.equal(sortHeader().getAttribute('aria-sort'), 'descending');
+  await click(sortButton());
+  assert.deepEqual(requests, [ascending, descending, descending, ascending]);
+  assert.equal(sortHeader().getAttribute('aria-sort'), 'descending');
+  assert.deepEqual(rowNames(root), manualOrder);
+  assert.deepEqual([...root.querySelectorAll('tbody')], groupRows);
+
+  await update({columns: [columns[0], {...columns[1], sortable: false}]});
+  assert.equal(sortHeader(), null);
+  assert.equal(sortButton(), null);
+  assert.deepEqual(rowNames(root), manualOrder);
+
+  await update({columns, sortState: undefined});
+  await click(sortButton());
+  assert.deepEqual(requests, [ascending, descending, descending, ascending, ascending]);
+  assert.equal(sortHeader(), null);
+  assert.deepEqual(rowNames(root), manualOrder);
+}
+
 function domFor(html, controlled = '') {
   return new JSDOM(`<!doctype html><div id="root">${html}</div><div id="controlled">${controlled}</div>`);
 }
 
 async function verifyReact(DataTable, ViewState) {
   const dom = domFor(renderReact(h(DataTable, props)), renderReact(h(DataTable, {
-    ...controlledProps, onSearchChange() {},
+    ...controlledProps, onSearchChange() {}, onSortChange() {},
   })));
   const {window} = dom;
   const root = window.document.getElementById('root');
@@ -105,14 +162,22 @@ async function verifyReact(DataTable, ViewState) {
   console.error = (...error) => errors.push(error);
   const {hydrateRoot} = await import('react-dom/client');
   const requests = [];
+  const sortRequests = [];
   let app, controlled, update;
   function ControlledTable() {
     const [state, setState] = useState(controlledProps);
     update = values => act(async () => setState(previous => ({...previous, ...values})));
-    return h(DataTable, {...state, onSearchChange(value) {
-      requests.push(value);
-      if (value === 'Alpha') setState(previous => ({...previous, searchQuery: 'alpha'}));
-    }});
+    return h(DataTable, {
+      ...state,
+      onSearchChange(value) {
+        requests.push(value);
+        if (value === 'Alpha') setState(previous => ({...previous, searchQuery: 'alpha'}));
+      },
+      onSortChange(sort) {
+        sortRequests.push(sort);
+        if (sort.direction === 'descending') setState(previous => ({...previous, sortState: sort}));
+      },
+    });
   }
   try {
     await act(async () => { app = hydrateRoot(root, h(DataTable, props), {onRecoverableError: error => errors.push(error)}); });
@@ -131,6 +196,7 @@ async function verifyReact(DataTable, ViewState) {
     });
     assert.equal(controlledRoot.firstElementChild, existingControlled);
     await verifyControlledSearch(controlledRoot, edit, values => update(values), requests);
+    await verifyControlledSort(controlledRoot, node => act(async () => node.click()), values => update(values), sortRequests);
 
     let attempts = 0;
     await act(async () => app.render(h(ViewState, {state: 'error', onRetry: () => attempts++})));
@@ -195,18 +261,27 @@ async function verifySolidControlled(payload) {
   const [state, setState] = createSignal(controlledProps);
   const update = values => setState(previous => ({...previous, ...values}));
   const requests = [];
+  const sortRequests = [];
   const dispose = hydrate(() => createComponent(DataTable, {
     ...controlledProps,
+    get columns() {return state().columns;},
     get rows() {return state().rows;},
     get searchQuery() {return state().searchQuery;},
     get searchMode() {return state().searchMode;},
+    get sortMode() {return state().sortMode;},
+    get sortState() {return state().sortState;},
     onSearchChange(value) {
       requests.push(value);
       if (value === 'Alpha') update({searchQuery: 'alpha'});
     },
+    onSortChange(sort) {
+      sortRequests.push(sort);
+      if (sort.direction === 'descending') update({sortState: sort});
+    },
   }), root);
   assert.equal(root.firstElementChild, existing);
   await verifyControlledSearch(root, solidInput, update, requests);
+  await verifyControlledSort(root, node => node.click(), update, sortRequests);
   dispose();
   window.close();
 }
@@ -215,7 +290,7 @@ if (process.argv.includes('--client')) {
   const payload = JSON.parse(readFileSync(0, 'utf8'));
   if (payload.controlled) {
     await verifySolidControlled(payload);
-    console.log('Solid DataTable controlled and manual search hydration passed');
+    console.log('Solid DataTable controlled and manual search and sort hydration passed');
   } else {
     await verifySolidClient(payload);
     console.log('Solid DataTable hydration, sorting, filtering, grouping, details and view states passed');
@@ -240,6 +315,9 @@ if (process.argv.includes('--client')) {
   for (const [component, attributes] of [
     ['DataTable', controlledProps],
     ['DataTable', {...controlledProps, searchQuery: 'remote match', searchMode: 'manual'}],
+    ['DataTable', {...props, sortState: ascending}],
+    ['DataTable', {...props, sortMode: 'manual'}],
+    ['DataTable', {...props, rows: interleaved, sortState: ascending, sortMode: 'manual'}],
     ['Badge', {tone: 'warning', children: 'Review'}],
     ['Panel', {title: 'Example', headingLevel: 4, actions: 0, children: 'Body'}],
     ['EmptyState', {title: 'No data', description: 'Select a filter'}],
@@ -253,11 +331,15 @@ if (process.argv.includes('--client')) {
       semanticTree(a.window.document.querySelector('#root').firstElementChild),
       semanticTree(b.window.document.querySelector('#root').firstElementChild),
     );
+    if (component === 'DataTable') {
+      assert.equal(a.window.document.querySelector('.ts-data-table-sort'), null);
+      assert.equal(a.window.document.querySelector('[aria-sort]')?.getAttribute('aria-sort'), attributes.sortState?.direction);
+    }
     a.window.close();
     b.window.close();
   }
   const controlledHTML = renderToString(() => createComponent(solid.DataTable, {
-    ...controlledProps, onSearchChange() {},
+    ...controlledProps, onSearchChange() {}, onSortChange() {},
   }));
   for (const fixture of [
     {...controlledProps, searchLabel: undefined},
@@ -272,7 +354,7 @@ if (process.argv.includes('--client')) {
     }
   }
   await verifyReact(react.DataTable, react.ViewState);
-  console.log('React DataTable hydration, sorting, filtering, grouping, details, controlled search and view states passed');
+  console.log('React DataTable hydration, controlled search and sort, grouping, details and view states passed');
   runClientProof(import.meta.url, {html: solidHTML, bootstrap: generateHydrationScript()});
   runClientProof(import.meta.url, {html: controlledHTML, bootstrap: generateHydrationScript(), controlled: true});
 }

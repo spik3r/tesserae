@@ -38,7 +38,7 @@ var _tmpl$ = /*#__PURE__*/_$template(`<button type=button class=ts-data-table-de
 import { createMemo, createSignal, For, Index, Show } from 'solid-js';
 import { Dynamic } from 'solid-js/web';
 import { metricHeadingTag } from '../common/validation.js';
-import { hasContent, nextSort, tableEntries, tableSearchCount, tableSections, toggleDetail, viewTitles } from '../common/ui-data.js';
+import { activeTableSort, hasContent, nextSort, tableEntries, tableSearchCount, tableSections, toggleDetail, viewTitles } from '../common/ui-data.js';
 function DataRow(props) {
   const detail = createMemo(() => props.getRowDetail?.(props.entry.row));
   const available = () => hasContent(detail());
@@ -147,12 +147,16 @@ function DataRow(props) {
 }
 export function DataTable(props) {
   const [localQuery, setLocalQuery] = createSignal('');
-  const [sort, setSort] = createSignal(null);
+  const [localSort, setLocalSort] = createSignal(null);
   const [expanded, setExpanded] = createSignal(new Set());
-  const manual = () => props.searchMode === 'manual';
-  const filter = () => manual() ? '' : props.searchQuery ?? (props.searchLabel ? localQuery() : '');
+  const manualSearch = () => props.searchMode === 'manual';
+  const manualSort = () => props.sortMode === 'manual';
+  const controlledSort = () => manualSort() || props.sortState !== undefined;
+  const canSort = () => !controlledSort() || !!props.onSortChange;
+  const filter = () => manualSearch() ? '' : props.searchQuery ?? (props.searchLabel ? localQuery() : '');
+  const sort = createMemo(() => activeTableSort(props.columns, controlledSort() ? props.sortState : localSort()));
   const entries = createMemo(() => tableEntries(props.rows, props.columns, props.getRowId, props.getRowGroup));
-  const sections = createMemo(() => tableSections(entries(), props.columns, filter(), sort()));
+  const sections = createMemo(() => tableSections(entries(), props.columns, filter(), sort(), manualSort()));
   const count = createMemo(() => sections().reduce((total, section) => total + section.rows.length, 0));
   const span = () => props.columns.length + Number(!!props.getRowDetail) + Number(!!props.getRowActions);
   const detailLabel = () => props.detailLabel ?? 'Details';
@@ -163,6 +167,11 @@ export function DataTable(props) {
     props.onSearchChange?.(next);
     // Restore the host value when an edit is declined or transformed.
     if (props.searchQuery !== undefined && input.value !== props.searchQuery) input.value = props.searchQuery;
+  }
+  function changeSort(id) {
+    const next = nextSort(sort(), id);
+    if (!controlledSort()) setLocalSort(next);
+    props.onSortChange?.(next);
   }
   return (() => {
     var _el$11 = _$getNextElement(_tmpl$9),
@@ -194,7 +203,7 @@ export function DataTable(props) {
           _el$17 = _el$13.nextSibling;
         _$insert(_el$13, () => props.searchLabel, _el$16, _co$4);
         _el$14.$$input = changeSearch;
-        _$insert(_el$17, () => tableSearchCount(count(), props.rows.length, manual()));
+        _$insert(_el$17, () => tableSearchCount(count(), props.rows.length, manualSearch()));
         _$effect(() => _$setProperty(_el$14, "readOnly", props.searchQuery !== undefined && !props.onSearchChange));
         _$effect(() => _$setProperty(_el$14, "value", props.searchQuery ?? localQuery()));
         _$runHydrationEvents();
@@ -220,14 +229,14 @@ export function DataTable(props) {
         var _el$35 = _$getNextElement(_tmpl$1);
         _$insert(_el$35, _$createComponent(Show, {
           get when() {
-            return column.sortable;
+            return _$memo(() => !!column.sortable)() && canSort();
           },
           get fallback() {
             return column.label;
           },
           get children() {
             var _el$36 = _$getNextElement(_tmpl$0);
-            _el$36.$$click = () => setSort(current => nextSort(current, column.id));
+            _el$36.$$click = () => changeSort(column.id);
             _$insert(_el$36, () => column.label);
             _$runHydrationEvents();
             return _el$36;

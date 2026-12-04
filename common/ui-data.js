@@ -27,21 +27,33 @@ export function tableEntries(rows, columns, getRowId, getRowGroup) {
   });
 }
 
-export function tableSections(entries, columns, query, sort) {
+export function activeTableSort(columns, sort) {
+  if (sort?.direction !== 'ascending' && sort?.direction !== 'descending') return null;
+  return columns.some(column => column.id === sort.id && column.sortable) ? sort : null;
+}
+
+export function tableSections(entries, columns, query, sort, manualSort) {
   const term = query.trim().toLowerCase();
-  const grouped = new Map();
+  const groups = new Map();
+  const sections = [];
   for (const entry of entries) {
     if (term && !entry.values.some(value => value !== null && String(value).toLowerCase().includes(term))) continue;
-    if (!grouped.has(entry.group)) grouped.set(entry.group, []);
-    grouped.get(entry.group).push(entry);
+    const section = manualSort ? sections.at(-1) : groups.get(entry.group);
+    if (section && section.name === entry.group) {
+      section.rows.push(entry);
+    } else {
+      const next = {name: entry.group, rows: [entry]};
+      sections.push(next);
+      if (!manualSort) groups.set(entry.group, next);
+    }
   }
-  const column = columns.findIndex(item => item.id === sort?.id && item.sortable);
-  return Array.from(grouped, ([name, rows]) => {
-    if (column !== -1) {
+  const column = manualSort ? -1 : columns.findIndex(item => item.id === sort?.id && item.sortable);
+  if (column !== -1) {
+    for (const {rows} of sections) {
       rows.sort((a, b) => compare(a.values[column], b.values[column], sort.direction === 'descending') || a.index - b.index);
     }
-    return {name, rows};
-  });
+  }
+  return sections;
 }
 
 export function tableSearchCount(count, rowCount, manual) {

@@ -1,6 +1,6 @@
 import { createElement as h, Fragment, useMemo, useState } from 'react';
 import { metricHeadingTag } from '../common/validation.js';
-import { hasContent, nextSort, tableEntries, tableSearchCount, tableSections, toggleDetail, viewTitles } from '../common/ui-data.js';
+import { activeTableSort, hasContent, nextSort, tableEntries, tableSearchCount, tableSections, toggleDetail, viewTitles } from '../common/ui-data.js';
 
 function DataRow({entry, columns, id, detailLabel, span, getRowDetail, getRowActions, expanded, onToggle}) {
   const detail = getRowDetail?.(entry.row);
@@ -27,15 +27,20 @@ function DataRow({entry, columns, id, detailLabel, span, getRowDetail, getRowAct
 
 export function DataTable({
   id, caption, columns, rows, getRowId, getRowDetail, getRowGroup, getRowActions, actionsLabel = 'Actions',
-  searchLabel, searchQuery, onSearchChange, searchMode, emptyLabel = 'No results', detailLabel = 'Details', layout,
+  searchLabel, searchQuery, onSearchChange, searchMode, sortState, onSortChange, sortMode,
+  emptyLabel = 'No results', detailLabel = 'Details', layout,
 }) {
   const [localQuery, setLocalQuery] = useState('');
-  const [sort, setSort] = useState(null);
+  const [localSort, setLocalSort] = useState(null);
   const [expanded, setExpanded] = useState(() => new Set());
-  const manual = searchMode === 'manual';
-  const filter = manual ? '' : searchQuery ?? (searchLabel ? localQuery : '');
+  const manualSearch = searchMode === 'manual';
+  const manualSort = sortMode === 'manual';
+  const controlledSort = manualSort || sortState !== undefined;
+  const canSort = !controlledSort || !!onSortChange;
+  const filter = manualSearch ? '' : searchQuery ?? (searchLabel ? localQuery : '');
+  const sort = activeTableSort(columns, controlledSort ? sortState : localSort);
   const entries = useMemo(() => tableEntries(rows, columns, getRowId, getRowGroup), [rows, columns, getRowId, getRowGroup]);
-  const sections = useMemo(() => tableSections(entries, columns, filter, sort), [entries, columns, filter, sort]);
+  const sections = useMemo(() => tableSections(entries, columns, filter, sort, manualSort), [entries, columns, filter, sort, manualSort]);
   const count = sections.reduce((total, section) => total + section.rows.length, 0);
   const span = columns.length + Number(!!getRowDetail) + Number(!!getRowActions);
 
@@ -45,12 +50,17 @@ export function DataTable({
     onSearchChange?.(next);
   }
 
+  function changeSort(id) {
+    if (!controlledSort) setLocalSort(current => nextSort(current, id));
+    onSortChange?.(nextSort(sort, id));
+  }
+
   return h('div', {className: 'ts-data-table', 'data-layout': layout === 'fit' ? 'fit' : undefined},
     searchLabel && h('div', {className: 'ts-data-table-tools'},
       h('label', null, searchLabel,
         h('input', {type: 'search', value: searchQuery ?? localQuery, readOnly: searchQuery !== undefined && !onSearchChange,
           onChange: changeSearch})),
-      h('output', {className: 'ts-data-table-count'}, tableSearchCount(count, rows.length, manual))),
+      h('output', {className: 'ts-data-table-count'}, tableSearchCount(count, rows.length, manualSearch))),
     h('div', {className: 'ts-table-scroll', role: 'region', 'aria-label': caption, tabIndex: 0},
       h('table', null,
         h('caption', null, caption),
@@ -58,12 +68,14 @@ export function DataTable({
           getRowDetail && h('th', {scope: 'col', className: 'ts-data-table-disclosure'}, detailLabel),
           columns.map(column => h('th', {key: column.id, scope: 'col',
             'aria-sort': column.sortable && sort?.id === column.id ? sort.direction : undefined},
-          column.sortable
-            ? h('button', {type: 'button', className: 'ts-data-table-sort', onClick: () => setSort(current => nextSort(current, column.id))}, column.label)
+          column.sortable && canSort
+            ? h('button', {type: 'button', className: 'ts-data-table-sort', onClick: () => changeSort(column.id)}, column.label)
             : column.label)),
           getRowActions ? h('th', {scope: 'col', className: 'ts-data-table-actions'}, actionsLabel) : null)),
         count === 0 ? h('tbody', null, h('tr', null, h('td', {colSpan: span}, emptyLabel))) :
-          sections.map(({name, rows}) => h('tbody', {key: name === undefined ? 'ungrouped' : `group:${name}`, 'aria-label': name},
+          sections.map(({name, rows}) => h('tbody', {
+            key: manualSort ? `run:${rows[0].id}` : name === undefined ? 'ungrouped' : `group:${name}`, 'aria-label': name,
+          },
             name !== undefined && h('tr', {className: 'ts-data-table-group'}, h('th', {scope: 'rowgroup', colSpan: span}, name)),
             rows.map(entry => h(DataRow, {key: entry.id, entry, columns, id, detailLabel, span, getRowDetail, getRowActions, expanded,
               onToggle: rowId => setExpanded(current => toggleDetail(current, rowId)),

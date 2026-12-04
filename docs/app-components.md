@@ -242,7 +242,20 @@ Omit `searchLabel` to use your own search input with `searchQuery`.
 For server search, set `searchMode="manual"` and supply the returned rows.
 The table displays those rows without applying a second search. Its search
 status reports how many rows are shown, while the host owns the full result
-count. Column sorting still applies to the supplied rows.
+count.
+
+Sortable columns order the supplied rows by default. Pass `sortState` and
+`onSortChange` to move sorting into app state. The callback receives the
+requested `{id, direction}`, and the heading announces the committed state.
+Pass `null` to clear the sort. Column IDs absent from the current sortable
+columns are ignored. For a read-only host-controlled sort, omit
+`onSortChange` to display plain column headings.
+
+Set `sortMode="manual"` to keep the host's row order. Use the requested sort
+to fetch the next page, then pass the sort used for the displayed rows as
+`sortState`. In manual mode, the heading announces a sort only when the host
+supplies one. Consecutive rows with the same group share a heading. A group
+that occurs again later in the page gets another heading.
 
 Use `Pagination` with a one-based page number and the total page count.
 It shows the first page, last page, and nearby pages even when the full
@@ -253,12 +266,14 @@ displayed rows or fetches them from the server.
 <AppliedFilters items={activeFilters} onRemove={removeFilter}
   onClear={clearFilters} />
 <DataTable {...tableProps} rows={visibleRows} searchLabel="Search equipment"
-  searchQuery={query} onSearchChange={updateQuery} searchMode="manual" />
+  searchQuery={query} onSearchChange={updateQuery} searchMode="manual"
+  sortState={committedSort} onSortChange={requestSort} sortMode="manual" />
 <Pagination label="Equipment pages" page={page}
   totalPages={totalPages} onPageChange={setPage} />
 ```
 
-Use the host's query to fetch each page and choose which rows go into CSV.
+Use the host's query and sort to fetch each page and choose which rows go
+into CSV.
 
 Give each filter a stable `id` and a visible `label`, such as “Status:
 Ready”. Removing a filter calls the host with its ID. After keyboard

@@ -1,7 +1,7 @@
 import { createMemo, createSignal, For, Index, Show } from 'solid-js';
 import { Dynamic } from 'solid-js/web';
 import { metricHeadingTag } from '../common/validation.js';
-import { hasContent, nextSort, tableEntries, tableSearchCount, tableSections, toggleDetail, viewTitles } from '../common/ui-data.js';
+import { activeTableSort, hasContent, nextSort, tableEntries, tableSearchCount, tableSections, toggleDetail, viewTitles } from '../common/ui-data.js';
 
 function DataRow(props) {
   const detail = createMemo(() => props.getRowDetail?.(props.entry.row));
@@ -39,12 +39,16 @@ function DataRow(props) {
 
 export function DataTable(props) {
   const [localQuery, setLocalQuery] = createSignal('');
-  const [sort, setSort] = createSignal(null);
+  const [localSort, setLocalSort] = createSignal(null);
   const [expanded, setExpanded] = createSignal(new Set());
-  const manual = () => props.searchMode === 'manual';
-  const filter = () => manual() ? '' : props.searchQuery ?? (props.searchLabel ? localQuery() : '');
+  const manualSearch = () => props.searchMode === 'manual';
+  const manualSort = () => props.sortMode === 'manual';
+  const controlledSort = () => manualSort() || props.sortState !== undefined;
+  const canSort = () => !controlledSort() || !!props.onSortChange;
+  const filter = () => manualSearch() ? '' : props.searchQuery ?? (props.searchLabel ? localQuery() : '');
+  const sort = createMemo(() => activeTableSort(props.columns, controlledSort() ? props.sortState : localSort()));
   const entries = createMemo(() => tableEntries(props.rows, props.columns, props.getRowId, props.getRowGroup));
-  const sections = createMemo(() => tableSections(entries(), props.columns, filter(), sort()));
+  const sections = createMemo(() => tableSections(entries(), props.columns, filter(), sort(), manualSort()));
   const count = createMemo(() => sections().reduce((total, section) => total + section.rows.length, 0));
   const span = () => props.columns.length + Number(!!props.getRowDetail) + Number(!!props.getRowActions);
   const detailLabel = () => props.detailLabel ?? 'Details';
@@ -58,13 +62,19 @@ export function DataTable(props) {
     if (props.searchQuery !== undefined && input.value !== props.searchQuery) input.value = props.searchQuery;
   }
 
+  function changeSort(id) {
+    const next = nextSort(sort(), id);
+    if (!controlledSort()) setLocalSort(next);
+    props.onSortChange?.(next);
+  }
+
   return (
     <div class="ts-data-table" data-layout={props.layout === 'fit' ? 'fit' : undefined}>
       <Show when={props.searchLabel}>
         <div class="ts-data-table-tools">
           <label>{props.searchLabel}<input type="search" value={props.searchQuery ?? localQuery()}
             readOnly={props.searchQuery !== undefined && !props.onSearchChange} onInput={changeSearch} /></label>
-          <output class="ts-data-table-count">{tableSearchCount(count(), props.rows.length, manual())}</output>
+          <output class="ts-data-table-count">{tableSearchCount(count(), props.rows.length, manualSearch())}</output>
         </div>
       </Show>
       <div class="ts-table-scroll" role="region" aria-label={props.caption} tabIndex="0">
@@ -74,8 +84,8 @@ export function DataTable(props) {
             <Show when={props.getRowDetail}><th scope="col" class="ts-data-table-disclosure">{detailLabel()}</th></Show>
             <For each={props.columns}>{column =>
               <th scope="col" aria-sort={column.sortable && sort()?.id === column.id ? sort().direction : undefined}>
-                <Show when={column.sortable} fallback={column.label}>
-                  <button type="button" class="ts-data-table-sort" onClick={() => setSort(current => nextSort(current, column.id))}>
+                <Show when={column.sortable && canSort()} fallback={column.label}>
+                  <button type="button" class="ts-data-table-sort" onClick={() => changeSort(column.id)}>
                     {column.label}
                   </button>
                 </Show>
