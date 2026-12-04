@@ -99,8 +99,23 @@ npm run check:framework-styles
 The packed UI check extracts the package into a temporary consumer, reuses
 the installed test dependencies and runs offline. It verifies the public
 React and Solid app entries, the archived stylesheet and the public type
-declarations. It also mounts a small Solid view in jsdom using the browser
-condition.
+declarations. It mounts both adapters in jsdom and resolves Solid's client
+entry using the browser condition.
+
+### Replay a paged collection
+
+Run `npm run test:packed-ui` to replay the fictional workshop supplies
+collection through both adapters. The [shared fixture](../scripts/fixtures/packed-ui-consumer.mts)
+uses a local mock in place of a Foundry page endpoint. The mock supplies
+one page of results for the host's query and sort. For example, the hidden
+keyword `floor protection` can return Cutting mats although the keyword
+doesn't appear in the table. Changing the query or sort returns to page one.
+
+The replay checks that a selected ID survives a page change and that an
+ineligible record keeps its disabled checkbox. **Download selected eligible
+rows on this page** exports only the rows that meet all three conditions,
+in displayed order. The test checks the resulting CSV bytes, including the
+header by itself when the export has no rows.
 
 For a self-contained HTML file, use the [Node CLI](../html/README.md#json-command-line-interface)
 with the same JSON fixture.
