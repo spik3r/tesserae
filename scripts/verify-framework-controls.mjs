@@ -73,6 +73,8 @@ console.log('Both framework UI exports render native form, button, and frame con
 const defaults = renderSolid(() => [
   createComponent(solid.Input, {id: 'initial-value', label: 'Default input', defaultValue: 'preset'}),
   createComponent(solid.Textarea, {id: 'initial-notes', label: 'Default textarea', defaultValue: '\nA < B'}),
+  createComponent(solid.Input, {id: 'controlled-value', name: 'title', label: 'Controlled input', value: 'initial'}),
+  createComponent(solid.Textarea, {id: 'controlled-notes', name: 'notes', label: 'Controlled textarea', value: '\nInitial\nnotes'}),
 ]);
 runClientProof(new URL('./verify-solid-controls-client.mjs', import.meta.url), {
   html: `<form>${defaults}</form>`, bootstrap: generateHydrationScript(),

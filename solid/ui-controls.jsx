@@ -41,16 +41,17 @@ function TextControl(props) {
   const initialValue = local.value ?? local.defaultValue;
   const controlled = local.value !== undefined;
   const live = () => controlled ? {value: local.value} : {};
+  const resetDefault = () => (controlled ? local.value : initialValue) ?? '';
   const attrs = () => fieldAttributes(local.id, local.description, local.error,
     local['aria-describedby'], local['aria-invalid']);
   return <Field id={local.id} label={local.label} description={local.description} error={local.error}>
     {local.tag === 'input'
       ? isServer
         ? <input {...rest} {...attrs()} class="ts-input" value={initialValue} />
-        : <input {...rest} {...attrs()} class="ts-input" prop:defaultValue={initialValue ?? ''} {...live()} />
+        : <input {...rest} {...attrs()} class="ts-input" prop:defaultValue={resetDefault()} {...live()} />
       : isServer
         ? <textarea {...rest} {...attrs()} class="ts-input">{textareaText(initialValue)}</textarea>
-        : <textarea {...rest} {...attrs()} class="ts-input" prop:defaultValue={initialValue ?? ''} {...live()} />}
+        : <textarea {...rest} {...attrs()} class="ts-input" prop:defaultValue={resetDefault()} {...live()} />}
   </Field>;
 }
 
