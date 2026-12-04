@@ -1,5 +1,6 @@
 import { mountFloatingMenu } from '../common/ui-menu.js';
-import {createElement as h, useEffect, useId, useRef, useState} from 'react';
+import { mountTooltipPlacement } from '../common/ui-tooltip.js';
+import {createElement as h, useEffect, useId, useLayoutEffect, useRef, useState} from 'react';
 
 function Modal({open, onOpenChange, title, children, closeLabel = 'Close', side}) {
   const dialog = useRef(null);
@@ -196,6 +197,7 @@ export function Tabs({id, label = 'Tabs', items, value, onValueChange}) {
 export function Tooltip({id, label, text}) {
   requireId(id);
   const trigger = useRef(null);
+  const panel = useRef(null);
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
   const [dismissed, setDismissed] = useState(false);
@@ -205,9 +207,10 @@ export function Tooltip({id, label, text}) {
     if (!hovered && !focused) setDismissed(false);
   }, [hovered, focused]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!visible) return;
     const document = trigger.current.ownerDocument;
+    const unmount = mountTooltipPlacement(panel.current, trigger.current);
     function dismiss(event) {
       if (event.key !== 'Escape') return;
       if (document.activeElement === trigger.current) {
@@ -217,7 +220,10 @@ export function Tooltip({id, label, text}) {
       setDismissed(true);
     }
     document.addEventListener('keydown', dismiss, true);
-    return () => document.removeEventListener('keydown', dismiss, true);
+    return () => {
+      document.removeEventListener('keydown', dismiss, true);
+      unmount();
+    };
   }, [visible]);
 
   return h('span', {className: 'ts-tooltip', onPointerEnter: () => setHovered(true), onPointerLeave: () => setHovered(false)},
@@ -225,7 +231,7 @@ export function Tooltip({id, label, text}) {
       ref: trigger, type: 'button', className: 'ts-tooltip-trigger', 'aria-describedby': id,
       onFocus: () => setFocused(true), onBlur: () => setFocused(false),
     }, label),
-    h('span', {id, role: 'tooltip', className: 'ts-tooltip-content', hidden: !visible}, text));
+    h('span', {ref: panel, id, role: 'tooltip', className: 'ts-tooltip-content', hidden: !visible}, text));
 }
 
 export function RowActionMenu({rowLabel, items, label = 'Actions'}) {
