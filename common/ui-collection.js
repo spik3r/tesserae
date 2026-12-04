@@ -50,6 +50,22 @@ export function paginationPages(page, totalPages) {
   return {current, pages: [1, null, current - 1, current, current + 1, null, totalPages]};
 }
 
+export function rememberPaginationStep(control, from, destination) {
+  return control.ownerDocument.activeElement === control ? {control, from, destination} : null;
+}
+
+export function restorePaginationFocus(request, current) {
+  if (!request) return null;
+  const {control, from, destination} = request;
+  if (current === from && !control.disabled) return request;
+  const {activeElement, body} = control.ownerDocument;
+  // Disabling the focused step can move focus to the body before the DOM update finishes.
+  if (current === destination && control.disabled && (activeElement === control || activeElement === body)) {
+    control.closest('.ts-pagination')?.querySelector('button[aria-current="page"]')?.focus({preventScroll: true});
+  }
+  return null;
+}
+
 export function pageLabel(page) {
   return `Page ${page}`;
 }

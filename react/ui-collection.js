@@ -1,7 +1,8 @@
 import {
-  downloadCollectionCsv, focusAfterFilterAction, pageLabel, paginationPages, removeFilterLabel, toggleRecordGroups,
+  downloadCollectionCsv, focusAfterFilterAction, pageLabel, paginationPages, rememberPaginationStep,
+  removeFilterLabel, restorePaginationFocus, toggleRecordGroups,
 } from '../common/ui-collection.js';
-import { createElement as h, useState } from 'react';
+import { createElement as h, useLayoutEffect, useRef, useState } from 'react';
 import { metricHeadingTag } from '../common/validation.js';
 
 export function OverviewLayout({header, summary, context, children}) {
@@ -75,21 +76,38 @@ export function Pagination({
   getPageLabel = pageLabel,
 }) {
   const model = paginationPages(page, totalPages);
+  const current = model?.current;
+  const pendingFocus = useRef(null);
+  useLayoutEffect(() => {
+    pendingFocus.current = restorePaginationFocus(pendingFocus.current, current);
+  }, [current, totalPages]);
   if (!model) return null;
-  const {current, pages} = model;
-  function button(text, destination, disabled, name, isCurrent) {
-    return h('button', {type: 'button', className: 'ts-button', disabled,
-      'aria-label': name, 'aria-current': isCurrent ? 'page' : undefined,
+
+  function step(text, destination, disabled) {
+    return h('li', null, h('button', {type: 'button', className: 'ts-button', disabled,
+      onClick(event) {
+        pendingFocus.current = rememberPaginationStep(event.currentTarget, current, destination);
+        onPageChange(destination);
+      },
+      onBlur(event) {
+        if (!event.currentTarget.disabled) pendingFocus.current = null;
+      },
+    }, text));
+  }
+
+  function pageButton(destination) {
+    return h('button', {type: 'button', className: 'ts-button',
+      'aria-label': getPageLabel(destination), 'aria-current': destination === current ? 'page' : undefined,
       onClick() { if (destination !== current) onPageChange(destination); },
-    }, text);
+    }, destination);
   }
   return h('nav', {className: 'ts-pagination', 'aria-label': label},
     h('ul', null,
-      h('li', null, button(previousLabel, current - 1, current === 1)),
-      pages.map((destination, index) => destination === null
+      step(previousLabel, current - 1, current === 1),
+      model.pages.map((destination, index) => destination === null
         ? h('li', {key: `gap-${index}`, className: 'ts-pagination-gap', 'aria-hidden': true}, '…')
-        : h('li', {key: destination}, button(destination, destination, false, getPageLabel(destination), destination === current))),
-      h('li', null, button(nextLabel, current + 1, current === totalPages))));
+        : h('li', {key: destination}, pageButton(destination))),
+      step(nextLabel, current + 1, current === totalPages)));
 }
 
 export function AppliedFilters({

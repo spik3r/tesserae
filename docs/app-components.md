@@ -304,6 +304,8 @@ Use `Pagination` with a one-based page number and the total page count.
 It shows the first page, last page, and nearby pages even when the full
 collection is large. The host owns the active page and supplies the
 displayed rows or fetches them from the server.
+When a focused Previous or Next button reaches a boundary and becomes
+disabled, focus moves to the current page button.
 
 ```jsx
 <AppliedFilters items={activeFilters} onRemove={removeFilter}
