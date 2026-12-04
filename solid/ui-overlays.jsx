@@ -46,6 +46,7 @@ export function ActionMenu(props) {
   const triggerId = createUniqueId();
   const menuId = createUniqueId();
   const [open, setOpen] = createSignal(false);
+  const itemsById = createMemo(() => new Map(props.items.map(item => [item.id, item])));
   let root;
   let trigger;
   let menu;
@@ -139,14 +140,17 @@ export function ActionMenu(props) {
       <div ref={menu} id={menuId} role="menu" class="ts-action-menu-list" hidden={!open()}
         aria-labelledby={triggerId} onKeyDown={menuKey}
         popover={props.floating ? 'manual' : undefined} data-floating={props.floating ? '' : undefined}>
-        <For each={props.items}>{item => (
-          <button type="button" role="menuitem" tabindex="-1" class="ts-action-menu-item"
-            aria-disabled={item.disabled || undefined} onClick={() => {
-              if (item.disabled) return;
+        <For each={[...itemsById().keys()]}>{id => {
+          // Keep the old item readable until the keyed list disposes it on removal.
+          const item = createMemo(previous => itemsById().get(id) ?? previous);
+          return <button type="button" role="menuitem" tabindex="-1" class="ts-action-menu-item"
+            aria-disabled={item().disabled || undefined} onClick={() => {
+              const action = item();
+              if (action.disabled) return;
               closeAndFocus();
-              item.onSelect();
-            }}>{item.label}</button>
-        )}</For>
+              action.onSelect();
+            }}>{item().label}</button>;
+        }}</For>
       </div>
     </div>
   );

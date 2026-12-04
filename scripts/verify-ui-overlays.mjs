@@ -5,6 +5,7 @@ import {renderToString as renderReact} from 'react-dom/server';
 import {createComponent} from 'solid-js';
 import {generateHydrationScript, renderToString as renderSolid} from 'solid-js/web';
 import {runClientProof} from '../solid/verify-helpers.mjs';
+import {refreshMenu} from './verify-solid-action-menu-client.mjs';
 import {refreshTabs} from './verify-solid-tabs-client.mjs';
 
 const frameworks = [
@@ -73,7 +74,10 @@ for (const [name, ui, render] of frameworks) {
   console.log(`PASS: ${name} overlay server rendering and native/ARIA structure`);
 }
 
-const {Tabs} = await import('tesserae/solid/ui');
+const {ActionMenu, Tabs} = await import('tesserae/solid/ui');
+runClientProof(new URL('./verify-solid-action-menu-client.mjs', import.meta.url).href, {
+  html: renderSolid(() => createComponent(ActionMenu, refreshMenu)), bootstrap: generateHydrationScript(),
+});
 runClientProof(new URL('./verify-solid-tabs-client.mjs', import.meta.url).href, {
   html: renderSolid(() => createComponent(Tabs, refreshTabs)), bootstrap: generateHydrationScript(),
 });

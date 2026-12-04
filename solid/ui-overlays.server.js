@@ -48,6 +48,7 @@ export function ActionMenu(props) {
   const triggerId = createUniqueId();
   const menuId = createUniqueId();
   const [open, setOpen] = createSignal(false);
+  const itemsById = createMemo(() => new Map(props.items.map(item => [item.id, item])));
   let root;
   let trigger;
   let menu;
@@ -135,9 +136,13 @@ export function ActionMenu(props) {
   }
   return _$ssr(_tmpl$2, _$ssrHydrationKey(), _$ssrAttribute("id", _$escape(triggerId, true), false), _$ssrAttribute("aria-label", _$escape(props.accessibleLabel, true), false), _$ssrAttribute("disabled", props.items.length === 0, true), _$ssrAttribute("aria-expanded", _$escape(open(), true), false) + _$ssrAttribute("aria-controls", _$escape(menuId, true), false), _$escape(props.label), _$ssrAttribute("id", _$escape(menuId, true), false), _$ssrAttribute("hidden", !open(), true) + _$ssrAttribute("aria-labelledby", _$escape(triggerId, true), false) + _$ssrAttribute("popover", props.floating ? "manual" : _$escape(undefined, true), false) + _$ssrAttribute("data-floating", props.floating ? "" : _$escape(undefined, true), false), _$escape(_$createComponent(For, {
     get each() {
-      return props.items;
+      return [...itemsById().keys()];
     },
-    children: item => _$ssr(_tmpl$3, _$ssrHydrationKey(), _$ssrAttribute("aria-disabled", _$escape(item.disabled || undefined, true), false), _$escape(item.label))
+    children: id => {
+      // Keep the old item readable until the keyed list disposes it on removal.
+      const item = createMemo(previous => itemsById().get(id) ?? previous);
+      return _$ssr(_tmpl$3, _$ssrHydrationKey(), _$ssrAttribute("aria-disabled", _$escape(item().disabled || undefined, true), false), _$escape(item().label));
+    }
   })));
 }
 function requireId(id) {
