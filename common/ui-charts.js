@@ -122,6 +122,10 @@ export function timelineGeometry(points, variant = 'line') {
   }
 
   const labelIndexes = [...new Set([0, Math.floor((points.length - 1) / 2), points.length - 1])];
+  const labels = labelIndexes.map(index => ({
+    label: points[index].label,
+    percent: points.length === 1 ? 50 : index / (points.length - 1) * 100,
+  }));
   return {
     current: series('current', area),
     previous: series('previous'),
@@ -131,10 +135,14 @@ export function timelineGeometry(points, variant = 'line') {
       {value: min / 2 + max / 2, percent: 50},
       {value: min, percent: 100},
     ],
-    labels: labelIndexes.map(index => ({
-      label: points[index].label,
-      percent: points.length === 1 ? 50 : index / (points.length - 1) * 100,
-    })),
+    labels: labels.map((label, index) => {
+      const {percent} = label;
+      const left = percent - (labels[index - 1]?.percent ?? 0);
+      const right = (labels[index + 1]?.percent ?? 100) - percent;
+      // Edge labels use one half-gap; centered labels use the tighter half on both sides.
+      const maxPercent = percent === 0 ? right / 2 : percent === 100 ? left / 2 : Math.min(left, right);
+      return {...label, maxPercent: labels.length === 1 ? 100 : maxPercent};
+    }),
   };
 }
 

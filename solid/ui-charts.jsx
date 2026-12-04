@@ -114,7 +114,7 @@ function TimelinePlot(props) {
     </div>
     <div class="ts-timeline-buckets" dir="ltr">
       <For each={props.graph.labels}>{bucket =>
-        <span style={{'inset-inline-start': `${bucket.percent}%`}}
+        <span style={{'inset-inline-start': `${bucket.percent}%`, '--ts-timeline-bucket-width': `${bucket.maxPercent}%`}}
           data-edge={bucket.percent === 0 ? 'start' : bucket.percent === 100 ? 'end' : undefined}>{bucket.label}</span>
       }</For>
     </div>

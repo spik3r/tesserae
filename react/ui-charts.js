@@ -76,8 +76,9 @@ function timelinePlot(graph, formatValue) {
         graph.current.areaPath ? h('path', {className: 'ts-timeline-fill', d: graph.current.areaPath}) : null,
         timelineSeries(graph.current, 'current'),
         graph.hasPrevious ? timelineSeries(graph.previous, 'previous') : null)),
-    h('div', {className: 'ts-timeline-buckets', dir: 'ltr'}, graph.labels.map(({label, percent}) =>
-      h('span', {key: percent, style: {insetInlineStart: `${percent}%`}, 'data-edge': percent === 0 ? 'start' : percent === 100 ? 'end' : undefined}, label))));
+    h('div', {className: 'ts-timeline-buckets', dir: 'ltr'}, graph.labels.map(({label, percent, maxPercent}) =>
+      h('span', {key: percent, style: {insetInlineStart: `${percent}%`, '--ts-timeline-bucket-width': `${maxPercent}%`},
+        'data-edge': percent === 0 ? 'start' : percent === 100 ? 'end' : undefined}, label))));
 }
 
 export function TimelineChart({

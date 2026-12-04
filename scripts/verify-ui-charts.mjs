@@ -25,6 +25,19 @@ assert.equal(pieGeometry([{value: 0}, {value: -2}]).length, 0);
 assert.deepEqual(pieGeometry([{value: Number.MAX_VALUE}, {value: Number.MAX_VALUE}]).map(({offset, length}) =>
   [offset, length]), [[0, 50], [50, 50]]);
 assert.equal(timelineGeometry([]), null);
+for (const [count, positions, widths] of [
+  [1, [50], [100]],
+  [2, [0, 100], [50, 50]],
+  [3, [0, 50, 100], [25, 50, 25]],
+  [4, [0, 33.333, 100], [16.667, 33.333, 33.333]],
+  [8, [0, 42.857, 100], [21.429, 42.857, 28.571]],
+]) {
+  const labels = timelineGeometry(Array.from({length: count}, (_, index) =>
+    ({label: String(index), current: index}))).labels;
+  const round = value => Number(value.toFixed(3));
+  assert.deepEqual(labels.map(label => round(label.percent)), positions);
+  assert.deepEqual(labels.map(label => round(label.maxPercent)), widths);
+}
 
 const points = [
   {label: ':00', current: 0, previous: 8},
@@ -118,6 +131,10 @@ for (const [api, render] of [
   assert.equal(chart.querySelector('tbody tr:last-child td').textContent, '—');
   assert.equal(chart.querySelector('tbody tr:last-child td:last-child').textContent, '6');
   assert.equal(chart.querySelector('.ts-timeline-fill'), null);
+  const labels = [...chart.querySelectorAll('.ts-timeline-buckets > span')];
+  assert.deepEqual(labels.map(label => label.textContent), [':00', ':15', ':45']);
+  assert.deepEqual(labels.map(label => Number.parseFloat(label.style.getPropertyValue('--ts-timeline-bucket-width')).toFixed(3)),
+    ['16.667', '33.333', '33.333']);
   const areaChart = documentFor(render(api.TimelineChart, {
     ...timeline, variant: 'area', periods: [{...periods[1], points: areaPoints}],
   }));
