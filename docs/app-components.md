@@ -83,8 +83,7 @@ APIs take the primary pane percentage and report changes to the host.
 Pass unique row and column IDs to `DataTable`. Its search matches the
 display-independent column values. Sortable columns use stable input-order
 ties, including within named row groups. A detail slot can expose additional
-content in a full-width row. For larger remote datasets, supply the relevant
-page or query result from the host.
+content in a full-width row.
 
 The existing `tesserae/react` and `tesserae/solid` report entries continue
 to accept the deterministic presentation model. The app entries take
@@ -235,6 +234,16 @@ Pass `value` and `onValueChange` to host the selection in app state.
 
 ## Browse a filtered collection
 
+Set `searchLabel` to add a search input. By default the table owns the query
+and searches the rows you supply. Pass `searchQuery` and `onSearchChange` to
+move the query into app state. The input displays the host's current value.
+Omit `searchLabel` to use your own search input with `searchQuery`.
+
+For server search, set `searchMode="manual"` and supply the returned rows.
+The table displays those rows without applying a second search. Its search
+status reports how many rows are shown, while the host owns the full result
+count. Column sorting still applies to the supplied rows.
+
 Use `Pagination` with a one-based page number and the total page count.
 It shows the first page, last page, and nearby pages even when the full
 collection is large. The host owns the active page and supplies the
@@ -243,13 +252,16 @@ displayed rows or fetches them from the server.
 ```jsx
 <AppliedFilters items={activeFilters} onRemove={removeFilter}
   onClear={clearFilters} />
-<DataTable {...tableProps} rows={visibleRows} />
+<DataTable {...tableProps} rows={visibleRows} searchLabel="Search equipment"
+  searchQuery={query} onSearchChange={updateQuery} searchMode="manual" />
 <Pagination label="Equipment pages" page={page}
   totalPages={totalPages} onPageChange={setPage} />
 ```
 
+Use the host's query to fetch each page and choose which rows go into CSV.
+
 Give each filter a stable `id` and a visible `label`, such as “Status:
 Ready”. Removing a filter calls the host with its ID. After keyboard
 removal, focus moves to an adjacent filter if one exists. Add `onClear`
-to show a Clear all button. Reset or clamp the page in the host when a
-filter changes the result count.
+to show a Clear all button. Reset or clamp the page when a query or filter
+changes the result count.

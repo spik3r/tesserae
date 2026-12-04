@@ -14,7 +14,8 @@ export const controls = <>
   <RadioGroup name="mode" legend="Mode" options={options} value="one" onValueChange={String} />
   <CheckboxGroup name="filter" legend="Filters" options={options} value={['one']} onValueChange={Array.from} />
   <DataTable id="table" caption="Records" rows={[{id: 'one', name: 'First'}]} getRowId={row => row.id}
-    columns={[{id: 'name', label: 'Name', value: row => row.name, sortable: true}]} />
+    columns={[{id: 'name', label: 'Name', value: row => row.name, sortable: true}]}
+    searchLabel="Search records" searchQuery="first" searchMode="manual" onSearchChange={query => query.trim()} />
   <Dialog open={false} onOpenChange={Boolean} title="Details">Record detail</Dialog>
   <ActionMenu label="Actions" items={[{id: 'save', label:'Save', onSelect: () => {}}]} />
   <Tabs id="views" value="records" items={[{id: 'records', label: 'Records', content: <p>Records</p>}]} />

@@ -1,6 +1,6 @@
 import { createElement as h, Fragment, useMemo, useState } from 'react';
 import { metricHeadingTag } from '../common/validation.js';
-import { hasContent, nextSort, tableEntries, tableSections, toggleDetail, viewTitles } from '../common/ui-data.js';
+import { hasContent, nextSort, tableEntries, tableSearchCount, tableSections, toggleDetail, viewTitles } from '../common/ui-data.js';
 
 function DataRow({entry, columns, id, detailLabel, span, getRowDetail, getRowActions, expanded, onToggle}) {
   const detail = getRowDetail?.(entry.row);
@@ -27,21 +27,30 @@ function DataRow({entry, columns, id, detailLabel, span, getRowDetail, getRowAct
 
 export function DataTable({
   id, caption, columns, rows, getRowId, getRowDetail, getRowGroup, getRowActions, actionsLabel = 'Actions',
-  searchLabel, emptyLabel = 'No results', detailLabel = 'Details', layout,
+  searchLabel, searchQuery, onSearchChange, searchMode, emptyLabel = 'No results', detailLabel = 'Details', layout,
 }) {
-  const [query, setQuery] = useState('');
+  const [localQuery, setLocalQuery] = useState('');
   const [sort, setSort] = useState(null);
   const [expanded, setExpanded] = useState(() => new Set());
+  const manual = searchMode === 'manual';
+  const filter = manual ? '' : searchQuery ?? (searchLabel ? localQuery : '');
   const entries = useMemo(() => tableEntries(rows, columns, getRowId, getRowGroup), [rows, columns, getRowId, getRowGroup]);
-  const sections = useMemo(() => tableSections(entries, columns, searchLabel ? query : '', sort), [entries, columns, searchLabel, query, sort]);
+  const sections = useMemo(() => tableSections(entries, columns, filter, sort), [entries, columns, filter, sort]);
   const count = sections.reduce((total, section) => total + section.rows.length, 0);
   const span = columns.length + Number(!!getRowDetail) + Number(!!getRowActions);
+
+  function changeSearch(event) {
+    const next = event.currentTarget.value;
+    if (searchQuery === undefined) setLocalQuery(next);
+    onSearchChange?.(next);
+  }
 
   return h('div', {className: 'ts-data-table', 'data-layout': layout === 'fit' ? 'fit' : undefined},
     searchLabel && h('div', {className: 'ts-data-table-tools'},
       h('label', null, searchLabel,
-        h('input', {type: 'search', value: query, onChange: event => setQuery(event.currentTarget.value)})),
-      h('output', {className: 'ts-data-table-count'}, `${count} of ${rows.length} results`)),
+        h('input', {type: 'search', value: searchQuery ?? localQuery, readOnly: searchQuery !== undefined && !onSearchChange,
+          onChange: changeSearch})),
+      h('output', {className: 'ts-data-table-count'}, tableSearchCount(count, rows.length, manual))),
     h('div', {className: 'ts-table-scroll', role: 'region', 'aria-label': caption, tabIndex: 0},
       h('table', null,
         h('caption', null, caption),

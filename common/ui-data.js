@@ -44,6 +44,11 @@ export function tableSections(entries, columns, query, sort) {
   });
 }
 
+export function tableSearchCount(count, rowCount, manual) {
+  if (manual) return count === 1 ? '1 row shown' : `${count} rows shown`;
+  return `${count} of ${rowCount} results`;
+}
+
 export function hasContent(value) {
   return value != null && typeof value !== 'boolean';
 }
