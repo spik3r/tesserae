@@ -1,3 +1,4 @@
+import { mountFloatingMenu } from '../common/ui-menu.js';
 import {createEffect, createMemo, createSignal, createUniqueId, For, onCleanup} from 'solid-js';
 
 function Modal(props) {
@@ -52,6 +53,7 @@ export function ActionMenu(props) {
 
   createEffect(() => {
     if (!open()) return;
+    const unmount = props.floating ? mountFloatingMenu(menu, trigger) : undefined;
     const options = targets();
     (startAtEnd ? options.at(-1) : options[0])?.focus();
     const document = root.ownerDocument;
@@ -59,7 +61,10 @@ export function ActionMenu(props) {
       if (!root.contains(event.target)) setOpen(false);
     }
     document.addEventListener('pointerdown', dismiss, true);
-    onCleanup(() => document.removeEventListener('pointerdown', dismiss, true));
+    onCleanup(() => {
+      document.removeEventListener('pointerdown', dismiss, true);
+      unmount?.();
+    });
   });
 
   function openMenu(last = false) {
@@ -73,7 +78,8 @@ export function ActionMenu(props) {
   }
 
   function triggerKey(event) {
-    if (!['ArrowDown', 'ArrowUp'].includes(event.key)) return;
+    const context = props.floating && (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10'));
+    if (!context && !['ArrowDown', 'ArrowUp'].includes(event.key)) return;
     event.preventDefault();
     const last = event.key === 'ArrowUp';
     if (open()) (last ? targets().at(-1) : targets()[0])?.focus();
@@ -117,11 +123,13 @@ export function ActionMenu(props) {
     <div ref={root} class="ts-action-menu" on:focusout={event => {
       if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
     }}>
-      <button ref={trigger} id={triggerId} type="button" class="ts-action-menu-trigger"
+      <button ref={trigger} id={triggerId} type="button" class="ts-action-menu-trigger" aria-label={props.accessibleLabel}
         disabled={props.items.length === 0} aria-haspopup="menu" aria-expanded={open()} aria-controls={menuId}
-        onClick={() => open() ? setOpen(false) : openMenu()} onKeyDown={triggerKey}>{props.label}</button>
+        onClick={() => open() ? setOpen(false) : openMenu()} onKeyDown={triggerKey}
+        onContextMenu={event => { if (props.floating) { event.preventDefault(); openMenu(); } }}>{props.label}</button>
       <div ref={menu} id={menuId} role="menu" class="ts-action-menu-list" hidden={!open()}
-        aria-labelledby={triggerId} onKeyDown={menuKey}>
+        aria-labelledby={triggerId} onKeyDown={menuKey}
+        popover={props.floating ? 'manual' : undefined} data-floating={props.floating ? '' : undefined}>
         <For each={props.items}>{item => (
           <button type="button" role="menuitem" tabindex="-1" class="ts-action-menu-item"
             aria-disabled={item.disabled || undefined} onClick={() => {
@@ -227,4 +235,9 @@ export function Tooltip(props) {
       <span id={id()} role="tooltip" class="ts-tooltip-content" hidden={!visible()}>{props.text}</span>
     </span>
   );
+}
+
+export function RowActionMenu(props) {
+  const label = () => props.label ?? 'Actions';
+  return <ActionMenu label={label()} accessibleLabel={`${label()}: ${props.rowLabel}`} items={props.items} floating />;
 }

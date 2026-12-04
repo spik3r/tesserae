@@ -22,6 +22,7 @@ var _tmpl$ = /*#__PURE__*/_$template(`<dialog><header class=ts-overlay-header><h
   _tmpl$6 = /*#__PURE__*/_$template(`<button type=button role=tab class=ts-tab>`),
   _tmpl$7 = /*#__PURE__*/_$template(`<div role=tabpanel class=ts-tab-panel tabindex=0>`),
   _tmpl$8 = /*#__PURE__*/_$template(`<span class=ts-tooltip><button type=button class=ts-tooltip-trigger></button><span role=tooltip class=ts-tooltip-content>`);
+import { mountFloatingMenu } from '../common/ui-menu.js';
 import { createEffect, createMemo, createSignal, createUniqueId, For, onCleanup } from 'solid-js';
 function Modal(props) {
   let dialog;
@@ -92,6 +93,7 @@ export function ActionMenu(props) {
   const targets = () => Array.from(menu.querySelectorAll('[role="menuitem"]'));
   createEffect(() => {
     if (!open()) return;
+    const unmount = props.floating ? mountFloatingMenu(menu, trigger) : undefined;
     const options = targets();
     (startAtEnd ? options.at(-1) : options[0])?.focus();
     const document = root.ownerDocument;
@@ -99,7 +101,10 @@ export function ActionMenu(props) {
       if (!root.contains(event.target)) setOpen(false);
     }
     document.addEventListener('pointerdown', dismiss, true);
-    onCleanup(() => document.removeEventListener('pointerdown', dismiss, true));
+    onCleanup(() => {
+      document.removeEventListener('pointerdown', dismiss, true);
+      unmount?.();
+    });
   });
   function openMenu(last = false) {
     startAtEnd = last;
@@ -110,7 +115,8 @@ export function ActionMenu(props) {
     trigger.focus();
   }
   function triggerKey(event) {
-    if (!['ArrowDown', 'ArrowUp'].includes(event.key)) return;
+    const context = props.floating && (event.key === 'ContextMenu' || event.shiftKey && event.key === 'F10');
+    if (!context && !['ArrowDown', 'ArrowUp'].includes(event.key)) return;
     event.preventDefault();
     const last = event.key === 'ArrowUp';
     if (open()) (last ? targets().at(-1) : targets()[0])?.focus();else openMenu(last);
@@ -165,6 +171,12 @@ export function ActionMenu(props) {
     });
     var _ref$2 = root;
     typeof _ref$2 === "function" ? _$use(_ref$2, _el$6) : root = _el$6;
+    _el$7.$$contextmenu = event => {
+      if (props.floating) {
+        event.preventDefault();
+        openMenu();
+      }
+    };
     _el$7.$$keydown = triggerKey;
     _el$7.$$click = () => open() ? setOpen(false) : openMenu();
     var _ref$3 = trigger;
@@ -195,17 +207,26 @@ export function ActionMenu(props) {
       })()
     }));
     _$effect(_p$ => {
-      var _v$3 = props.items.length === 0,
-        _v$4 = open(),
-        _v$5 = !open();
-      _v$3 !== _p$.e && _$setProperty(_el$7, "disabled", _p$.e = _v$3);
-      _v$4 !== _p$.t && _$setAttribute(_el$7, "aria-expanded", _p$.t = _v$4);
-      _v$5 !== _p$.a && _$setProperty(_el$8, "hidden", _p$.a = _v$5);
+      var _v$3 = props.accessibleLabel,
+        _v$4 = props.items.length === 0,
+        _v$5 = open(),
+        _v$6 = !open(),
+        _v$7 = props.floating ? 'manual' : undefined,
+        _v$8 = props.floating ? '' : undefined;
+      _v$3 !== _p$.e && _$setAttribute(_el$7, "aria-label", _p$.e = _v$3);
+      _v$4 !== _p$.t && _$setProperty(_el$7, "disabled", _p$.t = _v$4);
+      _v$5 !== _p$.a && _$setAttribute(_el$7, "aria-expanded", _p$.a = _v$5);
+      _v$6 !== _p$.o && _$setProperty(_el$8, "hidden", _p$.o = _v$6);
+      _v$7 !== _p$.i && _$setAttribute(_el$8, "popover", _p$.i = _v$7);
+      _v$8 !== _p$.n && _$setAttribute(_el$8, "data-floating", _p$.n = _v$8);
       return _p$;
     }, {
       e: undefined,
       t: undefined,
-      a: undefined
+      a: undefined,
+      o: undefined,
+      i: undefined,
+      n: undefined
     });
     _$runHydrationEvents();
     return _el$6;
@@ -224,12 +245,12 @@ export function Popover(props) {
     _$insert(_el$1, () => props.label);
     _$insert(_el$10, () => props.children);
     _$effect(_p$ => {
-      var _v$6 = id(),
-        _v$7 = id(),
-        _v$8 = props.label;
-      _v$6 !== _p$.e && _$setAttribute(_el$1, "popovertarget", _p$.e = _v$6);
-      _v$7 !== _p$.t && _$setAttribute(_el$10, "id", _p$.t = _v$7);
-      _v$8 !== _p$.a && _$setAttribute(_el$10, "aria-label", _p$.a = _v$8);
+      var _v$9 = id(),
+        _v$0 = id(),
+        _v$1 = props.label;
+      _v$9 !== _p$.e && _$setAttribute(_el$1, "popovertarget", _p$.e = _v$9);
+      _v$0 !== _p$.t && _$setAttribute(_el$10, "id", _p$.t = _v$0);
+      _v$1 !== _p$.a && _$setAttribute(_el$10, "aria-label", _p$.a = _v$1);
       return _p$;
     }, {
       e: undefined,
@@ -280,16 +301,16 @@ export function Tabs(props) {
         _$addEventListener(_el$15, "focus", () => setFocused(item.id));
         _$insert(_el$15, () => item.label);
         _$effect(_p$ => {
-          var _v$9 = tabId(index()),
-            _v$0 = panelId(index()),
-            _v$1 = item.id === selected(),
-            _v$10 = item.disabled,
-            _v$11 = item.id === tabStop() ? 0 : -1;
-          _v$9 !== _p$.e && _$setAttribute(_el$15, "id", _p$.e = _v$9);
-          _v$0 !== _p$.t && _$setAttribute(_el$15, "aria-controls", _p$.t = _v$0);
-          _v$1 !== _p$.a && _$setAttribute(_el$15, "aria-selected", _p$.a = _v$1);
-          _v$10 !== _p$.o && _$setProperty(_el$15, "disabled", _p$.o = _v$10);
-          _v$11 !== _p$.i && _$setAttribute(_el$15, "tabindex", _p$.i = _v$11);
+          var _v$10 = tabId(index()),
+            _v$11 = panelId(index()),
+            _v$12 = item.id === selected(),
+            _v$13 = item.disabled,
+            _v$14 = item.id === tabStop() ? 0 : -1;
+          _v$10 !== _p$.e && _$setAttribute(_el$15, "id", _p$.e = _v$10);
+          _v$11 !== _p$.t && _$setAttribute(_el$15, "aria-controls", _p$.t = _v$11);
+          _v$12 !== _p$.a && _$setAttribute(_el$15, "aria-selected", _p$.a = _v$12);
+          _v$13 !== _p$.o && _$setProperty(_el$15, "disabled", _p$.o = _v$13);
+          _v$14 !== _p$.i && _$setAttribute(_el$15, "tabindex", _p$.i = _v$14);
           return _p$;
         }, {
           e: undefined,
@@ -310,12 +331,12 @@ export function Tabs(props) {
         var _el$16 = _$getNextElement(_tmpl$7);
         _$insert(_el$16, () => item.content);
         _$effect(_p$ => {
-          var _v$12 = panelId(index()),
-            _v$13 = tabId(index()),
-            _v$14 = item.id !== selected();
-          _v$12 !== _p$.e && _$setAttribute(_el$16, "id", _p$.e = _v$12);
-          _v$13 !== _p$.t && _$setAttribute(_el$16, "aria-labelledby", _p$.t = _v$13);
-          _v$14 !== _p$.a && _$setProperty(_el$16, "hidden", _p$.a = _v$14);
+          var _v$15 = panelId(index()),
+            _v$16 = tabId(index()),
+            _v$17 = item.id !== selected();
+          _v$15 !== _p$.e && _$setAttribute(_el$16, "id", _p$.e = _v$15);
+          _v$16 !== _p$.t && _$setAttribute(_el$16, "aria-labelledby", _p$.t = _v$16);
+          _v$17 !== _p$.a && _$setProperty(_el$16, "hidden", _p$.a = _v$17);
           return _p$;
         }, {
           e: undefined,
@@ -366,12 +387,12 @@ export function Tooltip(props) {
     _$insert(_el$18, () => props.label);
     _$insert(_el$19, () => props.text);
     _$effect(_p$ => {
-      var _v$15 = id(),
-        _v$16 = id(),
-        _v$17 = !visible();
-      _v$15 !== _p$.e && _$setAttribute(_el$18, "aria-describedby", _p$.e = _v$15);
-      _v$16 !== _p$.t && _$setAttribute(_el$19, "id", _p$.t = _v$16);
-      _v$17 !== _p$.a && _$setProperty(_el$19, "hidden", _p$.a = _v$17);
+      var _v$18 = id(),
+        _v$19 = id(),
+        _v$20 = !visible();
+      _v$18 !== _p$.e && _$setAttribute(_el$18, "aria-describedby", _p$.e = _v$18);
+      _v$19 !== _p$.t && _$setAttribute(_el$19, "id", _p$.t = _v$19);
+      _v$20 !== _p$.a && _$setProperty(_el$19, "hidden", _p$.a = _v$20);
       return _p$;
     }, {
       e: undefined,
@@ -381,4 +402,19 @@ export function Tooltip(props) {
     return _el$17;
   })();
 }
-_$delegateEvents(["click", "keydown"]);
+export function RowActionMenu(props) {
+  const label = () => props.label ?? 'Actions';
+  return _$createComponent(ActionMenu, {
+    get label() {
+      return label();
+    },
+    get accessibleLabel() {
+      return `${label()}: ${props.rowLabel}`;
+    },
+    get items() {
+      return props.items;
+    },
+    floating: true
+  });
+}
+_$delegateEvents(["click", "keydown", "contextmenu"]);

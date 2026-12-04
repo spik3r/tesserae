@@ -2,14 +2,14 @@ import { createElement as h, Fragment, useMemo, useState } from 'react';
 import { metricHeadingTag } from '../common/validation.js';
 import { hasContent, nextSort, tableEntries, tableSections, toggleDetail, viewTitles } from '../common/ui-data.js';
 
-function DataRow({entry, columns, id, detailLabel, span, getRowDetail, expanded, onToggle}) {
+function DataRow({entry, columns, id, detailLabel, span, getRowDetail, getRowActions, expanded, onToggle}) {
   const detail = getRowDetail?.(entry.row);
   const available = hasContent(detail);
   const open = available && expanded.has(entry.id);
   const detailId = `${id}-detail-${entry.index}`;
   return h(Fragment, null,
     h('tr', null,
-      getRowDetail && h('td', null, available && h('button', {
+      getRowDetail && h('td', {className: 'ts-data-table-disclosure'}, available && h('button', {
         type: 'button',
         className: 'ts-data-table-detail-toggle',
         'aria-label': `${detailLabel}: ${entry.label}`,
@@ -19,14 +19,15 @@ function DataRow({entry, columns, id, detailLabel, span, getRowDetail, expanded,
       }, detailLabel)),
       columns.map((column, index) =>
         h(column.rowHeader ? 'th' : 'td', {key: column.id, scope: column.rowHeader ? 'row' : undefined},
-          column.render ? column.render(entry.row) : String(entry.values[index] ?? '')))),
+          column.render ? column.render(entry.row) : String(entry.values[index] ?? ''))),
+      getRowActions ? h('td', {className: 'ts-data-table-actions'}, getRowActions(entry.row, String(entry.label))) : null),
     available && h('tr', {id: detailId, className: 'ts-data-table-detail-row', hidden: !open},
       h('td', {colSpan: span, className: 'ts-data-table-detail'}, open ? detail : null)));
 }
 
 export function DataTable({
-  id, caption, columns, rows, getRowId, getRowDetail, getRowGroup,
-  searchLabel, emptyLabel = 'No results', detailLabel = 'Details',
+  id, caption, columns, rows, getRowId, getRowDetail, getRowGroup, getRowActions, actionsLabel = 'Actions',
+  searchLabel, emptyLabel = 'No results', detailLabel = 'Details', layout,
 }) {
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState(null);
@@ -34,9 +35,9 @@ export function DataTable({
   const entries = useMemo(() => tableEntries(rows, columns, getRowId, getRowGroup), [rows, columns, getRowId, getRowGroup]);
   const sections = useMemo(() => tableSections(entries, columns, searchLabel ? query : '', sort), [entries, columns, searchLabel, query, sort]);
   const count = sections.reduce((total, section) => total + section.rows.length, 0);
-  const span = columns.length + Number(!!getRowDetail);
+  const span = columns.length + Number(!!getRowDetail) + Number(!!getRowActions);
 
-  return h('div', {className: 'ts-data-table'},
+  return h('div', {className: 'ts-data-table', 'data-layout': layout === 'fit' ? 'fit' : undefined},
     searchLabel && h('div', {className: 'ts-data-table-tools'},
       h('label', null, searchLabel,
         h('input', {type: 'search', value: query, onChange: event => setQuery(event.currentTarget.value)})),
@@ -45,16 +46,17 @@ export function DataTable({
       h('table', null,
         h('caption', null, caption),
         h('thead', null, h('tr', null,
-          getRowDetail && h('th', {scope: 'col'}, detailLabel),
+          getRowDetail && h('th', {scope: 'col', className: 'ts-data-table-disclosure'}, detailLabel),
           columns.map(column => h('th', {key: column.id, scope: 'col',
             'aria-sort': column.sortable && sort?.id === column.id ? sort.direction : undefined},
           column.sortable
             ? h('button', {type: 'button', className: 'ts-data-table-sort', onClick: () => setSort(current => nextSort(current, column.id))}, column.label)
-            : column.label)))),
+            : column.label)),
+          getRowActions ? h('th', {scope: 'col', className: 'ts-data-table-actions'}, actionsLabel) : null)),
         count === 0 ? h('tbody', null, h('tr', null, h('td', {colSpan: span}, emptyLabel))) :
           sections.map(({name, rows}) => h('tbody', {key: name === undefined ? 'ungrouped' : `group:${name}`, 'aria-label': name},
             name !== undefined && h('tr', {className: 'ts-data-table-group'}, h('th', {scope: 'rowgroup', colSpan: span}, name)),
-            rows.map(entry => h(DataRow, {key: entry.id, entry, columns, id, detailLabel, span, getRowDetail, expanded,
+            rows.map(entry => h(DataRow, {key: entry.id, entry, columns, id, detailLabel, span, getRowDetail, getRowActions, expanded,
               onToggle: rowId => setExpanded(current => toggleDetail(current, rowId)),
             })))))));
 }

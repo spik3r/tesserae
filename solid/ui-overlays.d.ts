@@ -21,6 +21,8 @@ export interface ActionMenuItem {
 
 export interface ActionMenuProps {
   label: string;
+  accessibleLabel?: string | undefined;
+  floating?: boolean | undefined;
   items: readonly ActionMenuItem[];
 }
 
@@ -57,3 +59,5 @@ export const ActionMenu: Component<ActionMenuProps>;
 export const Popover: Component<PopoverProps>;
 export const Tabs: Component<TabsProps>;
 export const Tooltip: Component<TooltipProps>;
+
+export function RowActionMenu(props: {rowLabel: string; label?: string | undefined; items: readonly ActionMenuItem[]}): JSX.Element;

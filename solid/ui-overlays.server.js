@@ -7,13 +7,14 @@ import { escape as _$escape } from "solid-js/web";
 import { ssrAttribute as _$ssrAttribute } from "solid-js/web";
 import { ssrHydrationKey as _$ssrHydrationKey } from "solid-js/web";
 var _tmpl$ = ["<dialog", "><header class=\"ts-overlay-header\"><h2", ">", "</h2><button type=\"button\" class=\"ts-overlay-close\">", "</button></header><div class=\"ts-overlay-body\">", "</div></dialog>"],
-  _tmpl$2 = ["<div", " class=\"ts-action-menu\"><button", " type=\"button\" class=\"ts-action-menu-trigger\"", " aria-haspopup=\"menu\"", ">", "</button><div", " role=\"menu\" class=\"ts-action-menu-list\"", ">", "</div></div>"],
+  _tmpl$2 = ["<div", " class=\"ts-action-menu\"><button", " type=\"button\" class=\"ts-action-menu-trigger\"", "", " aria-haspopup=\"menu\"", ">", "</button><div", " role=\"menu\" class=\"ts-action-menu-list\"", ">", "</div></div>"],
   _tmpl$3 = ["<button", " type=\"button\" role=\"menuitem\" tabindex=\"-1\" class=\"ts-action-menu-item\"", ">", "</button>"],
   _tmpl$4 = ["<div", " class=\"ts-popover-root\"><button type=\"button\" class=\"ts-popover-trigger\"", ">", "</button><div", " popover=\"auto\" role=\"region\" class=\"ts-popover\"", ">", "</div></div>"],
   _tmpl$5 = ["<div", " class=\"ts-tabs\"><div role=\"tablist\"", " class=\"ts-tab-list\">", "</div><!--$-->", "<!--/--></div>"],
   _tmpl$6 = ["<button", " type=\"button\" role=\"tab\" class=\"ts-tab\"", "", ">", "</button>"],
   _tmpl$7 = ["<div", " role=\"tabpanel\" class=\"ts-tab-panel\"", "", " tabindex=\"0\">", "</div>"],
   _tmpl$8 = ["<span", " class=\"ts-tooltip\"><button type=\"button\" class=\"ts-tooltip-trigger\"", ">", "</button><span", " role=\"tooltip\" class=\"ts-tooltip-content\"", ">", "</span></span>"];
+import { mountFloatingMenu } from '../common/ui-menu.js';
 import { createEffect, createMemo, createSignal, createUniqueId, For, onCleanup } from 'solid-js';
 function Modal(props) {
   let dialog;
@@ -53,6 +54,7 @@ export function ActionMenu(props) {
   const targets = () => Array.from(menu.querySelectorAll('[role="menuitem"]'));
   createEffect(() => {
     if (!open()) return;
+    const unmount = props.floating ? mountFloatingMenu(menu, trigger) : undefined;
     const options = targets();
     (startAtEnd ? options.at(-1) : options[0])?.focus();
     const document = root.ownerDocument;
@@ -60,7 +62,10 @@ export function ActionMenu(props) {
       if (!root.contains(event.target)) setOpen(false);
     }
     document.addEventListener('pointerdown', dismiss, true);
-    onCleanup(() => document.removeEventListener('pointerdown', dismiss, true));
+    onCleanup(() => {
+      document.removeEventListener('pointerdown', dismiss, true);
+      unmount?.();
+    });
   });
   function openMenu(last = false) {
     startAtEnd = last;
@@ -71,7 +76,8 @@ export function ActionMenu(props) {
     trigger.focus();
   }
   function triggerKey(event) {
-    if (!['ArrowDown', 'ArrowUp'].includes(event.key)) return;
+    const context = props.floating && (event.key === 'ContextMenu' || event.shiftKey && event.key === 'F10');
+    if (!context && !['ArrowDown', 'ArrowUp'].includes(event.key)) return;
     event.preventDefault();
     const last = event.key === 'ArrowUp';
     if (open()) (last ? targets().at(-1) : targets()[0])?.focus();else openMenu(last);
@@ -117,7 +123,7 @@ export function ActionMenu(props) {
       next.focus();
     }
   }
-  return _$ssr(_tmpl$2, _$ssrHydrationKey(), _$ssrAttribute("id", _$escape(triggerId, true), false), _$ssrAttribute("disabled", props.items.length === 0, true), _$ssrAttribute("aria-expanded", _$escape(open(), true), false) + _$ssrAttribute("aria-controls", _$escape(menuId, true), false), _$escape(props.label), _$ssrAttribute("id", _$escape(menuId, true), false), _$ssrAttribute("hidden", !open(), true) + _$ssrAttribute("aria-labelledby", _$escape(triggerId, true), false), _$escape(_$createComponent(For, {
+  return _$ssr(_tmpl$2, _$ssrHydrationKey(), _$ssrAttribute("id", _$escape(triggerId, true), false), _$ssrAttribute("aria-label", _$escape(props.accessibleLabel, true), false), _$ssrAttribute("disabled", props.items.length === 0, true), _$ssrAttribute("aria-expanded", _$escape(open(), true), false) + _$ssrAttribute("aria-controls", _$escape(menuId, true), false), _$escape(props.label), _$ssrAttribute("id", _$escape(menuId, true), false), _$ssrAttribute("hidden", !open(), true) + _$ssrAttribute("aria-labelledby", _$escape(triggerId, true), false) + _$ssrAttribute("popover", props.floating ? "manual" : _$escape(undefined, true), false) + _$ssrAttribute("data-floating", props.floating ? "" : _$escape(undefined, true), false), _$escape(_$createComponent(For, {
     get each() {
       return props.items;
     },
@@ -189,4 +195,19 @@ export function Tooltip(props) {
     onCleanup(() => document.removeEventListener('keydown', dismiss, true));
   });
   return _$ssr(_tmpl$8, _$ssrHydrationKey(), _$ssrAttribute("aria-describedby", _$escape(id(), true), false), _$escape(props.label), _$ssrAttribute("id", _$escape(id(), true), false), _$ssrAttribute("hidden", !visible(), true), _$escape(props.text));
+}
+export function RowActionMenu(props) {
+  const label = () => props.label ?? 'Actions';
+  return _$createComponent(ActionMenu, {
+    get label() {
+      return label();
+    },
+    get accessibleLabel() {
+      return `${label()}: ${props.rowLabel}`;
+    },
+    get items() {
+      return props.items;
+    },
+    floating: true
+  });
 }
