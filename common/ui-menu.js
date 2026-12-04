@@ -1,3 +1,13 @@
+export function focusMenuItem(menu, item) {
+  item.focus({preventScroll: true});
+  const top = menu.getBoundingClientRect().top + menu.clientTop;
+  const bottom = top + menu.clientHeight;
+  const rect = item.getBoundingClientRect();
+  // Reveal the focused item inside the menu without scrolling the page.
+  if (rect.top < top) menu.scrollTop += rect.top - top;
+  else if (rect.bottom > bottom) menu.scrollTop += rect.bottom - bottom;
+}
+
 export function mountFloatingMenu(menu, trigger, dismiss) {
   if (typeof menu.showPopover !== 'function') return;
   const view = trigger.ownerDocument.defaultView;

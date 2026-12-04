@@ -14,8 +14,8 @@ var _tmpl$ = ["<dialog", "><header class=\"ts-overlay-header\"><h2", ">", "</h2>
   _tmpl$6 = ["<button", " type=\"button\" role=\"tab\" class=\"ts-tab\"", "", ">", "</button>"],
   _tmpl$7 = ["<div", " role=\"tabpanel\" class=\"ts-tab-panel\"", "", " tabindex=\"0\">", "</div>"],
   _tmpl$8 = ["<span", " class=\"ts-tooltip\"><button type=\"button\" class=\"ts-tooltip-trigger\"", ">", "</button><span", " role=\"tooltip\" class=\"ts-tooltip-content\"", ">", "</span></span>"];
-import { mountFloatingMenu } from '../common/ui-menu.js';
-import { mountTooltipPlacement } from '../common/ui-tooltip.js';
+import { focusMenuItem, mountFloatingMenu } from '../common/ui-menu.js';
+import { mountAnchoredPlacement } from '../common/ui-placement.js';
 import { createEffect, createMemo, createSignal, createUniqueId, For, onCleanup } from 'solid-js';
 function Modal(props) {
   let dialog;
@@ -55,9 +55,12 @@ export function ActionMenu(props) {
   const targets = () => Array.from(menu.querySelectorAll('[role="menuitem"]'));
   createEffect(() => {
     if (!open()) return;
-    const unmount = props.floating ? mountFloatingMenu(menu, trigger, () => setOpen(false)) : undefined;
+    const unmount = props.floating ? mountFloatingMenu(menu, trigger, () => setOpen(false)) : mountAnchoredPlacement(menu, trigger, {
+      dismissOffscreen: () => setOpen(false)
+    });
+    if (!props.floating && !unmount) return;
     const options = targets();
-    (startAtEnd ? options.at(-1) : options[0])?.focus();
+    focusItem(startAtEnd ? options.at(-1) : options[0]);
     const document = root.ownerDocument;
     function dismiss(event) {
       if (!root.contains(event.target)) setOpen(false);
@@ -68,20 +71,26 @@ export function ActionMenu(props) {
       unmount?.();
     });
   });
+  function focusItem(item) {
+    if (!item) return;
+    if (props.floating) item.focus();else focusMenuItem(menu, item);
+  }
   function openMenu(last = false) {
     startAtEnd = last;
     setOpen(true);
   }
   function closeAndFocus() {
     setOpen(false);
-    trigger.focus();
+    trigger.focus({
+      preventScroll: !props.floating
+    });
   }
   function triggerKey(event) {
     const context = props.floating && (event.key === 'ContextMenu' || event.shiftKey && event.key === 'F10');
     if (!context && !['ArrowDown', 'ArrowUp'].includes(event.key)) return;
     event.preventDefault();
     const last = event.key === 'ArrowUp';
-    if (open()) (last ? targets().at(-1) : targets()[0])?.focus();else openMenu(last);
+    if (open()) focusItem(last ? targets().at(-1) : targets()[0]);else openMenu(last);
   }
   function menuKey(event) {
     const options = targets();
@@ -121,7 +130,7 @@ export function ActionMenu(props) {
     }
     if (next) {
       event.preventDefault();
-      next.focus();
+      focusItem(next);
     }
   }
   return _$ssr(_tmpl$2, _$ssrHydrationKey(), _$ssrAttribute("id", _$escape(triggerId, true), false), _$ssrAttribute("aria-label", _$escape(props.accessibleLabel, true), false), _$ssrAttribute("disabled", props.items.length === 0, true), _$ssrAttribute("aria-expanded", _$escape(open(), true), false) + _$ssrAttribute("aria-controls", _$escape(menuId, true), false), _$escape(props.label), _$ssrAttribute("id", _$escape(menuId, true), false), _$ssrAttribute("hidden", !open(), true) + _$ssrAttribute("aria-labelledby", _$escape(triggerId, true), false) + _$ssrAttribute("popover", props.floating ? "manual" : _$escape(undefined, true), false) + _$ssrAttribute("data-floating", props.floating ? "" : _$escape(undefined, true), false), _$escape(_$createComponent(For, {
@@ -185,7 +194,9 @@ export function Tooltip(props) {
   createEffect(() => {
     if (!visible()) return;
     const document = trigger.ownerDocument;
-    const unmount = mountTooltipPlacement(panel, trigger);
+    const unmount = mountAnchoredPlacement(panel, trigger, {
+      hideOffscreen: true
+    });
     function dismiss(event) {
       if (event.key !== 'Escape') return;
       if (document.activeElement === trigger) {

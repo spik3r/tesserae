@@ -97,19 +97,21 @@ checks covered the side-by-side rail and split panes, keyboard resizing,
 table filtering, native form reset, and Escape returning focus to the
 dialog opener. The page fit the viewport without horizontal overflow.
 
-To replay the row menu check in both frameworks, run this from the Tesserae
+To replay the overlay checks in both frameworks, run these from the Tesserae
 checkout after installing its test dependencies. Point to a project with
 `esbuild` and `playwright` installed and a Chromium build available to Playwright.
 
 ```sh
 node scripts/verify-floating-row-menu.mjs --deps-manifest /absolute/path/to/package.json
+node scripts/verify-action-menu-placement.mjs --deps-manifest /absolute/path/to/package.json
 node scripts/verify-tooltip-placement.mjs --deps-manifest /absolute/path/to/package.json
 ```
 
 The row menu check covers clipping, scroll position, keyboard and outside
-dismissal, and simulated browser fallback. The tooltip check covers viewport
-edges, text wrapping, hover, keyboard dismissal, scroll, and resize. The
-browser tools are optional.
+dismissal, and simulated browser fallback. The action menu check covers
+viewport edges, internal scrolling, and keyboard and outside dismissal.
+The tooltip check covers viewport edges, text wrapping, hover, keyboard
+dismissal, scroll, and resize. The browser tools are optional.
 
 ## Design a collection view
 
