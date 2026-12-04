@@ -16,10 +16,10 @@ var _tmpl$ = ["<p", " id=\"", "\" class=\"ts-field-help\">", "</p>"],
   _tmpl$8 = ["<p", ">", "</p>"],
   _tmpl$9 = ["<figure", " class=\"ts-chart-frame\"><figcaption class=\"ts-frame-heading\"><strong>", "</strong><!--$-->", "<!--/--></figcaption><!--$-->", "<!--/--><div class=\"ts-chart-content\">", "</div><!--$-->", "<!--/--></figure>"],
   _tmpl$0 = ["<section", " class=\"ts-editor-frame\"", "><!--$-->", "<!--/--><div class=\"ts-editor-content\">", "</div><!--$-->", "<!--/--></section>"];
-import { createMemo, For, Show, splitProps, untrack } from 'solid-js';
+import { createEffect, createMemo, For, on, Show, splitProps, untrack } from 'solid-js';
 import { isServer } from 'solid-js/web';
 import { layoutHref, navigationKeys as keysByOccurrence } from '../common/ui-layout.js';
-import { controlId, fieldAttributes, toggleChoice } from '../common/ui-controls.js';
+import { controlId, fieldAttributes, setSelectResetDefault, toggleChoice } from '../common/ui-controls.js';
 export function Button(props) {
   const [local, rest] = splitProps(props, ['children', 'variant', 'type', 'pressed', 'busy', 'disabled']);
   return _$ssrElement("button", _$mergeProps(rest, {
@@ -135,6 +135,9 @@ export function Textarea(props) {
   }));
 }
 export function Select(props) {
+  let select;
+  const initialValue = untrack(() => props.value);
+  createEffect(on(() => props.options, () => setSelectResetDefault(select, initialValue)));
   return _$createComponent(Field, {
     get id() {
       return props.id;

@@ -7,6 +7,7 @@ import { generateHydrationScript, renderToString as renderSolid } from 'solid-js
 import * as react from 'tesserae/react/ui';
 import * as solid from 'tesserae/solid/ui';
 import { runClientProof } from '../solid/verify-helpers.mjs';
+import { selectFixture, verifyReactSelectReset } from './verify-select-reset.mjs';
 import { binaryFixtures } from './verify-solid-binary-reset.mjs';
 import { choiceFixture } from './verify-solid-choice-refresh.mjs';
 
@@ -70,6 +71,12 @@ function verify(api, render) {
 verify(react, (Component, props) => renderReact(createElement(Component, props)));
 verify(solid, (Component, props) => renderSolid(() => createComponent(Component, props)));
 console.log('Both framework UI exports render native form, button, and frame contracts.');
+
+await verifyReactSelectReset(renderReact(createElement(react.Select, selectFixture)), react.Select);
+runClientProof(new URL('./verify-select-reset.mjs', import.meta.url).href, {
+  html: `<form>${renderSolid(() => createComponent(solid.Select, selectFixture))}</form>`,
+  bootstrap: generateHydrationScript(),
+});
 
 const defaults = renderSolid(() => [
   createComponent(solid.Input, {id: 'initial-value', label: 'Default input', defaultValue: 'preset'}),

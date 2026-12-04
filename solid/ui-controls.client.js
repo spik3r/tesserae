@@ -2,6 +2,7 @@
 import { template as _$template } from "solid-js/web";
 import { className as _$className } from "solid-js/web";
 import { setProperty as _$setProperty } from "solid-js/web";
+import { use as _$use } from "solid-js/web";
 import { getNextMarker as _$getNextMarker } from "solid-js/web";
 import { createComponent as _$createComponent } from "solid-js/web";
 import { setAttribute as _$setAttribute } from "solid-js/web";
@@ -27,10 +28,10 @@ var _tmpl$ = /*#__PURE__*/_$template(`<button>`),
   _tmpl$11 = /*#__PURE__*/_$template(`<p>`),
   _tmpl$12 = /*#__PURE__*/_$template(`<figure class=ts-chart-frame><figcaption class=ts-frame-heading><strong></strong><!$><!/></figcaption><!$><!/><div class=ts-chart-content></div><!$><!/>`),
   _tmpl$13 = /*#__PURE__*/_$template(`<section class=ts-editor-frame><!$><!/><div class=ts-editor-content></div><!$><!/>`);
-import { createMemo, For, Show, splitProps, untrack } from 'solid-js';
+import { createEffect, createMemo, For, on, Show, splitProps, untrack } from 'solid-js';
 import { isServer } from 'solid-js/web';
 import { layoutHref, navigationKeys as keysByOccurrence } from '../common/ui-layout.js';
-import { controlId, fieldAttributes, toggleChoice } from '../common/ui-controls.js';
+import { controlId, fieldAttributes, setSelectResetDefault, toggleChoice } from '../common/ui-controls.js';
 export function Button(props) {
   const [local, rest] = splitProps(props, ['children', 'variant', 'type', 'pressed', 'busy', 'disabled']);
   return (() => {
@@ -199,6 +200,9 @@ export function Textarea(props) {
   }));
 }
 export function Select(props) {
+  let select;
+  const initialValue = untrack(() => props.value);
+  createEffect(on(() => props.options, () => setSelectResetDefault(select, initialValue)));
   return _$createComponent(Field, {
     get id() {
       return props.id;
@@ -214,6 +218,8 @@ export function Select(props) {
     },
     get children() {
       var _el$13 = _$getNextElement(_tmpl$8);
+      var _ref$ = select;
+      typeof _ref$ === "function" ? _$use(_ref$, _el$13) : select = _el$13;
       _$spread(_el$13, _$mergeProps(() => fieldAttributes(props.id, props.description, props.error, props['aria-describedby']), {
         "class": "ts-input",
         get name() {
