@@ -36,6 +36,7 @@ var _tmpl$ = /*#__PURE__*/_$template(`<figure><figcaption></figcaption><!$><!/>`
   _tmpl$20 = /*#__PURE__*/_$template(`<td>`),
   _tmpl$21 = /*#__PURE__*/_$template(`<tr><th scope=row></th><td></td><!$><!/>`);
 import { createMemo, createSignal, For, Show } from 'solid-js';
+import { navigationKeys as keysByOccurrence } from '../common/ui-layout.js';
 import { barGeometry, chartSize, formatAxisValue, formatChartValue, gaugeReading, pieGeometry, selectChartPeriod, timelineGeometry } from '../common/ui-charts.js';
 function Chart(props) {
   return (() => {
@@ -398,6 +399,10 @@ function TimelinePlot(props) {
 }
 export function TimelineChart(props) {
   const [localValue, setLocalValue] = createSignal(props.defaultValue);
+  const periodsByKey = createMemo(() => new Map(keysByOccurrence(props.periods, option => option.id).map(({
+    key,
+    item
+  }) => [key, item])));
   const period = createMemo(() => selectChartPeriod(props.periods, props.value ?? localValue()));
   const graph = createMemo(() => timelineGeometry(period()?.points ?? [], props.variant));
   const currentLabel = () => props.currentLabel ?? 'Current period';
@@ -421,16 +426,20 @@ export function TimelineChart(props) {
           var _el$54 = _$getNextElement(_tmpl$15);
           _$insert(_el$54, _$createComponent(For, {
             get each() {
-              return props.periods;
+              return [...periodsByKey().keys()];
             },
-            children: option => (() => {
-              var _el$55 = _$getNextElement(_tmpl$16);
-              _el$55.$$click = () => select(option.id);
-              _$insert(_el$55, () => option.label);
-              _$effect(() => _$setAttribute(_el$55, "aria-pressed", period()?.id === option.id));
-              _$runHydrationEvents();
-              return _el$55;
-            })()
+            children: key => {
+              // Keep the last period readable until the list disposes a removed button.
+              const option = createMemo(previous => periodsByKey().get(key) ?? previous);
+              return (() => {
+                var _el$55 = _$getNextElement(_tmpl$16);
+                _el$55.$$click = () => select(option().id);
+                _$insert(_el$55, () => option().label);
+                _$effect(() => _$setAttribute(_el$55, "aria-pressed", period()?.id === option().id));
+                _$runHydrationEvents();
+                return _el$55;
+              })();
+            }
           }));
           _$effect(() => _$setAttribute(_el$54, "aria-label", props.periodLabel ?? 'Time period'));
           return _el$54;

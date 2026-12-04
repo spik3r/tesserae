@@ -1,4 +1,5 @@
 import { createMemo, createSignal, For, Show } from 'solid-js';
+import { navigationKeys as keysByOccurrence } from '../common/ui-layout.js';
 import {
   barGeometry, chartSize, formatAxisValue, formatChartValue, gaugeReading,
   pieGeometry, selectChartPeriod, timelineGeometry,
@@ -123,6 +124,8 @@ function TimelinePlot(props) {
 
 export function TimelineChart(props) {
   const [localValue, setLocalValue] = createSignal(props.defaultValue);
+  const periodsByKey = createMemo(() => new Map(keysByOccurrence(props.periods, option => option.id)
+    .map(({key, item}) => [key, item])));
   const period = createMemo(() => selectChartPeriod(props.periods, props.value ?? localValue()));
   const graph = createMemo(() => timelineGeometry(period()?.points ?? [], props.variant));
   const currentLabel = () => props.currentLabel ?? 'Current period';
@@ -137,10 +140,12 @@ export function TimelineChart(props) {
   return <Chart kind="timeline" label={props.label}>
     <Show when={props.periods.length > 1}>
       <div class="ts-timeline-periods" role="group" aria-label={props.periodLabel ?? 'Time period'}>
-        <For each={props.periods}>{option =>
-          <button class="ts-button" type="button" aria-pressed={period()?.id === option.id}
-            onClick={() => select(option.id)}>{option.label}</button>
-        }</For>
+        <For each={[...periodsByKey().keys()]}>{key => {
+          // Keep the last period readable until the list disposes a removed button.
+          const option = createMemo(previous => periodsByKey().get(key) ?? previous);
+          return <button class="ts-button" type="button" aria-pressed={period()?.id === option().id}
+            onClick={() => select(option().id)}>{option().label}</button>;
+        }}</For>
       </div>
     </Show>
     <Show when={graph()} fallback={<Empty label={props.emptyLabel ?? 'No readings'} />}>{active =>
