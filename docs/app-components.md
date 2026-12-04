@@ -97,6 +97,17 @@ checks covered the side-by-side rail and split panes, keyboard resizing,
 table filtering, native form reset, and Escape returning focus to the
 dialog opener. The page fit the viewport without horizontal overflow.
 
+To replay the row menu check in both frameworks, run this from the Tesserae
+checkout after installing its test dependencies. Point to a project with
+`esbuild` and `playwright` installed and a Chromium build available to Playwright.
+
+```sh
+node scripts/verify-floating-row-menu.mjs --deps-manifest /absolute/path/to/package.json
+```
+
+The check covers clipping, scroll position, keyboard and outside dismissal,
+and simulated browser fallback. The browser tools are optional.
+
 ## Design a collection view
 
 Use `OverviewLayout` inside `AppShell` and `PageLayout`. Put a page title and
@@ -150,7 +161,9 @@ Use `getRowActions` to put a menu in the last column of a `DataTable`. The
 callback receives the row and its accessible label. `RowActionMenu` works
 with a click, right-click on its button, or Shift+F10 when that button has
 focus. On browsers with native popovers, the menu opens above the table
-scroll area. Escape returns focus to its button. [Native popovers](https://html.spec.whatwg.org/multipage/popover.html)
+scroll area. Escape returns focus to its button. Where intersection
+observations are available, scrolling the button fully out of view closes the
+menu and keeps the scroll position. [Native popovers](https://html.spec.whatwg.org/multipage/popover.html)
 
 ```jsx
 <CollectionToolbar groupsId="workshop-groups" print csv={{
