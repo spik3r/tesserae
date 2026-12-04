@@ -21,6 +21,11 @@ const props = {
   getRowDetail: row => row.id === 'b' ? 'Record detail' : undefined,
   searchLabel: 'Filter records',
 };
+const refreshProps = {
+  ...props,
+  getRowDetail: row => row.id === 'b' ? `Detail for ${row.name}` : undefined,
+  getRowActions: (row, label) => `Action for ${label} at ${row.amount}`,
+};
 const controlledProps = {...props, id: 'controlled-data', searchQuery: 'Beta', sortState: null};
 const interleaved = [rows[0], rows[3], rows[1], rows[2]];
 const ascending = {id: 'amount', direction: 'ascending'};
@@ -300,9 +305,56 @@ async function verifySolidControlled(payload) {
   window.close();
 }
 
+async function verifySolidRefresh(payload) {
+  const window = clientDocument(payload);
+  const root = window.document.getElementById('root');
+  const {createComponent, createSignal} = await import('solid-js');
+  const {hydrate} = await import('solid-js/web');
+  const {DataTable} = await import('tesserae/solid/ui');
+  const [data, setData] = createSignal(rows);
+  const toggle = root.querySelector('.ts-data-table-detail-toggle');
+  const row = toggle.closest('tr');
+  const detail = window.document.getElementById(toggle.getAttribute('aria-controls'));
+  const dispose = hydrate(() => createComponent(DataTable, {...refreshProps, get rows() {return data();}}), root);
+  try {
+    assert.equal(root.querySelector('.ts-data-table-detail-toggle'), toggle);
+    toggle.focus();
+    toggle.click();
+    const refreshed = rows.map(item => item.id === 'b' ? {...item, name: 'Updated Beta', amount: 5} : {...item});
+    setData(refreshed);
+    assert.equal(root.querySelector('.ts-data-table-detail-toggle'), toggle, 'refresh keeps the existing detail control');
+    assert.equal(toggle.closest('tr'), row);
+    assert.equal(window.document.activeElement, toggle);
+    assert.deepEqual(rowNames(root), ['Alpha', 'Updated Beta', 'Gamma', '<Delta>']);
+    assert.equal(toggle.getAttribute('aria-label'), 'Details: Updated Beta');
+    assert.equal(toggle.getAttribute('aria-expanded'), 'true');
+    assert.ok([...row.cells].some(cell => cell.textContent === '5'));
+    assert.equal(row.querySelector('.ts-data-table-actions').textContent, 'Action for Updated Beta at 5');
+    assert.equal(detail.textContent, 'Detail for Updated Beta');
+
+    setData([refreshed[1], refreshed[0], refreshed[2], refreshed[3]]);
+    assert.deepEqual(rowNames(root), ['Updated Beta', 'Alpha', 'Gamma', '<Delta>']);
+    assert.equal(root.querySelector('tbody th[scope=row]').closest('tr'), row);
+    assert.equal(window.document.getElementById(toggle.getAttribute('aria-controls')), detail);
+    assert.equal(toggle.getAttribute('aria-controls'), 'test-data-detail-0');
+
+    setData(refreshed.filter(item => item.id !== 'b'));
+    assert.deepEqual(rowNames(root), ['Alpha', 'Gamma', '<Delta>']);
+    assert.equal(row.isConnected, false);
+    assert.equal(detail.isConnected, false);
+    assert.equal(root.querySelector('.ts-data-table-detail-toggle'), null);
+  } finally {
+    dispose();
+    window.close();
+  }
+}
+
 if (process.argv.includes('--client')) {
   const payload = JSON.parse(readFileSync(0, 'utf8'));
-  if (payload.controlled) {
+  if (payload.refresh) {
+    await verifySolidRefresh(payload);
+    console.log('Solid DataTable refresh keeps keyed rows and focused controls while updating row content');
+  } else if (payload.controlled) {
     await verifySolidControlled(payload);
     console.log('Solid DataTable controlled and manual search and sort hydration passed');
   } else {
@@ -372,4 +424,7 @@ if (process.argv.includes('--client')) {
   console.log('React DataTable hydration, controlled search and sort, grouping, details and view states passed');
   runClientProof(import.meta.url, {html: solidHTML, bootstrap: generateHydrationScript()});
   runClientProof(import.meta.url, {html: controlledHTML, bootstrap: generateHydrationScript(), controlled: true});
+  runClientProof(import.meta.url, {
+    html: renderToString(() => createComponent(solid.DataTable, refreshProps)), bootstrap: generateHydrationScript(), refresh: true,
+  });
 }
