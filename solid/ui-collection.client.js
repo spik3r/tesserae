@@ -35,6 +35,7 @@ var _tmpl$ = /*#__PURE__*/_$template(`<div class=ts-overview><div class=ts-overv
 import { downloadCollectionCsv, focusAfterFilterAction, pageLabel, paginationPages, rememberPaginationStep, removeFilterLabel, restorePaginationFocus, toggleRecordGroups } from '../common/ui-collection.js';
 import { children, createEffect, createMemo, For, Show } from 'solid-js';
 import { Dynamic } from 'solid-js/web';
+import { navigationKeys as keysByOccurrence } from '../common/ui-layout.js';
 import { metricHeadingTag } from '../common/validation.js';
 export function OverviewLayout(props) {
   return (() => {
@@ -173,30 +174,38 @@ export function RecordIdentity(props) {
   })();
 }
 export function DetailGrid(props) {
+  const sectionsByKey = createMemo(() => new Map(keysByOccurrence(props.sections, section => section.id).map(({
+    key,
+    item
+  }) => [key, item])));
   return (() => {
     var _el$39 = _$getNextElement(_tmpl$10);
     _$insert(_el$39, _$createComponent(For, {
       get each() {
-        return props.sections;
+        return [...sectionsByKey().keys()];
       },
-      children: item => (() => {
-        var _el$40 = _$getNextElement(_tmpl$11),
-          _el$41 = _el$40.firstChild,
-          [_el$42, _co$9] = _$getNextMarker(_el$41.nextSibling),
-          _el$43 = _el$42.nextSibling,
-          [_el$44, _co$0] = _$getNextMarker(_el$43.nextSibling);
-        _$insert(_el$40, _$createComponent(Dynamic, {
-          get component() {
-            return metricHeadingTag(props.headingLevel);
-          },
-          "class": "ts-detail-heading",
-          get children() {
-            return item.title;
-          }
-        }), _el$42, _co$9);
-        _$insert(_el$40, () => item.content, _el$44, _co$0);
-        return _el$40;
-      })()
+      children: key => {
+        // Keep the last section readable until the keyed list disposes it.
+        const item = createMemo(previous => sectionsByKey().get(key) ?? previous);
+        return (() => {
+          var _el$40 = _$getNextElement(_tmpl$11),
+            _el$41 = _el$40.firstChild,
+            [_el$42, _co$9] = _$getNextMarker(_el$41.nextSibling),
+            _el$43 = _el$42.nextSibling,
+            [_el$44, _co$0] = _$getNextMarker(_el$43.nextSibling);
+          _$insert(_el$40, _$createComponent(Dynamic, {
+            get component() {
+              return metricHeadingTag(props.headingLevel);
+            },
+            "class": "ts-detail-heading",
+            get children() {
+              return item().title;
+            }
+          }), _el$42, _co$9);
+          _$insert(_el$40, () => item().content, _el$44, _co$0);
+          return _el$40;
+        })();
+      }
     }));
     return _el$39;
   })();
