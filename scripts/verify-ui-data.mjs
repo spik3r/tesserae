@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {act, createElement as h} from 'react';
+import {act, createElement as h, useState} from 'react';
 import {renderToString as renderReact} from 'react-dom/server';
 import {JSDOM} from 'jsdom';
 import {clientDocument, runClientProof, semanticTree} from '../solid/verify-helpers.mjs';
@@ -21,9 +21,11 @@ const props = {
   getRowDetail: row => row.id === 'b' ? 'Record detail' : undefined,
   searchLabel: 'Filter records',
 };
+const controlledProps = {...props, id: 'controlled-data', searchQuery: 'Beta'};
+const rowNames = root => [...root.querySelectorAll('tbody th[scope="row"]')].map(node => node.textContent);
 
 async function verifyInteractions(root, click, input) {
-  const keys = () => [...root.querySelectorAll('tbody th[scope="row"]')].map(node => node.textContent);
+  const keys = () => rowNames(root);
   const sort = root.querySelector('.ts-data-table-sort');
   const header = sort.closest('th');
   const firstRow = root.querySelector('tbody th[scope="row"]').closest('tr');
@@ -58,12 +60,40 @@ async function verifyInteractions(root, click, input) {
   assert.equal(root.querySelector('tbody td').textContent, 'No results');
 }
 
-function domFor(html) {
-  return new JSDOM(`<!doctype html><div id="root">${html}</div>`);
+function verifySearch(root, query, names, count) {
+  assert.equal(root.querySelector('input[type=search]').value, query);
+  assert.deepEqual(rowNames(root), names);
+  assert.equal(root.querySelector('output').textContent, count);
+}
+
+async function verifyControlledSearch(root, edit, update, requests) {
+  const input = root.querySelector('input[type=search]');
+  verifySearch(root, 'Beta', ['Beta'], '1 of 4 results');
+  await edit(input, 'Alpha');
+  assert.deepEqual(requests, ['Alpha']);
+  verifySearch(root, 'alpha', ['Alpha'], '1 of 4 results');
+  await edit(input, 'rejected');
+  assert.deepEqual(requests, ['Alpha', 'rejected']);
+  verifySearch(root, 'alpha', ['Alpha'], '1 of 4 results');
+  await update({searchQuery: 'Gamma'});
+  verifySearch(root, 'Gamma', ['Gamma'], '1 of 4 results');
+  await update({searchMode: 'manual', searchQuery: 'remote match', rows: [rows[1]]});
+  verifySearch(root, 'remote match', ['Beta'], '1 row shown');
+  await update({rows});
+  verifySearch(root, 'remote match', ['Alpha', 'Beta', 'Gamma', '<Delta>'], '4 rows shown');
+  await update({rows: []});
+  verifySearch(root, 'remote match', [], '0 rows shown');
+  assert.deepEqual(requests, ['Alpha', 'rejected']);
+}
+
+function domFor(html, controlled = '') {
+  return new JSDOM(`<!doctype html><div id="root">${html}</div><div id="controlled">${controlled}</div>`);
 }
 
 async function verifyReact(DataTable, ViewState) {
-  const dom = domFor(renderReact(h(DataTable, props)));
+  const dom = domFor(renderReact(h(DataTable, props)), renderReact(h(DataTable, {
+    ...controlledProps, onSearchChange() {},
+  })));
   const {window} = dom;
   const root = window.document.getElementById('root');
   const existing = root.firstElementChild;
@@ -74,7 +104,16 @@ async function verifyReact(DataTable, ViewState) {
   const consoleError = console.error;
   console.error = (...error) => errors.push(error);
   const {hydrateRoot} = await import('react-dom/client');
-  let app;
+  const requests = [];
+  let app, controlled, update;
+  function ControlledTable() {
+    const [state, setState] = useState(controlledProps);
+    update = values => act(async () => setState(previous => ({...previous, ...values})));
+    return h(DataTable, {...state, onSearchChange(value) {
+      requests.push(value);
+      if (value === 'Alpha') setState(previous => ({...previous, searchQuery: 'alpha'}));
+    }});
+  }
   try {
     await act(async () => { app = hydrateRoot(root, h(DataTable, props), {onRecoverableError: error => errors.push(error)}); });
     assert.equal(root.firstElementChild, existing);
@@ -82,7 +121,16 @@ async function verifyReact(DataTable, ViewState) {
       Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set.call(node, value);
       node.dispatchEvent(new window.Event('input', {bubbles: true}));
     };
-    await verifyInteractions(root, node => act(async () => node.click()), (node, value) => act(async () => change(node, value)));
+    const edit = (node, value) => act(async () => change(node, value));
+    await verifyInteractions(root, node => act(async () => node.click()), edit);
+
+    const controlledRoot = window.document.getElementById('controlled');
+    const existingControlled = controlledRoot.firstElementChild;
+    await act(async () => {
+      controlled = hydrateRoot(controlledRoot, h(ControlledTable), {onRecoverableError: error => errors.push(error)});
+    });
+    assert.equal(controlledRoot.firstElementChild, existingControlled);
+    await verifyControlledSearch(controlledRoot, edit, values => update(values), requests);
 
     let attempts = 0;
     await act(async () => app.render(h(ViewState, {state: 'error', onRetry: () => attempts++})));
@@ -95,6 +143,7 @@ async function verifyReact(DataTable, ViewState) {
     assert.deepEqual(errors, []);
   } finally {
     if (app) await act(async () => app.unmount());
+    if (controlled) await act(async () => controlled.unmount());
     console.error = consoleError;
     delete globalThis.window;
     delete globalThis.document;
@@ -103,8 +152,12 @@ async function verifyReact(DataTable, ViewState) {
   }
 }
 
-async function verifySolidClient() {
-  const payload = JSON.parse(readFileSync(0, 'utf8'));
+function solidInput(node, value) {
+  node.value = value;
+  node.dispatchEvent(new node.ownerDocument.defaultView.Event('input', {bubbles: true}));
+}
+
+async function verifySolidClient(payload) {
   const window = clientDocument(payload);
   const root = window.document.getElementById('root');
   const existing = root.firstElementChild;
@@ -113,10 +166,7 @@ async function verifySolidClient() {
   const {DataTable, ViewState} = await import('tesserae/solid/ui');
   const dispose = hydrate(() => createComponent(DataTable, props), root);
   assert.equal(root.firstElementChild, existing);
-  await verifyInteractions(root, node => node.click(), (node, value) => {
-    node.value = value;
-    node.dispatchEvent(new window.Event('input', {bubbles: true}));
-  });
+  await verifyInteractions(root, node => node.click(), solidInput);
   dispose();
   const [state, setState] = createSignal('error');
   let attempts = 0;
@@ -135,9 +185,41 @@ async function verifySolidClient() {
   window.close();
 }
 
+async function verifySolidControlled(payload) {
+  const window = clientDocument(payload);
+  const root = window.document.getElementById('root');
+  const existing = root.firstElementChild;
+  const {createComponent, createSignal} = await import('solid-js');
+  const {hydrate} = await import('solid-js/web');
+  const {DataTable} = await import('tesserae/solid/ui');
+  const [state, setState] = createSignal(controlledProps);
+  const update = values => setState(previous => ({...previous, ...values}));
+  const requests = [];
+  const dispose = hydrate(() => createComponent(DataTable, {
+    ...controlledProps,
+    get rows() {return state().rows;},
+    get searchQuery() {return state().searchQuery;},
+    get searchMode() {return state().searchMode;},
+    onSearchChange(value) {
+      requests.push(value);
+      if (value === 'Alpha') update({searchQuery: 'alpha'});
+    },
+  }), root);
+  assert.equal(root.firstElementChild, existing);
+  await verifyControlledSearch(root, solidInput, update, requests);
+  dispose();
+  window.close();
+}
+
 if (process.argv.includes('--client')) {
-  await verifySolidClient();
-  console.log('Solid DataTable hydration, sorting, filtering, grouping, details and view states passed');
+  const payload = JSON.parse(readFileSync(0, 'utf8'));
+  if (payload.controlled) {
+    await verifySolidControlled(payload);
+    console.log('Solid DataTable controlled and manual search hydration passed');
+  } else {
+    await verifySolidClient(payload);
+    console.log('Solid DataTable hydration, sorting, filtering, grouping, details and view states passed');
+  }
 } else {
   const react = await import('tesserae/react/ui');
   const solid = await import('tesserae/solid/ui');
@@ -156,6 +238,8 @@ if (process.argv.includes('--client')) {
   reactDOM.window.close();
   solidDOM.window.close();
   for (const [component, attributes] of [
+    ['DataTable', controlledProps],
+    ['DataTable', {...controlledProps, searchQuery: 'remote match', searchMode: 'manual'}],
     ['Badge', {tone: 'warning', children: 'Review'}],
     ['Panel', {title: 'Example', headingLevel: 4, actions: 0, children: 'Body'}],
     ['EmptyState', {title: 'No data', description: 'Select a filter'}],
@@ -172,7 +256,23 @@ if (process.argv.includes('--client')) {
     a.window.close();
     b.window.close();
   }
+  const controlledHTML = renderToString(() => createComponent(solid.DataTable, {
+    ...controlledProps, onSearchChange() {},
+  }));
+  for (const fixture of [
+    {...controlledProps, searchLabel: undefined},
+    {...controlledProps, searchLabel: undefined, searchMode: 'manual'},
+  ]) {
+    for (const html of [renderReact(h(react.DataTable, fixture)),
+      renderToString(() => createComponent(solid.DataTable, fixture))]) {
+      const dom = domFor(html);
+      assert.equal(dom.window.document.querySelector('input[type=search]'), null);
+      assert.deepEqual(rowNames(dom.window.document), fixture.searchMode === 'manual' ? rows.map(row => row.name) : ['Beta']);
+      dom.window.close();
+    }
+  }
   await verifyReact(react.DataTable, react.ViewState);
-  console.log('React DataTable hydration, sorting, filtering, grouping, details and view states passed');
+  console.log('React DataTable hydration, sorting, filtering, grouping, details, controlled search and view states passed');
   runClientProof(import.meta.url, {html: solidHTML, bootstrap: generateHydrationScript()});
+  runClientProof(import.meta.url, {html: controlledHTML, bootstrap: generateHydrationScript(), controlled: true});
 }

@@ -23,6 +23,9 @@ export interface DataTableProps<Row, Content> {
   getRowActions?(row: Row, rowLabel: string): Content;
   actionsLabel?: string | undefined;
   searchLabel?: string;
+  searchQuery?: string | undefined;
+  onSearchChange?(query: string): void;
+  searchMode?: 'local' | 'manual' | undefined;
   emptyLabel?: string;
   detailLabel?: string;
   layout?: 'scroll' | 'fit' | undefined;

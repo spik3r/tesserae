@@ -1,7 +1,7 @@
 import { createMemo, createSignal, For, Index, Show } from 'solid-js';
 import { Dynamic } from 'solid-js/web';
 import { metricHeadingTag } from '../common/validation.js';
-import { hasContent, nextSort, tableEntries, tableSections, toggleDetail, viewTitles } from '../common/ui-data.js';
+import { hasContent, nextSort, tableEntries, tableSearchCount, tableSections, toggleDetail, viewTitles } from '../common/ui-data.js';
 
 function DataRow(props) {
   const detail = createMemo(() => props.getRowDetail?.(props.entry.row));
@@ -38,21 +38,33 @@ function DataRow(props) {
 }
 
 export function DataTable(props) {
-  const [query, setQuery] = createSignal('');
+  const [localQuery, setLocalQuery] = createSignal('');
   const [sort, setSort] = createSignal(null);
   const [expanded, setExpanded] = createSignal(new Set());
+  const manual = () => props.searchMode === 'manual';
+  const filter = () => manual() ? '' : props.searchQuery ?? (props.searchLabel ? localQuery() : '');
   const entries = createMemo(() => tableEntries(props.rows, props.columns, props.getRowId, props.getRowGroup));
-  const sections = createMemo(() => tableSections(entries(), props.columns, props.searchLabel ? query() : '', sort()));
+  const sections = createMemo(() => tableSections(entries(), props.columns, filter(), sort()));
   const count = createMemo(() => sections().reduce((total, section) => total + section.rows.length, 0));
   const span = () => props.columns.length + Number(!!props.getRowDetail) + Number(!!props.getRowActions);
   const detailLabel = () => props.detailLabel ?? 'Details';
+
+  function changeSearch(event) {
+    const input = event.currentTarget;
+    const next = input.value;
+    if (props.searchQuery === undefined) setLocalQuery(next);
+    props.onSearchChange?.(next);
+    // Restore the host value when an edit is declined or transformed.
+    if (props.searchQuery !== undefined && input.value !== props.searchQuery) input.value = props.searchQuery;
+  }
 
   return (
     <div class="ts-data-table" data-layout={props.layout === 'fit' ? 'fit' : undefined}>
       <Show when={props.searchLabel}>
         <div class="ts-data-table-tools">
-          <label>{props.searchLabel}<input type="search" value={query()} onInput={event => setQuery(event.currentTarget.value)} /></label>
-          <output class="ts-data-table-count">{count()} of {props.rows.length} results</output>
+          <label>{props.searchLabel}<input type="search" value={props.searchQuery ?? localQuery()}
+            readOnly={props.searchQuery !== undefined && !props.onSearchChange} onInput={changeSearch} /></label>
+          <output class="ts-data-table-count">{tableSearchCount(count(), props.rows.length, manual())}</output>
         </div>
       </Show>
       <div class="ts-table-scroll" role="region" aria-label={props.caption} tabIndex="0">
