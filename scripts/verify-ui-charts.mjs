@@ -71,32 +71,61 @@ const periods = [
 const timeline = {label: 'Throughput', periods};
 
 if (process.argv.includes('--client')) {
-  const window = clientDocument(JSON.parse(readFileSync(0, 'utf8')));
+  const payload = JSON.parse(readFileSync(0, 'utf8'));
+  const window = clientDocument(payload);
   const root = window.document.getElementById('root');
   const original = root.firstElementChild;
   const {createComponent, createSignal} = await import('solid-js');
   const {hydrate} = await import('solid-js/web');
   const {TimelineChart} = await import('tesserae/solid/ui');
-  const [value, setValue] = createSignal('day');
+  const [value, setValue] = createSignal(payload.controlled ? 'day' : undefined);
+  const [currentPeriods, setPeriods] = createSignal(periods);
   const [variant, setVariant] = createSignal('line');
   let requested;
   const dispose = hydrate(() => createComponent(TimelineChart, {
-    ...timeline, get value() {return value();}, get variant() {return variant();},
-    onValueChange: id => {requested = id;},
+    ...timeline, get periods() {return currentPeriods();}, get value() {return value();}, get variant() {return variant();},
+    onValueChange: payload.controlled ? id => {requested = id;} : undefined,
   }), root);
   assert.equal(root.firstElementChild, original);
-  root.querySelectorAll('button')[1].click();
-  assert.equal(requested, 'hour');
+  const buttons = () => [...root.querySelectorAll('.ts-timeline-periods button')];
+  const [day, hour] = buttons();
+  assert.deepEqual(buttons().map(button => button.tabIndex), [0, 0]);
+  hour.focus();
   assert.equal(root.querySelector('[aria-pressed=true]').textContent, 'Today');
-  setValue(requested);
-  assert.equal(root.querySelector('[aria-pressed=true]').textContent, 'This hour');
-  assert.equal(root.querySelector('table').getAttribute('aria-label'), 'This hour');
+  const refreshed = [
+    {...periods[0], label: 'Updated today', points: [{label: 'Morning', current: 7}]},
+    {...periods[1], label: 'Updated hour', points: [{label: 'Now', current: 22, previous: 6}]},
+  ];
+  setPeriods(refreshed);
+  assert.ok(buttons()[0] === day && buttons()[1] === hour, 'same periods keep their buttons across refresh');
+  assert.equal(window.document.activeElement, hour);
+  assert.deepEqual(buttons().map(button => button.textContent), ['Updated today', 'Updated hour']);
+  assert.equal(root.querySelector('[aria-pressed=true]').textContent, 'Updated today');
+  assert.equal(root.querySelector('tbody th').textContent, 'Morning');
+  hour.click();
+  if (payload.controlled) {
+    assert.equal(requested, 'hour');
+    assert.equal(root.querySelector('[aria-pressed=true]').textContent, 'Updated today');
+    setValue(requested);
+  }
+  assert.equal(root.querySelector('[aria-pressed=true]').textContent, 'Updated hour');
+  assert.equal(root.querySelector('table').getAttribute('aria-label'), 'Updated hour');
+  assert.equal(root.querySelector('tbody th').textContent, 'Now');
+  assert.deepEqual([...root.querySelectorAll('tbody td')].map(cell => cell.textContent), ['22', '6']);
   setVariant('area');
   assert.equal(root.querySelector('.ts-timeline-content').dataset.variant, 'area');
-  assert.equal(root.querySelector('[aria-pressed=true]').textContent, 'This hour');
+  assert.equal(root.querySelector('[aria-pressed=true]').textContent, 'Updated hour');
+  setPeriods(refreshed.toReversed());
+  assert.ok(buttons()[0] === hour && buttons()[1] === day);
+  assert.deepEqual(buttons().map(button => button.tabIndex), [0, 0]);
+  setPeriods([refreshed[0]]);
+  assert.equal(buttons().length, 0);
+  assert.equal(root.querySelector('table').getAttribute('aria-label'), 'Updated today');
+  setPeriods([]);
+  assert.equal(root.querySelector('.ts-chart-empty').textContent, 'No readings');
   dispose();
   window.close();
-  console.log('Solid timeline hydrates in place and accepts controlled period changes.');
+  console.log(`Solid timeline keeps focus and updates period data in ${payload.controlled ? 'controlled' : 'uncontrolled'} mode.`);
   process.exit(0);
 }
 
@@ -144,6 +173,8 @@ for (const [api, render] of [
   const currentOnly = documentFor(render(api.TimelineChart, {label: 'Throughput', periods}));
   assert.equal(currentOnly.querySelector('thead tr').children.length, 2);
   assert.equal(currentOnly.querySelector('.ts-timeline-previous'), null);
+  const localDefault = documentFor(render(api.TimelineChart, {...timeline, defaultValue: 'hour'}));
+  assert.equal(localDefault.querySelector('[aria-pressed=true]').textContent, 'This hour');
   assert.match(documentFor(render(api.TimelineChart, {label: 'Throughput', periods: []})).body.textContent, /No readings/u);
 }
 
@@ -180,7 +211,9 @@ try {
 }
 console.log('React timeline hydrates in place and updates its local period selection.');
 
-runClientProof(import.meta.url, {
-  html: renderSolid(() => createComponent(solid.TimelineChart, {...timeline, value: 'day'})),
-  bootstrap: generateHydrationScript(),
-});
+for (const controlled of [true, false]) {
+  runClientProof(import.meta.url, {
+    html: renderSolid(() => createComponent(solid.TimelineChart, {...timeline, value: controlled ? 'day' : undefined})),
+    bootstrap: generateHydrationScript(), controlled,
+  });
+}

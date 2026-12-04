@@ -31,6 +31,7 @@ var _tmpl$ = ["<figure", " class=\"", "\"><figcaption>", "</figcaption><!--$-->"
   _tmpl$21 = ["<td", ">", "</td>"],
   _tmpl$22 = ["<tr", "><th scope=\"row\">", "</th><td>", "</td><!--$-->", "<!--/--></tr>"];
 import { createMemo, createSignal, For, Show } from 'solid-js';
+import { navigationKeys as keysByOccurrence } from '../common/ui-layout.js';
 import { barGeometry, chartSize, formatAxisValue, formatChartValue, gaugeReading, pieGeometry, selectChartPeriod, timelineGeometry } from '../common/ui-charts.js';
 function Chart(props) {
   return _$ssr(_tmpl$, _$ssrHydrationKey(), `ts-chart ts-chart-${_$escape(props.kind, true)}`, _$escape(props.label), _$escape(props.children));
@@ -202,6 +203,10 @@ function TimelinePlot(props) {
 }
 export function TimelineChart(props) {
   const [localValue, setLocalValue] = createSignal(props.defaultValue);
+  const periodsByKey = createMemo(() => new Map(keysByOccurrence(props.periods, option => option.id).map(({
+    key,
+    item
+  }) => [key, item])));
   const period = createMemo(() => selectChartPeriod(props.periods, props.value ?? localValue()));
   const graph = createMemo(() => timelineGeometry(period()?.points ?? [], props.variant));
   const currentLabel = () => props.currentLabel ?? 'Current period';
@@ -224,9 +229,13 @@ export function TimelineChart(props) {
         get children() {
           return _$ssr(_tmpl$16, _$ssrHydrationKey(), _$ssrAttribute("aria-label", _$escape(props.periodLabel ?? 'Time period', true), false), _$escape(_$createComponent(For, {
             get each() {
-              return props.periods;
+              return [...periodsByKey().keys()];
             },
-            children: option => _$ssr(_tmpl$17, _$ssrHydrationKey(), _$ssrAttribute("aria-pressed", _$escape(period()?.id, true) === _$escape(option.id, true), false), _$escape(option.label))
+            children: key => {
+              // Keep the last period readable until the list disposes a removed button.
+              const option = createMemo(previous => periodsByKey().get(key) ?? previous);
+              return _$ssr(_tmpl$17, _$ssrHydrationKey(), _$ssrAttribute("aria-pressed", _$escape(period()?.id, true) === _$escape(option().id, true), false), _$escape(option().label));
+            }
           })));
         }
       }), _$createComponent(Show, {
