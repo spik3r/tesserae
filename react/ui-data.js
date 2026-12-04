@@ -1,14 +1,21 @@
 import { createElement as h, Fragment, useMemo, useState } from 'react';
 import { metricHeadingTag } from '../common/validation.js';
-import { activeTableSort, hasContent, nextSort, tableEntries, tableSearchCount, tableSections, toggleDetail, viewTitles } from '../common/ui-data.js';
+import {
+  activeTableSort, changeTableSelection, hasContent, nextSort, tableEntries, tableRowSelectionLabel,
+  tableSearchCount, tableSections, tableSelectionState, toggleDetail, viewTitles,
+} from '../common/ui-data.js';
 
-function DataRow({entry, columns, id, detailLabel, span, getRowDetail, getRowActions, expanded, onToggle}) {
+function DataRow({entry, columns, id, detailLabel, span, getRowDetail, getRowActions, expanded, onToggle, selection, selected, onSelect}) {
   const detail = getRowDetail?.(entry.row);
   const available = hasContent(detail);
   const open = available && expanded.has(entry.id);
   const detailId = `${id}-detail-${entry.index}`;
   return h(Fragment, null,
     h('tr', null,
+      selection && h('td', {className: 'ts-data-table-selection'}, h('input', {
+        type: 'checkbox', 'aria-label': tableRowSelectionLabel(selection, entry), checked: selected.has(entry.id),
+        onChange: event => onSelect([entry.id], event.currentTarget.checked),
+      })),
       getRowDetail && h('td', {className: 'ts-data-table-disclosure'}, available && h('button', {
         type: 'button',
         className: 'ts-data-table-detail-toggle',
@@ -27,7 +34,7 @@ function DataRow({entry, columns, id, detailLabel, span, getRowDetail, getRowAct
 
 export function DataTable({
   id, caption, columns, rows, getRowId, getRowDetail, getRowGroup, getRowActions, actionsLabel = 'Actions',
-  searchLabel, searchQuery, onSearchChange, searchMode, sortState, onSortChange, sortMode,
+  searchLabel, searchQuery, onSearchChange, searchMode, sortState, onSortChange, sortMode, selection,
   emptyLabel = 'No results', detailLabel = 'Details', layout,
 }) {
   const [localQuery, setLocalQuery] = useState('');
@@ -42,7 +49,9 @@ export function DataTable({
   const entries = useMemo(() => tableEntries(rows, columns, getRowId, getRowGroup), [rows, columns, getRowId, getRowGroup]);
   const sections = useMemo(() => tableSections(entries, columns, filter, sort, manualSort), [entries, columns, filter, sort, manualSort]);
   const count = sections.reduce((total, section) => total + section.rows.length, 0);
-  const span = columns.length + Number(!!getRowDetail) + Number(!!getRowActions);
+  const selected = selection ? new Set(selection.selectedIds) : null;
+  const all = selected ? tableSelectionState(sections, selected) : null;
+  const span = columns.length + Number(!!getRowDetail) + Number(!!getRowActions) + Number(!!selection);
 
   function changeSearch(event) {
     const next = event.currentTarget.value;
@@ -55,6 +64,10 @@ export function DataTable({
     onSortChange?.(nextSort(sort, id));
   }
 
+  function changeSelection(ids, checked) {
+    selection.onChange(changeTableSelection(selected, ids, checked));
+  }
+
   return h('div', {className: 'ts-data-table', 'data-layout': layout === 'fit' ? 'fit' : undefined},
     searchLabel && h('div', {className: 'ts-data-table-tools'},
       h('label', null, searchLabel,
@@ -65,6 +78,18 @@ export function DataTable({
       h('table', null,
         h('caption', null, caption),
         h('thead', null, h('tr', null,
+          all && h('th', {scope: 'col', className: 'ts-data-table-selection'}, h('input', {
+            type: 'checkbox', 'aria-label': selection.selectAllLabel ?? 'Select all visible rows',
+            checked: all.checked, disabled: !all.ids.length,
+            ref: input => { if (input) input.indeterminate = all.mixed; },
+            onChange: event => {
+              const input = event.currentTarget;
+              const checked = input.checked;
+              // The native click clears mixed state before a host accepts or rejects the edit.
+              input.indeterminate = all.mixed;
+              changeSelection(all.ids, checked);
+            },
+          })),
           getRowDetail && h('th', {scope: 'col', className: 'ts-data-table-disclosure'}, detailLabel),
           columns.map(column => h('th', {key: column.id, scope: 'col',
             'aria-sort': column.sortable && sort?.id === column.id ? sort.direction : undefined},
@@ -78,6 +103,7 @@ export function DataTable({
           },
             name !== undefined && h('tr', {className: 'ts-data-table-group'}, h('th', {scope: 'rowgroup', colSpan: span}, name)),
             rows.map(entry => h(DataRow, {key: entry.id, entry, columns, id, detailLabel, span, getRowDetail, getRowActions, expanded,
+              selection, selected, onSelect: changeSelection,
               onToggle: rowId => setExpanded(current => toggleDetail(current, rowId)),
             })))))));
 }

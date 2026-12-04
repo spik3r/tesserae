@@ -1,7 +1,21 @@
 import { createMemo, createSignal, For, Index, Show } from 'solid-js';
 import { Dynamic } from 'solid-js/web';
 import { metricHeadingTag } from '../common/validation.js';
-import { activeTableSort, hasContent, nextSort, tableEntries, tableSearchCount, tableSections, toggleDetail, viewTitles } from '../common/ui-data.js';
+import {
+  activeTableSort, changeTableSelection, hasContent, nextSort, tableEntries, tableRowSelectionLabel,
+  tableSearchCount, tableSections, tableSelectionState, toggleDetail, viewTitles,
+} from '../common/ui-data.js';
+
+function SelectionCheckbox(props) {
+  function change(event) {
+    const input = event.currentTarget;
+    props.onChange(input.checked);
+    input.checked = props.checked;
+    input.indeterminate = !!props.mixed;
+  }
+  return <input type="checkbox" aria-label={props.label} checked={props.checked}
+    prop:indeterminate={!!props.mixed} disabled={props.disabled} onChange={change} />;
+}
 
 function DataRow(props) {
   const detail = createMemo(() => props.getRowDetail?.(props.entry.row));
@@ -10,6 +24,10 @@ function DataRow(props) {
   const detailId = () => `${props.tableId}-detail-${props.entry.index}`;
   return <>
     <tr>
+      <Show when={props.selection}><td class="ts-data-table-selection">
+        <SelectionCheckbox label={tableRowSelectionLabel(props.selection, props.entry)} checked={props.selected}
+          onChange={checked => props.onSelect([props.entry.id], checked)} />
+      </td></Show>
       <Show when={props.getRowDetail}>
         <td class="ts-data-table-disclosure">
           <Show when={available()}>
@@ -50,7 +68,9 @@ export function DataTable(props) {
   const entries = createMemo(() => tableEntries(props.rows, props.columns, props.getRowId, props.getRowGroup));
   const sections = createMemo(() => tableSections(entries(), props.columns, filter(), sort(), manualSort()));
   const count = createMemo(() => sections().reduce((total, section) => total + section.rows.length, 0));
-  const span = () => props.columns.length + Number(!!props.getRowDetail) + Number(!!props.getRowActions);
+  const selected = createMemo(() => props.selection ? new Set(props.selection.selectedIds) : null);
+  const all = createMemo(() => selected() ? tableSelectionState(sections(), selected()) : null);
+  const span = () => props.columns.length + Number(!!props.getRowDetail) + Number(!!props.getRowActions) + Number(!!props.selection);
   const detailLabel = () => props.detailLabel ?? 'Details';
 
   function changeSearch(event) {
@@ -68,6 +88,10 @@ export function DataTable(props) {
     props.onSortChange?.(next);
   }
 
+  function changeSelection(ids, checked) {
+    props.selection.onChange(changeTableSelection(selected(), ids, checked));
+  }
+
   return (
     <div class="ts-data-table" data-layout={props.layout === 'fit' ? 'fit' : undefined}>
       <Show when={props.searchLabel}>
@@ -81,6 +105,10 @@ export function DataTable(props) {
         <table>
           <caption>{props.caption}</caption>
           <thead><tr>
+            <Show when={all()}>{visible => <th scope="col" class="ts-data-table-selection">
+              <SelectionCheckbox label={props.selection.selectAllLabel ?? 'Select all visible rows'} checked={visible().checked}
+                mixed={visible().mixed} disabled={!visible().ids.length} onChange={checked => changeSelection(visible().ids, checked)} />
+            </th>}</Show>
             <Show when={props.getRowDetail}><th scope="col" class="ts-data-table-disclosure">{detailLabel()}</th></Show>
             <For each={props.columns}>{column =>
               <th scope="col" aria-sort={column.sortable && sort()?.id === column.id ? sort().direction : undefined}>
@@ -102,6 +130,7 @@ export function DataTable(props) {
                 <For each={section().rows}>{entry =>
                   <DataRow entry={entry} columns={props.columns} tableId={props.id} detailLabel={detailLabel()} span={span()}
                     getRowDetail={props.getRowDetail} getRowActions={props.getRowActions} expanded={expanded()}
+                    selection={props.selection} selected={selected()?.has(entry.id)} onSelect={changeSelection}
                     onToggle={id => setExpanded(current => toggleDetail(current, id))} />
                 }</For>
               </tbody>

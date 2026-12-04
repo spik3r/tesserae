@@ -297,6 +297,14 @@
   gap: .4rem;
 }
 :where(.ts-scope, .ts-page) .ts-data-table-count { color: var(--ts-muted); }
+:where(.ts-scope, .ts-page) .ts-data-table-selection { inline-size: 1%; text-align: center; }
+:where(.ts-scope, .ts-page) .ts-data-table-selection > input {
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+  margin: 0;
+  vertical-align: middle;
+  accent-color: var(--ts-accent);
+}
 :where(.ts-scope, .ts-page) .ts-data-table-group { font-weight: 700; }
 :where(.ts-scope, .ts-page) .ts-data-table-detail { background: var(--ts-soft); }
 
@@ -464,7 +472,7 @@
 @media print {
   :where(.ts-scope, .ts-page) :is(.ts-collection-toolbar, .ts-record-toggle-label,
     .ts-overview .ts-data-table-tools, .ts-overview .ts-data-table-actions,
-    .ts-overview .ts-data-table-disclosure),
+    .ts-overview .ts-data-table-disclosure, .ts-overview .ts-data-table-selection),
   :where(.ts-scope, .ts-page) .ts-overview .ts-record-summary::before { display: none; }
   :where(.ts-scope, .ts-page) :is(.ts-overview, .ts-overview-intro, .ts-overview-content) { gap: .6rem; }
   :where(.ts-scope, .ts-page) .ts-overview-intro { padding-block-end: .6rem; }

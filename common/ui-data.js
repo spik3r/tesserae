@@ -61,6 +61,26 @@ export function tableSearchCount(count, rowCount, manual) {
   return `${count} of ${rowCount} results`;
 }
 
+export function tableSelectionState(sections, selected) {
+  const ids = sections.flatMap(section => section.rows.map(entry => entry.id));
+  const count = ids.reduce((total, id) => total + Number(selected.has(id)), 0);
+  return {ids, checked: count > 0 && count === ids.length, mixed: count > 0 && count < ids.length};
+}
+
+export function changeTableSelection(selected, ids, checked) {
+  const next = new Set(selected);
+  for (const id of ids) {
+    if (checked) next.add(id);
+    else next.delete(id);
+  }
+  return [...next];
+}
+
+export function tableRowSelectionLabel(selection, entry) {
+  const label = String(entry.label);
+  return selection.getRowLabel?.(entry.row, label) ?? `Select ${label}`;
+}
+
 export function hasContent(value) {
   return value != null && typeof value !== 'boolean';
 }
