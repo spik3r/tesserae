@@ -15,6 +15,7 @@ var _tmpl$ = ["<dialog", "><header class=\"ts-overlay-header\"><h2", ">", "</h2>
   _tmpl$7 = ["<div", " role=\"tabpanel\" class=\"ts-tab-panel\"", "", " tabindex=\"0\">", "</div>"],
   _tmpl$8 = ["<span", " class=\"ts-tooltip\"><button type=\"button\" class=\"ts-tooltip-trigger\"", ">", "</button><span", " role=\"tooltip\" class=\"ts-tooltip-content\"", ">", "</span></span>"];
 import { mountFloatingMenu } from '../common/ui-menu.js';
+import { mountTooltipPlacement } from '../common/ui-tooltip.js';
 import { createEffect, createMemo, createSignal, createUniqueId, For, onCleanup } from 'solid-js';
 function Modal(props) {
   let dialog;
@@ -177,12 +178,14 @@ export function Tooltip(props) {
   const [dismissed, setDismissed] = createSignal(false);
   const visible = createMemo(() => (hovered() || focused()) && !dismissed());
   let trigger;
+  let panel;
   createEffect(() => {
     if (!hovered() && !focused()) setDismissed(false);
   });
   createEffect(() => {
     if (!visible()) return;
     const document = trigger.ownerDocument;
+    const unmount = mountTooltipPlacement(panel, trigger);
     function dismiss(event) {
       if (event.key !== 'Escape') return;
       if (document.activeElement === trigger) {
@@ -192,7 +195,10 @@ export function Tooltip(props) {
       setDismissed(true);
     }
     document.addEventListener('keydown', dismiss, true);
-    onCleanup(() => document.removeEventListener('keydown', dismiss, true));
+    onCleanup(() => {
+      document.removeEventListener('keydown', dismiss, true);
+      unmount();
+    });
   });
   return _$ssr(_tmpl$8, _$ssrHydrationKey(), _$ssrAttribute("aria-describedby", _$escape(id(), true), false), _$escape(props.label), _$ssrAttribute("id", _$escape(id(), true), false), _$ssrAttribute("hidden", !visible(), true), _$escape(props.text));
 }

@@ -103,10 +103,13 @@ checkout after installing its test dependencies. Point to a project with
 
 ```sh
 node scripts/verify-floating-row-menu.mjs --deps-manifest /absolute/path/to/package.json
+node scripts/verify-tooltip-placement.mjs --deps-manifest /absolute/path/to/package.json
 ```
 
-The check covers clipping, scroll position, keyboard and outside dismissal,
-and simulated browser fallback. The browser tools are optional.
+The row menu check covers clipping, scroll position, keyboard and outside
+dismissal, and simulated browser fallback. The tooltip check covers viewport
+edges, text wrapping, hover, keyboard dismissal, scroll, and resize. The
+browser tools are optional.
 
 ## Design a collection view
 

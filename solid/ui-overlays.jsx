@@ -1,4 +1,5 @@
 import { mountFloatingMenu } from '../common/ui-menu.js';
+import { mountTooltipPlacement } from '../common/ui-tooltip.js';
 import {createEffect, createMemo, createSignal, createUniqueId, For, onCleanup} from 'solid-js';
 
 function Modal(props) {
@@ -208,6 +209,7 @@ export function Tooltip(props) {
   const [dismissed, setDismissed] = createSignal(false);
   const visible = createMemo(() => (hovered() || focused()) && !dismissed());
   let trigger;
+  let panel;
 
   createEffect(() => {
     if (!hovered() && !focused()) setDismissed(false);
@@ -216,6 +218,7 @@ export function Tooltip(props) {
   createEffect(() => {
     if (!visible()) return;
     const document = trigger.ownerDocument;
+    const unmount = mountTooltipPlacement(panel, trigger);
     function dismiss(event) {
       if (event.key !== 'Escape') return;
       if (document.activeElement === trigger) {
@@ -225,14 +228,17 @@ export function Tooltip(props) {
       setDismissed(true);
     }
     document.addEventListener('keydown', dismiss, true);
-    onCleanup(() => document.removeEventListener('keydown', dismiss, true));
+    onCleanup(() => {
+      document.removeEventListener('keydown', dismiss, true);
+      unmount();
+    });
   });
 
   return (
     <span class="ts-tooltip" on:pointerenter={() => setHovered(true)} on:pointerleave={() => setHovered(false)}>
       <button ref={trigger} type="button" class="ts-tooltip-trigger" aria-describedby={id()}
         on:focus={() => setFocused(true)} on:blur={() => setFocused(false)}>{props.label}</button>
-      <span id={id()} role="tooltip" class="ts-tooltip-content" hidden={!visible()}>{props.text}</span>
+      <span ref={panel} id={id()} role="tooltip" class="ts-tooltip-content" hidden={!visible()}>{props.text}</span>
     </span>
   );
 }
