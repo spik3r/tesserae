@@ -73,10 +73,13 @@ export function Select(props) {
 }
 
 function BinaryControl(props) {
+  // Snapshot the reset default without rewriting checked state during hydration.
+  const defaultChecked = createMemo(() => untrack(() => props.checked));
   return <div class="ts-field">
     <label class="ts-choice">
       <input {...fieldAttributes(props.id, props.description, props.error)} type="checkbox" role={props.role}
-        name={props.name} value={props.value} checked={props.checked} disabled={props.disabled} required={props.required}
+        name={props.name} value={props.value} defaultChecked={isServer ? undefined : defaultChecked()}
+        checked={props.checked} disabled={props.disabled} required={props.required}
         onChange={event => {
           props.onCheckedChange?.(event.currentTarget.checked);
           event.currentTarget.checked = props.checked;

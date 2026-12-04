@@ -260,6 +260,8 @@ export function Select(props) {
   });
 }
 function BinaryControl(props) {
+  // Snapshot the reset default without rewriting checked state during hydration.
+  const defaultChecked = createMemo(() => untrack(() => props.checked));
   return (() => {
     var _el$15 = _$getNextElement(_tmpl$0),
       _el$16 = _el$15.firstChild,
@@ -278,6 +280,9 @@ function BinaryControl(props) {
       },
       get value() {
         return props.value;
+      },
+      get defaultChecked() {
+        return isServer ? undefined : defaultChecked();
       },
       get checked() {
         return props.checked;
