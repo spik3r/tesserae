@@ -27,21 +27,32 @@ const ascending = {id: 'amount', direction: 'ascending'};
 const descending = {id: 'amount', direction: 'descending'};
 const rowNames = root => [...root.querySelectorAll('tbody th[scope="row"]')].map(node => node.textContent);
 
+function verifySortIndicator(root, direction) {
+  const indicators = root.querySelectorAll('.ts-data-table-sort-indicator');
+  assert.equal(indicators.length, direction ? 1 : 0);
+  if (!direction) return;
+  const indicator = indicators[0];
+  assert.equal(indicator.getAttribute('aria-hidden'), 'true');
+  assert.equal(indicator.closest('th').getAttribute('aria-sort'), direction);
+  assert.equal(indicator.closest('th').textContent, 'Amount');
+}
+
 async function verifyInteractions(root, click, input) {
   const keys = () => rowNames(root);
   const sort = root.querySelector('.ts-data-table-sort');
-  const header = sort.closest('th');
   const firstRow = root.querySelector('tbody th[scope="row"]').closest('tr');
   assert.deepEqual(keys(), ['Alpha', 'Beta', 'Gamma', '<Delta>']);
   assert.equal(root.querySelector('td').textContent, '');
   assert.deepEqual([...root.querySelectorAll('th[scope="rowgroup"]')].map(node => node.textContent), ['East','West']);
   assert.equal(root.querySelector('caption').textContent, 'Sample records');
+  verifySortIndicator(root);
   await click(sort);
-  assert.equal(header.getAttribute('aria-sort'), 'ascending');
+  verifySortIndicator(root, 'ascending');
+  assert.equal(sort.textContent, 'Amount');
   assert.deepEqual(keys(), ['Beta', 'Gamma', 'Alpha', '<Delta>']);
   assert.equal(root.querySelectorAll('tbody th[scope="row"]')[2].closest('tr'), firstRow);
   await click(sort);
-  assert.equal(header.getAttribute('aria-sort'), 'descending');
+  verifySortIndicator(root, 'descending');
   assert.deepEqual(keys(), ['Alpha', 'Beta', 'Gamma', '<Delta>']);
 
   const toggle = root.querySelector('.ts-data-table-detail-toggle');
@@ -101,6 +112,7 @@ async function verifyControlledSort(root, click, update, requests) {
   await click(sortButton());
   assert.deepEqual(requests, [ascending]);
   assert.equal(sortHeader(), null);
+  verifySortIndicator(root);
   assert.deepEqual(rowNames(root), defaultOrder);
 
   await update({sortState: ascending});
@@ -115,6 +127,7 @@ async function verifyControlledSort(root, click, update, requests) {
     {...ascending, direction: 'invalid'}]) {
     await update({sortState});
     assert.equal(sortHeader(), null);
+    verifySortIndicator(root);
     assert.deepEqual(rowNames(root), defaultOrder);
   }
 
@@ -127,13 +140,14 @@ async function verifyControlledSort(root, click, update, requests) {
   assert.equal(sortHeader().getAttribute('aria-sort'), 'descending');
   await click(sortButton());
   assert.deepEqual(requests, [ascending, descending, descending, ascending]);
-  assert.equal(sortHeader().getAttribute('aria-sort'), 'descending');
+  verifySortIndicator(root, 'descending');
   assert.deepEqual(rowNames(root), manualOrder);
   assert.deepEqual([...root.querySelectorAll('tbody')], groupRows);
 
   await update({columns: [columns[0], {...columns[1], sortable: false}]});
   assert.equal(sortHeader(), null);
   assert.equal(sortButton(), null);
+  verifySortIndicator(root);
   assert.deepEqual(rowNames(root), manualOrder);
 
   await update({columns, sortState: undefined});
@@ -334,6 +348,7 @@ if (process.argv.includes('--client')) {
     if (component === 'DataTable') {
       assert.equal(a.window.document.querySelector('.ts-data-table-sort'), null);
       assert.equal(a.window.document.querySelector('[aria-sort]')?.getAttribute('aria-sort'), attributes.sortState?.direction);
+      verifySortIndicator(a.window.document, attributes.sortState?.direction);
     }
     a.window.close();
     b.window.close();

@@ -91,11 +91,15 @@ export function DataTable({
             },
           })),
           getRowDetail && h('th', {scope: 'col', className: 'ts-data-table-disclosure'}, detailLabel),
-          columns.map(column => h('th', {key: column.id, scope: 'col',
-            'aria-sort': column.sortable && sort?.id === column.id ? sort.direction : undefined},
-          column.sortable && canSort
-            ? h('button', {type: 'button', className: 'ts-data-table-sort', onClick: () => changeSort(column.id)}, column.label)
-            : column.label)),
+          columns.map(column => {
+            const direction = sort?.id === column.id ? sort.direction : undefined;
+            const label = direction ? h(Fragment, null,
+              h('span', {className: 'ts-data-table-sort-label'}, column.label),
+              h('span', {className: 'ts-data-table-sort-indicator', 'aria-hidden': true})) : column.label;
+            return h('th', {key: column.id, scope: 'col', 'aria-sort': direction}, column.sortable && canSort
+              ? h('button', {type: 'button', className: 'ts-data-table-sort', onClick: () => changeSort(column.id)}, label)
+              : label);
+          }),
           getRowActions ? h('th', {scope: 'col', className: 'ts-data-table-actions'}, actionsLabel) : null)),
         count === 0 ? h('tbody', null, h('tr', null, h('td', {colSpan: span}, emptyLabel))) :
           sections.map(({name, rows}) => h('tbody', {

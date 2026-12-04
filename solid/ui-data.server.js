@@ -17,22 +17,24 @@ var _tmpl$ = ["<input", " type=\"checkbox\"", "", "", ">"],
   _tmpl$0 = ["<th", " scope=\"col\" class=\"ts-data-table-actions\">", "</th>"],
   _tmpl$1 = ["<div", " class=\"ts-data-table\"", "><!--$-->", "<!--/--><div class=\"ts-table-scroll\" role=\"region\"", " tabindex=\"0\"><table><caption>", "</caption><thead><tr><!--$-->", "<!--/--><!--$-->", "<!--/--><!--$-->", "<!--/--><!--$-->", "<!--/--></tr></thead><!--$-->", "<!--/--></table></div></div>"],
   _tmpl$10 = ["<th", " scope=\"col\" class=\"ts-data-table-selection\">", "</th>"],
-  _tmpl$11 = ["<button", " type=\"button\" class=\"ts-data-table-sort\">", "</button>"],
-  _tmpl$12 = ["<th", " scope=\"col\"", ">", "</th>"],
-  _tmpl$13 = ["<tbody", "><tr><td", ">", "</td></tr></tbody>"],
-  _tmpl$14 = ["<tr", " class=\"ts-data-table-group\"><th scope=\"rowgroup\"", ">", "</th></tr>"],
-  _tmpl$15 = ["<tbody", "><!--$-->", "<!--/--><!--$-->", "<!--/--></tbody>"],
-  _tmpl$16 = ["<span", " class=\"ts-badge\"", ">", "</span>"],
-  _tmpl$17 = ["<p", ">", "</p>"],
-  _tmpl$18 = ["<div", " class=\"ts-panel-actions\">", "</div>"],
-  _tmpl$19 = ["<header", " class=\"ts-panel-header\"><div><!--$-->", "<!--/--><!--$-->", "<!--/--></div><!--$-->", "<!--/--></header>"],
-  _tmpl$20 = ["<section", " class=\"ts-panel\"", "><!--$-->", "<!--/--><!--$-->", "<!--/--></section>"],
-  _tmpl$21 = ["<section", " class=\"ts-empty-state\"", "><!--$-->", "<!--/--><!--$-->", "<!--/--><!--$-->", "<!--/--></section>"],
-  _tmpl$22 = ["<div", " class=\"ts-view-state-message\"", "><strong>", "</strong><!--$-->", "<!--/--></div>"],
-  _tmpl$23 = ["<button", " type=\"button\">", "</button>"],
-  _tmpl$24 = ["<div", " class=\"ts-view-state-skeleton\" aria-hidden=\"true\"></div>"],
-  _tmpl$25 = ["<div", " class=\"ts-view-state-content\">", "</div>"],
-  _tmpl$26 = ["<div", " class=\"ts-view-state\"", "><!--$-->", "<!--/--><!--$-->", "<!--/--><!--$-->", "<!--/--><!--$-->", "<!--/--></div>"];
+  _tmpl$11 = ["<span", " class=\"ts-data-table-sort-label\">", "</span>"],
+  _tmpl$12 = ["<span", " class=\"ts-data-table-sort-indicator\" aria-hidden=\"true\"></span>"],
+  _tmpl$13 = ["<button", " type=\"button\" class=\"ts-data-table-sort\">", "</button>"],
+  _tmpl$14 = ["<th", " scope=\"col\"", ">", "</th>"],
+  _tmpl$15 = ["<tbody", "><tr><td", ">", "</td></tr></tbody>"],
+  _tmpl$16 = ["<tr", " class=\"ts-data-table-group\"><th scope=\"rowgroup\"", ">", "</th></tr>"],
+  _tmpl$17 = ["<tbody", "><!--$-->", "<!--/--><!--$-->", "<!--/--></tbody>"],
+  _tmpl$18 = ["<span", " class=\"ts-badge\"", ">", "</span>"],
+  _tmpl$19 = ["<p", ">", "</p>"],
+  _tmpl$20 = ["<div", " class=\"ts-panel-actions\">", "</div>"],
+  _tmpl$21 = ["<header", " class=\"ts-panel-header\"><div><!--$-->", "<!--/--><!--$-->", "<!--/--></div><!--$-->", "<!--/--></header>"],
+  _tmpl$22 = ["<section", " class=\"ts-panel\"", "><!--$-->", "<!--/--><!--$-->", "<!--/--></section>"],
+  _tmpl$23 = ["<section", " class=\"ts-empty-state\"", "><!--$-->", "<!--/--><!--$-->", "<!--/--><!--$-->", "<!--/--></section>"],
+  _tmpl$24 = ["<div", " class=\"ts-view-state-message\"", "><strong>", "</strong><!--$-->", "<!--/--></div>"],
+  _tmpl$25 = ["<button", " type=\"button\">", "</button>"],
+  _tmpl$26 = ["<div", " class=\"ts-view-state-skeleton\" aria-hidden=\"true\"></div>"],
+  _tmpl$27 = ["<div", " class=\"ts-view-state-content\">", "</div>"],
+  _tmpl$28 = ["<div", " class=\"ts-view-state\"", "><!--$-->", "<!--/--><!--$-->", "<!--/--><!--$-->", "<!--/--><!--$-->", "<!--/--></div>"];
 import { createMemo, createSignal, For, Index, Show } from 'solid-js';
 import { Dynamic } from 'solid-js/web';
 import { metricHeadingTag } from '../common/validation.js';
@@ -188,17 +190,31 @@ export function DataTable(props) {
     get each() {
       return props.columns;
     },
-    children: column => _$ssr(_tmpl$12, _$ssrHydrationKey(), _$ssrAttribute("aria-sort", column.sortable && sort()?.id === column.id ? _$escape(sort().direction, true) : _$escape(undefined, true), false), _$escape(_$createComponent(Show, {
-      get when() {
-        return _$memo(() => !!column.sortable)() && canSort();
-      },
-      get fallback() {
-        return column.label;
-      },
-      get children() {
-        return _$ssr(_tmpl$11, _$ssrHydrationKey(), _$escape(column.label));
-      }
-    })))
+    children: column => {
+      const direction = () => sort()?.id === column.id ? sort().direction : undefined;
+      const label = () => _$createComponent(Show, {
+        get when() {
+          return direction();
+        },
+        get fallback() {
+          return column.label;
+        },
+        get children() {
+          return [_$ssr(_tmpl$11, _$ssrHydrationKey(), _$escape(column.label)), _$ssr(_tmpl$12, _$ssrHydrationKey())];
+        }
+      });
+      return _$ssr(_tmpl$14, _$ssrHydrationKey(), _$ssrAttribute("aria-sort", _$escape(direction(), true), false), _$escape(_$createComponent(Show, {
+        get when() {
+          return _$memo(() => !!column.sortable)() && canSort();
+        },
+        get fallback() {
+          return label();
+        },
+        get children() {
+          return _$ssr(_tmpl$13, _$ssrHydrationKey(), _$escape(label()));
+        }
+      })));
+    }
   })), _$escape(_$createComponent(Show, {
     get when() {
       return props.getRowActions;
@@ -211,19 +227,19 @@ export function DataTable(props) {
       return count();
     },
     get fallback() {
-      return _$ssr(_tmpl$13, _$ssrHydrationKey(), _$ssrAttribute("colspan", _$escape(span(), true), false), _$escape(props.emptyLabel ?? 'No results'));
+      return _$ssr(_tmpl$15, _$ssrHydrationKey(), _$ssrAttribute("colspan", _$escape(span(), true), false), _$escape(props.emptyLabel ?? 'No results'));
     },
     get children() {
       return _$createComponent(Index, {
         get each() {
           return sections();
         },
-        children: section => _$ssr(_tmpl$15, _$ssrHydrationKey() + _$ssrAttribute("aria-label", _$escape(section().name, true), false), _$escape(_$createComponent(Show, {
+        children: section => _$ssr(_tmpl$17, _$ssrHydrationKey() + _$ssrAttribute("aria-label", _$escape(section().name, true), false), _$escape(_$createComponent(Show, {
           get when() {
             return section().name !== undefined;
           },
           get children() {
-            return _$ssr(_tmpl$14, _$ssrHydrationKey(), _$ssrAttribute("colspan", _$escape(span(), true), false), _$escape(section().name));
+            return _$ssr(_tmpl$16, _$ssrHydrationKey(), _$ssrAttribute("colspan", _$escape(span(), true), false), _$escape(section().name));
           }
         })), _$escape(_$createComponent(For, {
           get each() {
@@ -267,15 +283,15 @@ export function DataTable(props) {
   })));
 }
 export function Badge(props) {
-  return _$ssr(_tmpl$16, _$ssrHydrationKey(), _$ssrAttribute("data-tone", _$escape(props.tone ?? 'neutral', true), false), _$escape(props.children));
+  return _$ssr(_tmpl$18, _$ssrHydrationKey(), _$ssrAttribute("data-tone", _$escape(props.tone ?? 'neutral', true), false), _$escape(props.children));
 }
 export function Panel(props) {
-  return _$ssr(_tmpl$20, _$ssrHydrationKey(), _$ssrAttribute("aria-label", _$escape(props.title, true), false), _$escape(_$createComponent(Show, {
+  return _$ssr(_tmpl$22, _$ssrHydrationKey(), _$ssrAttribute("aria-label", _$escape(props.title, true), false), _$escape(_$createComponent(Show, {
     get when() {
       return props.title || props.description || hasContent(props.actions);
     },
     get children() {
-      return _$ssr(_tmpl$19, _$ssrHydrationKey(), _$escape(_$createComponent(Show, {
+      return _$ssr(_tmpl$21, _$ssrHydrationKey(), _$escape(_$createComponent(Show, {
         get when() {
           return props.title;
         },
@@ -294,21 +310,21 @@ export function Panel(props) {
           return props.description;
         },
         get children() {
-          return _$ssr(_tmpl$17, _$ssrHydrationKey(), _$escape(props.description));
+          return _$ssr(_tmpl$19, _$ssrHydrationKey(), _$escape(props.description));
         }
       })), _$escape(_$createComponent(Show, {
         get when() {
           return hasContent(props.actions);
         },
         get children() {
-          return _$ssr(_tmpl$18, _$ssrHydrationKey(), _$escape(props.actions));
+          return _$ssr(_tmpl$20, _$ssrHydrationKey(), _$escape(props.actions));
         }
       })));
     }
   })), _$escape(props.children));
 }
 export function EmptyState(props) {
-  return _$ssr(_tmpl$21, _$ssrHydrationKey(), _$ssrAttribute("aria-label", _$escape(props.title, true), false), _$escape(_$createComponent(Dynamic, {
+  return _$ssr(_tmpl$23, _$ssrHydrationKey(), _$ssrAttribute("aria-label", _$escape(props.title, true), false), _$escape(_$createComponent(Dynamic, {
     get component() {
       return metricHeadingTag(props.headingLevel);
     },
@@ -320,22 +336,22 @@ export function EmptyState(props) {
       return props.description;
     },
     get children() {
-      return _$ssr(_tmpl$17, _$ssrHydrationKey(), _$escape(props.description));
+      return _$ssr(_tmpl$19, _$ssrHydrationKey(), _$escape(props.description));
     }
   })), _$escape(props.action));
 }
 export function ViewState(props) {
-  return _$ssr(_tmpl$26, _$ssrHydrationKey(), _$ssrAttribute("data-state", _$escape(props.state, true), false), _$escape(_$createComponent(Show, {
+  return _$ssr(_tmpl$28, _$ssrHydrationKey(), _$ssrAttribute("data-state", _$escape(props.state, true), false), _$escape(_$createComponent(Show, {
     get when() {
       return props.state !== 'ready';
     },
     get children() {
-      return [_$ssr(_tmpl$22, _$ssrHydrationKey(), _$ssrAttribute("role", props.state === 'error' ? "alert" : "status", false), _$escape(props.title ?? viewTitles[props.state]), _$escape(_$createComponent(Show, {
+      return [_$ssr(_tmpl$24, _$ssrHydrationKey(), _$ssrAttribute("role", props.state === 'error' ? "alert" : "status", false), _$escape(props.title ?? viewTitles[props.state]), _$escape(_$createComponent(Show, {
         get when() {
           return props.description;
         },
         get children() {
-          return _$ssr(_tmpl$17, _$ssrHydrationKey(), _$escape(props.description));
+          return _$ssr(_tmpl$19, _$ssrHydrationKey(), _$escape(props.description));
         }
       }))), props.action];
     }
@@ -344,21 +360,21 @@ export function ViewState(props) {
       return _$memo(() => props.state === 'error')() && props.onRetry;
     },
     get children() {
-      return _$ssr(_tmpl$23, _$ssrHydrationKey(), _$escape(props.retryLabel ?? 'Try again'));
+      return _$ssr(_tmpl$25, _$ssrHydrationKey(), _$escape(props.retryLabel ?? 'Try again'));
     }
   })), _$escape(_$createComponent(Show, {
     get when() {
       return props.state === 'loading';
     },
     get children() {
-      return _$ssr(_tmpl$24, _$ssrHydrationKey());
+      return _$ssr(_tmpl$26, _$ssrHydrationKey());
     }
   })), _$escape(_$createComponent(Show, {
     get when() {
       return props.state === 'ready' || props.state === 'stale';
     },
     get children() {
-      return _$ssr(_tmpl$25, _$ssrHydrationKey(), _$escape(props.children));
+      return _$ssr(_tmpl$27, _$ssrHydrationKey(), _$escape(props.children));
     }
   })));
 }
