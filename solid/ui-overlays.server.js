@@ -151,11 +151,17 @@ export function Popover(props) {
 export function Tabs(props) {
   const [focused, setFocused] = createSignal(null);
   const id = createMemo(() => requireId(props.id));
+  const itemsById = createMemo(() => new Map(props.items.map(item => [item.id, item])));
+  const itemIds = createMemo(() => [...itemsById().keys()]);
   const enabled = createMemo(() => props.items.filter(item => !item.disabled));
   const selected = createMemo(() => enabled().find(item => item.id === props.value)?.id ?? enabled()[0]?.id);
   const tabStop = createMemo(() => enabled().some(item => item.id === focused()) ? focused() : selected());
   const tabId = index => `${id()}-tab-${index}`;
   const panelId = index => `${id()}-panel-${index}`;
+  function trackItem(itemId) {
+    // Keep the old item readable until the keyed list disposes it on removal.
+    return createMemo(previous => itemsById().get(itemId) ?? previous);
+  }
   function moveFocus(event) {
     if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
     const tab = event.currentTarget;
@@ -170,14 +176,20 @@ export function Tabs(props) {
   }
   return _$ssr(_tmpl$5, _$ssrHydrationKey(), _$ssrAttribute("aria-label", props.label === undefined ? "Tabs" : _$escape(props.label, true), false), _$escape(_$createComponent(For, {
     get each() {
-      return props.items;
+      return itemIds();
     },
-    children: (item, index) => _$ssr(_tmpl$6, _$ssrHydrationKey(), _$ssrAttribute("id", _$escape(tabId(index()), true), false) + _$ssrAttribute("aria-controls", _$escape(panelId(index()), true), false) + _$ssrAttribute("aria-selected", _$escape(item.id, true) === _$escape(selected(), true), false), _$ssrAttribute("disabled", item.disabled, true) + _$ssrAttribute("tabindex", item.id === tabStop() ? 0 : -1, false), _$escape(item.label))
+    children: (itemId, index) => {
+      const item = trackItem(itemId);
+      return _$ssr(_tmpl$6, _$ssrHydrationKey(), _$ssrAttribute("id", _$escape(tabId(index()), true), false) + _$ssrAttribute("aria-controls", _$escape(panelId(index()), true), false) + _$ssrAttribute("aria-selected", _$escape(itemId, true) === _$escape(selected(), true), false), _$ssrAttribute("disabled", item().disabled, true) + _$ssrAttribute("tabindex", itemId === tabStop() ? 0 : -1, false), _$escape(item().label));
+    }
   })), _$escape(_$createComponent(For, {
     get each() {
-      return props.items;
+      return itemIds();
     },
-    children: (item, index) => _$ssr(_tmpl$7, _$ssrHydrationKey(), _$ssrAttribute("id", _$escape(panelId(index()), true), false) + _$ssrAttribute("aria-labelledby", _$escape(tabId(index()), true), false), _$ssrAttribute("hidden", item.id !== selected(), true), _$escape(item.content))
+    children: (itemId, index) => {
+      const item = trackItem(itemId);
+      return _$ssr(_tmpl$7, _$ssrHydrationKey(), _$ssrAttribute("id", _$escape(panelId(index()), true), false) + _$ssrAttribute("aria-labelledby", _$escape(tabId(index()), true), false), _$ssrAttribute("hidden", itemId !== selected(), true), _$escape(item().content));
+    }
   })));
 }
 export function Tooltip(props) {
