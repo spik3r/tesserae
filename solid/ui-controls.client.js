@@ -27,7 +27,7 @@ var _tmpl$ = /*#__PURE__*/_$template(`<button>`),
   _tmpl$11 = /*#__PURE__*/_$template(`<p>`),
   _tmpl$12 = /*#__PURE__*/_$template(`<figure class=ts-chart-frame><figcaption class=ts-frame-heading><strong></strong><!$><!/></figcaption><!$><!/><div class=ts-chart-content></div><!$><!/>`),
   _tmpl$13 = /*#__PURE__*/_$template(`<section class=ts-editor-frame><!$><!/><div class=ts-editor-content></div><!$><!/>`);
-import { createMemo, For, Show, splitProps } from 'solid-js';
+import { createMemo, For, Show, splitProps, untrack } from 'solid-js';
 import { isServer } from 'solid-js/web';
 import { layoutHref, navigationKeys as keysByOccurrence } from '../common/ui-layout.js';
 import { controlId, fieldAttributes, toggleChoice } from '../common/ui-controls.js';
@@ -344,6 +344,8 @@ function Choices(props) {
       children: key => {
         // A removed choice keeps its last option until the keyed list disposes it.
         const option = createMemo(previous => optionsByKey().get(key) ?? previous);
+        // Snapshot the reset default and let Solid skip writes to hydrated inputs.
+        const defaultChecked = createMemo(() => untrack(() => checked(option())));
         return (() => {
           var _el$25 = _$getNextElement(_tmpl$10),
             _el$26 = _el$25.firstChild,
@@ -354,17 +356,20 @@ function Choices(props) {
             var _v$5 = props.type,
               _v$6 = props.name,
               _v$7 = option().disabled,
-              _v$8 = !multiple() && props.required;
+              _v$8 = !multiple() && props.required,
+              _v$9 = isServer ? undefined : defaultChecked();
             _v$5 !== _p$.e && _$setAttribute(_el$26, "type", _p$.e = _v$5);
             _v$6 !== _p$.t && _$setAttribute(_el$26, "name", _p$.t = _v$6);
             _v$7 !== _p$.a && _$setProperty(_el$26, "disabled", _p$.a = _v$7);
             _v$8 !== _p$.o && _$setProperty(_el$26, "required", _p$.o = _v$8);
+            _v$9 !== _p$.i && _$setProperty(_el$26, "defaultChecked", _p$.i = _v$9);
             return _p$;
           }, {
             e: undefined,
             t: undefined,
             a: undefined,
-            o: undefined
+            o: undefined,
+            i: undefined
           });
           _$effect(() => _$setProperty(_el$26, "value", option().value));
           _$effect(() => _$setProperty(_el$26, "checked", checked(option())));

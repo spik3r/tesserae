@@ -1,4 +1,4 @@
-import { createMemo, For, Show, splitProps } from 'solid-js';
+import { createMemo, For, Show, splitProps, untrack } from 'solid-js';
 import { isServer } from 'solid-js/web';
 import { layoutHref, navigationKeys as keysByOccurrence } from '../common/ui-layout.js';
 import { controlId, fieldAttributes, toggleChoice } from '../common/ui-controls.js';
@@ -109,9 +109,12 @@ function Choices(props) {
       <For each={[...optionsByKey().keys()]}>{key => {
         // A removed choice keeps its last option until the keyed list disposes it.
         const option = createMemo(previous => optionsByKey().get(key) ?? previous);
+        // Snapshot the reset default and let Solid skip writes to hydrated inputs.
+        const defaultChecked = createMemo(() => untrack(() => checked(option())));
         return <label class="ts-choice">
           <input type={props.type} name={props.name} value={option().value} disabled={option().disabled}
-            required={!multiple() && props.required} checked={checked(option())} onChange={event => changed(event, option())} />
+            required={!multiple() && props.required} defaultChecked={isServer ? undefined : defaultChecked()}
+            checked={checked(option())} onChange={event => changed(event, option())} />
           <span>{option().label}</span>
         </label>;
       }}</For>

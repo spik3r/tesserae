@@ -19,7 +19,7 @@ async function verifyRefresh() {
   const window = clientDocument(payload);
   const {document} = window;
   const {createComponent, createSignal} = await import('solid-js');
-  const {hydrate} = await import('solid-js/web');
+  const {hydrate, render} = await import('solid-js/web');
   const controls = await import('tesserae/solid/ui');
   const form = document.querySelector('#root form');
   const fixture = choiceFixture(payload.kind);
@@ -28,22 +28,50 @@ async function verifyRefresh() {
   const [value, setValue] = createSignal(fixture.value);
   const [required, setRequired] = createSignal(fixture.required);
   const inputs = () => [...form.querySelectorAll('input')];
-  const data = () => new window.FormData(form).getAll('scope');
+  const data = (target = form) => new window.FormData(target).getAll('scope');
   const [alpha, beta, gamma, mirror] = inputs();
   const requests = [];
   let accept = false;
-  const dispose = hydrate(() => createComponent(controls[payload.kind], {
+  const component = () => createComponent(controls[payload.kind], {
     ...fixture, get options() {return currentOptions();}, get value() {return value();}, get required() {return required();},
     onValueChange(next) {
       requests.push(next);
       if (accept) setValue(next);
     },
-  }), form);
+  });
+  beta.click();
+  if (multiple) alpha.click();
+  assert.deepEqual(data(), ['b']);
+  const dispose = hydrate(component, form);
+  const mounted = document.querySelector('#client').appendChild(document.createElement('form'));
+  const disposeMount = render(component, mounted);
   try {
     assert.ok(inputs()[0] === alpha);
+    assert.deepEqual(data(), ['b'], 'hydration keeps the pre-hydration selection');
+    form.reset();
     assert.equal(alpha.checked, true);
     assert.equal(alpha.required, !multiple);
     assert.deepEqual(data(), ['a']);
+    assert.deepEqual(data(mounted), ['a']);
+
+    setValue(multiple ? ['b'] : 'b');
+    setOptions(currentOptions().map(option => ({...option})));
+    for (const target of [form, mounted]) {
+      assert.deepEqual(data(target), ['b']);
+      target.reset();
+      assert.deepEqual(data(target), ['a'], 'native reset restores the initial option');
+    }
+    assert.deepEqual(value(), multiple ? ['b'] : 'b');
+    assert.deepEqual(requests, []);
+    setValue(multiple ? ['d'] : 'd');
+    setOptions([...currentOptions(), {value: 'd', label: 'New option'}]);
+    for (const target of [form, mounted]) {
+      assert.equal(target.querySelector('input[value=d]').defaultChecked, true);
+      assert.equal(target.querySelector('input[value=a]').defaultChecked, true);
+      assert.deepEqual(data(target), ['d']);
+    }
+    setOptions(fixture.options);
+    setValue(fixture.value);
     alpha.focus();
 
     const fresh = options.map(option => ({
@@ -77,10 +105,11 @@ async function verifyRefresh() {
     assert.equal(mirror.isConnected, false);
     assert.deepEqual(data(), multiple ? [] : ['b']);
   } finally {
+    disposeMount();
     dispose();
     window.close();
   }
-  console.log(`Solid ${payload.kind} retains its hydrated input, focus, and controlled form values across option refresh`);
+  console.log(`Solid ${payload.kind} preserves choice refresh and native reset behavior in mounted and hydrated forms`);
 }
 
 if (process.argv.includes('--client')) await verifyRefresh();
