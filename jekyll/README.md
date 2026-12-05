@@ -1,8 +1,11 @@
 # Jekyll adapter: experimental proof
 
-Experimental Liquid includes and isolated fictional test sites. This is
-**not exported or installable**, nor production-ready. React and Solid remain
-unimplemented. No blog content, URLs, configuration or deployment is modified.
+Experimental Liquid includes and isolated fictional test sites. This adapter is
+**not exported or installable**, nor production-ready. For the implemented
+React and Solid adapters, see the
+[framework consumer guide](../docs/framework-consumer.md) and
+[app components](../docs/app-components.md). No blog content, URLs,
+configuration or deployment is modified.
 
 The inspected blog lockfile pins **Jekyll 3.10.0 / Liquid 4.0.4 / Kramdown 2.4.0 /
 GFM parser 1.1.0 / Rouge 3.30.0** (GitHub Pages 232). The fixture pins this
