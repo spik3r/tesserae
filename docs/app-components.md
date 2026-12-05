@@ -148,8 +148,11 @@ Use `RecordGroup` for a group a reader can expand with a native disclosure.
 Pass a complete count label such as “3 items”. `defaultOpen` sets its initial
 state. Inside a table, `RecordIdentity` pairs the name with optional secondary
 text. Put extra information behind `DataTable`’s visible Details button and
-use `DetailGrid` to separate titled sections. Its columns wrap with the space
-available. `DataTable layout="fit"` opts a short table into tighter spacing and
+use `DetailGrid` to separate titled sections. Give each section a unique
+`id` that stays the same across refreshes and reordering, such as a permanent
+record ID, not its position or a changeable title. Its columns wrap with the
+space available. `DataTable layout="fit"` opts a short table into tighter
+spacing and
 lets columns share the available space. Wider tables keep their named scroll
 region.
 
