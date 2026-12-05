@@ -105,7 +105,8 @@ export function DataTable({
           getRowActions ? h('th', {scope: 'col', className: 'ts-data-table-actions'}, actionsLabel) : null)),
         count === 0 ? h('tbody', null, h('tr', null, h('td', {colSpan: span}, emptyLabel))) :
           sections.map(({name, rows}) => h('tbody', {
-            key: manualSort ? `run:${rows[0].id}` : name === undefined ? 'ungrouped' : `group:${name}`, 'aria-label': name,
+            // Only grouped manual tables can contain multiple runs of the same group.
+            key: manualSort && getRowGroup ? `run:${rows[0].id}` : name === undefined ? 'ungrouped' : `group:${name}`, 'aria-label': name,
           },
             name !== undefined && h('tr', {className: 'ts-data-table-group'}, h('th', {scope: 'rowgroup', colSpan: span}, name)),
             rows.map(entry => h(DataRow, {key: entry.id, entry, columns, id, detailLabel, span, getRowDetail, getRowActions, expanded,

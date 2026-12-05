@@ -162,6 +162,36 @@ async function verifyControlledSort(root, click, update, requests) {
   assert.deepEqual(rowNames(root), manualOrder);
 }
 
+async function verifyManualUngroupedRefresh(root, click, update) {
+  const initialRows = rows.slice(0, 3);
+  await update({rows: initialRows, getRowGroup: undefined, searchMode: 'manual', sortMode: 'manual', sortState: ascending});
+  const body = root.querySelector('tbody');
+  assert.deepEqual(rowNames(root), ['Alpha', 'Beta', 'Gamma']);
+  const toggle = body.querySelector('.ts-data-table-detail-toggle');
+  const detail = root.ownerDocument.getElementById(toggle.getAttribute('aria-controls'));
+  toggle.focus();
+  await click(toggle);
+  assert.equal(toggle.getAttribute('aria-expanded'), 'true');
+  assert.equal(detail.hidden, false);
+
+  const added = {id: 'new', name: 'New', amount: 8};
+  for (const [nextRows, names] of [
+    [[added, ...initialRows], ['New', 'Alpha', 'Beta', 'Gamma']],
+    [initialRows.slice(1), ['Beta', 'Gamma']],
+  ]) {
+    await update({rows: nextRows.map(row => ({...row}))});
+    assert.deepEqual(rowNames(root), names);
+    assert.ok(root.querySelector('.ts-data-table-detail-toggle') === toggle, 'Manual ungrouped refresh replaces a retained row control');
+    assert.equal(root.querySelector('tbody'), body);
+    assert.equal(root.ownerDocument.activeElement, toggle);
+    assert.equal(toggle.getAttribute('aria-expanded'), 'true');
+    assert.equal(root.ownerDocument.getElementById(toggle.getAttribute('aria-controls')), detail);
+    assert.equal(detail.textContent, 'Record detail');
+    assert.equal(detail.hidden, false);
+    assert.equal(root.querySelector('[aria-sort]').getAttribute('aria-sort'), 'ascending');
+  }
+}
+
 function domFor(html, controlled = '') {
   return new JSDOM(`<!doctype html><div id="root">${html}</div><div id="controlled">${controlled}</div>`);
 }
@@ -216,6 +246,7 @@ async function verifyReact(DataTable, ViewState) {
     assert.equal(controlledRoot.firstElementChild, existingControlled);
     await verifyControlledSearch(controlledRoot, edit, values => update(values), requests);
     await verifyControlledSort(controlledRoot, node => act(async () => node.click()), values => update(values), sortRequests);
+    await verifyManualUngroupedRefresh(controlledRoot, node => act(async () => node.click()), values => update(values));
 
     let attempts = 0;
     await act(async () => app.render(h(ViewState, {state: 'error', onRetry: () => attempts++})));
@@ -285,6 +316,7 @@ async function verifySolidControlled(payload) {
     ...controlledProps,
     get columns() {return state().columns;},
     get rows() {return state().rows;},
+    get getRowGroup() {return state().getRowGroup;},
     get searchQuery() {return state().searchQuery;},
     get searchMode() {return state().searchMode;},
     get sortMode() {return state().sortMode;},
@@ -301,6 +333,7 @@ async function verifySolidControlled(payload) {
   assert.equal(root.firstElementChild, existing);
   await verifyControlledSearch(root, solidInput, update, requests);
   await verifyControlledSort(root, node => node.click(), update, sortRequests);
+  await verifyManualUngroupedRefresh(root, node => node.click(), update);
   dispose();
   window.close();
 }
