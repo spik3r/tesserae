@@ -57,10 +57,17 @@ test('pinned Foundry-produced bytes preserve order, values and escaping through 
  assert.equal(status,0,stderr);
  assert.equal(stderr,'');
  assert.match(stdout,/<h1>Synthetic &lt;example&gt; dashboard<\/h1>/);
- assert.match(stdout,/<th scope="col">Weight<\/th><th scope="col">Item<\/th>/);
- assert.match(stdout,/<td>1\.25<\/td><td>A &lt;script&gt; &amp; only text<\/td>/);
- assert.match(stdout,/<td>0<\/td><td>Empty<\/td>/);
- assert.match(stdout,/<h2>Ratio<\/h2><p class="ts-value">0\.375<\/p>/);
+ // Assert the rendered order independently of the producer fixture and renderer.
+ const records=/<table><caption>Records<\/caption>([\s\S]*?)<\/table>/.exec(stdout)?.[1];
+ assert.ok(records,'Records table must be present');
+ assert.match(records,/<th scope="col">Weight<\/th><th scope="col">Item<\/th>/);
+ const rows=/<tbody>([\s\S]*?)<\/tbody>/.exec(records)?.[1];
+ assert.equal(rows,
+  '<tr><td>1.25</td><td>A &lt;script&gt; &amp; only text</td></tr>'+
+  '<tr><td>0</td><td>Empty</td></tr>',
+  'Records table must keep the reviewed row order, values and escaping');
+ assert.match(stdout,/<h2>Ratio<\/h2><p class="ts-value">0\.375<\/p><p>Synthetic measurement<\/p>/,
+  'Ratio must keep its reviewed value and description');
  assert.match(stdout,/<h2>Count<\/h2><p class="ts-value">0<\/p>/);
  assert.doesNotMatch(stdout,/<script\b/i);
  const marks=['<caption>Records<','<h2>Ratio</h2>','<h2>Count</h2>'].map(mark=>stdout.indexOf(mark));
