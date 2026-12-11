@@ -11,10 +11,10 @@ shows how to recreate the exact JSON.
 
 Use an app with React 19 and ReactDOM 19, or Solid 1.9. Install Tesserae
 from a reviewed Git revision and commit the app lockfile. This revision includes
-both adapters and their TypeScript declarations.
+both adapters, the interactive `/ui` entries and their TypeScript declarations.
 
 ```sh
-TESSERAE_REF=fc565702aef0a5de2be99ec1c17177311ae92a49
+TESSERAE_REF=a9fd5e33ff28921346aed1d1aa3daea2d623c643
 npm install "git+https://github.com/spik3r/tesserae.git#${TESSERAE_REF}"
 ```
 
@@ -84,8 +84,8 @@ literal text. Server output repeats byte for byte within one pinned renderer.
 Compare native structure and visible text across frameworks because their
 hydration markers can differ.
 
-From a Tesserae checkout, run the framework checks for SSR parity, hydration,
-generated styles and TypeScript:
+From a Tesserae checkout at `TESSERAE_REF`, run the framework checks for SSR
+parity, hydration, generated styles and TypeScript:
 
 ```sh
 npm ci --ignore-scripts
