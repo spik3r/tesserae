@@ -1,7 +1,7 @@
 import { createElement as h, Fragment, useMemo, useState } from 'react';
 import { metricHeadingTag } from '../common/validation.js';
 import {
-  activeTableSort, changeTableSelection, hasContent, nextSort, tableEntries, tableRowSelectionLabel,
+  activeTableSort, changeTableSelection, hasContent, matchRuns, nextSort, tableEntries, tableRowSelectionLabel,
   tableSearchCount, tableSections, tableSelectionState, toggleDetail, viewTitles,
 } from '../common/ui-data.js';
 
@@ -32,31 +32,6 @@ function DataRow({entry, columns, id, detailLabel, span, getRowDetail, getRowAct
       getRowActions ? h('td', {className: 'ts-data-table-actions'}, getRowActions(entry.row, String(entry.label))) : null),
     available && h('tr', {id: detailId, className: 'ts-data-table-detail-row', hidden: !open},
       h('td', {colSpan: span, className: 'ts-data-table-detail'}, open ? detail : null)));
-}
-
-// A manual group label can repeat in separate runs. Reuse each previous run
-// once when a row survives in that group; do not key by its first row or position.
-function matchRuns(sections, previous) {
-  if (!sections) return null;
-  const byId = new Map();
-  const used = new Set();
-  let next = previous?.next ?? 0;
-  const keys = sections.map(({name, rows}) => {
-    let key;
-    for (const {id} of rows) {
-      const run = previous?.byId.get(id);
-      if (run && run.name === name && !used.has(run.key)) {
-        key = run.key;
-        break;
-      }
-    }
-    key ??= next++;
-    used.add(key);
-    const run = {name, key};
-    for (const {id} of rows) byId.set(id, run);
-    return `run:${key}`;
-  });
-  return {sections, byId, keys, next};
 }
 
 export function DataTable({
