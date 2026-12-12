@@ -192,6 +192,43 @@ async function verifyManualUngroupedRefresh(root, click, update) {
   }
 }
 
+async function verifyManualGroupedRefresh(root, click, update, moveGroups = false) {
+  const first = {id: 'leading-east', name: 'Leading East', amount: 1, group: 'East'};
+  const prefix = {id: 'same-run-prefix', name: 'Same-run prefix', amount: 8, group: 'East'};
+  const retained = [rows[0], rows[1], rows[2]];
+  const earlier = [first, rows[3]];
+  const initial = [...earlier, ...retained];
+  const groups = ['East', 'West', 'East'];
+  await update({rows: initial, getRowGroup: props.getRowGroup, searchMode: 'manual', sortMode: 'manual', sortState: ascending});
+  const details = () => root.querySelector('button[aria-label="Details: Beta"]');
+  const toggle = details();
+  const body = toggle.closest('tbody');
+  const detail = root.ownerDocument.getElementById(toggle.getAttribute('aria-controls'));
+  toggle.focus();
+  if (toggle.getAttribute('aria-expanded') !== 'true') await click(toggle);
+
+  const verify = async (next, labels) => {
+    await update({rows: next.map(row => ({...row}))});
+    assert.deepEqual([...root.querySelectorAll('th[scope="rowgroup"]')].map(node => node.textContent), labels);
+    assert.deepEqual(rowNames(root), next.map(row => row.name));
+    assert.ok(details() === toggle, 'Manual grouped refresh replaces a retained row control');
+    assert.equal(root.querySelector('[aria-sort]').getAttribute('aria-sort'), 'ascending');
+    assert.equal(toggle.closest('tbody'), body);
+    assert.equal(root.ownerDocument.activeElement, toggle);
+    assert.equal(toggle.getAttribute('aria-expanded'), 'true');
+    assert.equal(root.ownerDocument.getElementById(toggle.getAttribute('aria-controls')), detail);
+    assert.equal(detail.textContent, 'Record detail');
+    assert.equal(detail.hidden, false);
+  };
+  await verify([...earlier, prefix, ...retained], groups);
+  await verify([...earlier, ...retained.slice(1)], groups);
+  if (moveGroups) {
+    // A positional or same-label occurrence key would remount the surviving East run.
+    await verify(retained.slice(1), ['East']);
+    await verify([...earlier, ...retained.slice(1)], groups);
+  }
+}
+
 function domFor(html, controlled = '') {
   return new JSDOM(`<!doctype html><div id="root">${html}</div><div id="controlled">${controlled}</div>`);
 }
@@ -247,6 +284,7 @@ async function verifyReact(DataTable, ViewState) {
     await verifyControlledSearch(controlledRoot, edit, values => update(values), requests);
     await verifyControlledSort(controlledRoot, node => act(async () => node.click()), values => update(values), sortRequests);
     await verifyManualUngroupedRefresh(controlledRoot, node => act(async () => node.click()), values => update(values));
+    await verifyManualGroupedRefresh(controlledRoot, node => act(async () => node.click()), values => update(values), true);
 
     let attempts = 0;
     await act(async () => app.render(h(ViewState, {state: 'error', onRetry: () => attempts++})));
@@ -334,6 +372,7 @@ async function verifySolidControlled(payload) {
   await verifyControlledSearch(root, solidInput, update, requests);
   await verifyControlledSort(root, node => node.click(), update, sortRequests);
   await verifyManualUngroupedRefresh(root, node => node.click(), update);
+  await verifyManualGroupedRefresh(root, node => node.click(), update);
   dispose();
   window.close();
 }

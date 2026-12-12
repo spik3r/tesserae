@@ -34,6 +34,31 @@ function DataRow({entry, columns, id, detailLabel, span, getRowDetail, getRowAct
       h('td', {colSpan: span, className: 'ts-data-table-detail'}, open ? detail : null)));
 }
 
+// A manual group label can repeat in separate runs. Reuse each previous run
+// once when a row survives in that group; do not key by its first row or position.
+function matchRuns(sections, previous) {
+  if (!sections) return null;
+  const byId = new Map();
+  const used = new Set();
+  let next = previous?.next ?? 0;
+  const keys = sections.map(({name, rows}) => {
+    let key;
+    for (const {id} of rows) {
+      const run = previous?.byId.get(id);
+      if (run && run.name === name && !used.has(run.key)) {
+        key = run.key;
+        break;
+      }
+    }
+    key ??= next++;
+    used.add(key);
+    const run = {name, key};
+    for (const {id} of rows) byId.set(id, run);
+    return `run:${key}`;
+  });
+  return {sections, byId, keys, next};
+}
+
 export function DataTable({
   id, caption, columns, rows, getRowId, getRowDetail, getRowGroup, getRowActions, actionsLabel = 'Actions',
   searchLabel, searchQuery, onSearchChange, searchMode, sortState, onSortChange, sortMode, selection,
@@ -50,6 +75,10 @@ export function DataTable({
   const sort = activeTableSort(columns, controlledSort ? sortState : localSort);
   const entries = useMemo(() => tableEntries(rows, columns, getRowId, getRowGroup), [rows, columns, getRowId, getRowGroup]);
   const sections = useMemo(() => tableSections(entries, columns, filter, sort, manualSort), [entries, columns, filter, sort, manualSort]);
+  const manualRuns = manualSort && getRowGroup ? sections : null;
+  const [previousRuns, setPreviousRuns] = useState(() => matchRuns(manualRuns));
+  const runs = (previousRuns?.sections ?? null) === manualRuns ? previousRuns : matchRuns(manualRuns, previousRuns);
+  if (runs !== previousRuns) setPreviousRuns(runs);
   const count = sections.reduce((total, section) => total + section.rows.length, 0);
   const selected = selection ? new Set(selection.selectedIds) : null;
   const all = selected ? tableSelectionState(sections, selected, selection.isRowSelectable) : null;
@@ -104,9 +133,8 @@ export function DataTable({
           }),
           getRowActions ? h('th', {scope: 'col', className: 'ts-data-table-actions'}, actionsLabel) : null)),
         count === 0 ? h('tbody', null, h('tr', null, h('td', {colSpan: span}, emptyLabel))) :
-          sections.map(({name, rows}) => h('tbody', {
-            // Only grouped manual tables can contain multiple runs of the same group.
-            key: manualSort && getRowGroup ? `run:${rows[0].id}` : name === undefined ? 'ungrouped' : `group:${name}`, 'aria-label': name,
+          sections.map(({name, rows}, index) => h('tbody', {
+            key: runs ? runs.keys[index] : name === undefined ? 'ungrouped' : `group:${name}`, 'aria-label': name,
           },
             name !== undefined && h('tr', {className: 'ts-data-table-group'}, h('th', {scope: 'rowgroup', colSpan: span}, name)),
             rows.map(entry => h(DataRow, {key: entry.id, entry, columns, id, detailLabel, span, getRowDetail, getRowActions, expanded,
