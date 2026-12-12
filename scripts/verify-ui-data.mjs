@@ -192,7 +192,7 @@ async function verifyManualUngroupedRefresh(root, click, update) {
   }
 }
 
-async function verifyManualGroupedRefresh(root, click, update, moveGroups = false) {
+async function verifyManualGroupedRefresh(root, click, update) {
   const first = {id: 'leading-east', name: 'Leading East', amount: 1, group: 'East'};
   const prefix = {id: 'same-run-prefix', name: 'Same-run prefix', amount: 8, group: 'East'};
   const retained = [rows[0], rows[1], rows[2]];
@@ -222,11 +222,9 @@ async function verifyManualGroupedRefresh(root, click, update, moveGroups = fals
   };
   await verify([...earlier, prefix, ...retained], groups);
   await verify([...earlier, ...retained.slice(1)], groups);
-  if (moveGroups) {
-    // A positional or same-label occurrence key would remount the surviving East run.
-    await verify(retained.slice(1), ['East']);
-    await verify([...earlier, ...retained.slice(1)], groups);
-  }
+  // A positional or same-label occurrence key would remount the surviving East run.
+  await verify(retained.slice(1), ['East']);
+  await verify([...earlier, ...retained.slice(1)], groups);
 }
 
 function domFor(html, controlled = '') {
@@ -284,7 +282,7 @@ async function verifyReact(DataTable, ViewState) {
     await verifyControlledSearch(controlledRoot, edit, values => update(values), requests);
     await verifyControlledSort(controlledRoot, node => act(async () => node.click()), values => update(values), sortRequests);
     await verifyManualUngroupedRefresh(controlledRoot, node => act(async () => node.click()), values => update(values));
-    await verifyManualGroupedRefresh(controlledRoot, node => act(async () => node.click()), values => update(values), true);
+    await verifyManualGroupedRefresh(controlledRoot, node => act(async () => node.click()), values => update(values));
 
     let attempts = 0;
     await act(async () => app.render(h(ViewState, {state: 'error', onRetry: () => attempts++})));

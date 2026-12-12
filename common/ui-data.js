@@ -56,6 +56,31 @@ export function tableSections(entries, columns, query, sort, manualSort) {
   return sections;
 }
 
+// A manual group label can repeat in separate runs. Reuse each previous run
+// once when a row survives in that group; do not key by its first row or position.
+export function matchRuns(sections, previous) {
+  if (!sections) return null;
+  const byId = new Map();
+  const used = new Set();
+  let next = previous?.next ?? 0;
+  const keys = sections.map(({name, rows}) => {
+    let key;
+    for (const {id} of rows) {
+      const run = previous?.byId.get(id);
+      if (run && run.name === name && !used.has(run.key)) {
+        key = run.key;
+        break;
+      }
+    }
+    key ??= next++;
+    used.add(key);
+    const run = {name, key};
+    for (const {id} of rows) byId.set(id, run);
+    return `run:${key}`;
+  });
+  return {sections, byId, keys, next};
+}
+
 export function tableSearchCount(count, rowCount, manual) {
   if (manual) return count === 1 ? '1 row shown' : `${count} rows shown`;
   return `${count} of ${rowCount} results`;

@@ -40,10 +40,10 @@ var _tmpl$ = /*#__PURE__*/_$template(`<input type=checkbox>`),
   _tmpl$26 = /*#__PURE__*/_$template(`<div class=ts-view-state-skeleton aria-hidden=true>`),
   _tmpl$27 = /*#__PURE__*/_$template(`<div class=ts-view-state-content>`),
   _tmpl$28 = /*#__PURE__*/_$template(`<div class=ts-view-state><!$><!/><!$><!/><!$><!/><!$><!/>`);
-import { createMemo, createSignal, For, Index, Show } from 'solid-js';
+import { createMemo, createSignal, For, Show } from 'solid-js';
 import { Dynamic } from 'solid-js/web';
 import { metricHeadingTag } from '../common/validation.js';
-import { activeTableSort, changeTableSelection, hasContent, nextSort, tableEntries, tableRowSelectionLabel, tableSearchCount, tableSections, tableSelectionState, toggleDetail, viewTitles } from '../common/ui-data.js';
+import { activeTableSort, changeTableSelection, hasContent, matchRuns, nextSort, tableEntries, tableRowSelectionLabel, tableSearchCount, tableSections, tableSelectionState, toggleDetail, viewTitles } from '../common/ui-data.js';
 function SelectionCheckbox(props) {
   function change(event) {
     const input = event.currentTarget;
@@ -212,6 +212,15 @@ export function DataTable(props) {
   const sort = createMemo(() => activeTableSort(props.columns, controlledSort() ? props.sortState : localSort()));
   const entries = createMemo(() => tableEntries(props.rows, props.columns, props.getRowId, props.getRowGroup));
   const sections = createMemo(() => tableSections(entries(), props.columns, filter(), sort(), manualSort()));
+  const bodies = createMemo(previous => {
+    const items = sections();
+    const runs = matchRuns(manualSort() && props.getRowGroup ? items : null, previous?.runs);
+    const byKey = new Map(items.map((section, index) => [runs?.keys[index] ?? index, section]));
+    return {
+      runs,
+      byKey
+    };
+  });
   const count = createMemo(() => sections().reduce((total, section) => total + section.rows.length, 0));
   const selected = createMemo(() => props.selection ? new Set(props.selection.selectedIds) : null);
   const all = createMemo(() => selected() ? tableSelectionState(sections(), selected(), props.selection.isRowSelectable) : null);
@@ -375,11 +384,13 @@ export function DataTable(props) {
         })();
       },
       get children() {
-        return _$createComponent(Index, {
+        return _$createComponent(For, {
           get each() {
-            return sections();
+            return [...bodies().byKey.keys()];
           },
-          children: section => {
+          children: key => {
+            // Keep the last section readable until the keyed list disposes it.
+            const section = createMemo(previous => bodies().byKey.get(key) ?? previous);
             const rowsById = createMemo(() => new Map(section().rows.map(entry => [entry.id, entry])));
             return (() => {
               var _el$49 = _$getNextElement(_tmpl$17),

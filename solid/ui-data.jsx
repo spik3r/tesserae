@@ -1,8 +1,8 @@
-import { createMemo, createSignal, For, Index, Show } from 'solid-js';
+import { createMemo, createSignal, For, Show } from 'solid-js';
 import { Dynamic } from 'solid-js/web';
 import { metricHeadingTag } from '../common/validation.js';
 import {
-  activeTableSort, changeTableSelection, hasContent, nextSort, tableEntries, tableRowSelectionLabel,
+  activeTableSort, changeTableSelection, hasContent, matchRuns, nextSort, tableEntries, tableRowSelectionLabel,
   tableSearchCount, tableSections, tableSelectionState, toggleDetail, viewTitles,
 } from '../common/ui-data.js';
 
@@ -67,6 +67,12 @@ export function DataTable(props) {
   const sort = createMemo(() => activeTableSort(props.columns, controlledSort() ? props.sortState : localSort()));
   const entries = createMemo(() => tableEntries(props.rows, props.columns, props.getRowId, props.getRowGroup));
   const sections = createMemo(() => tableSections(entries(), props.columns, filter(), sort(), manualSort()));
+  const bodies = createMemo(previous => {
+    const items = sections();
+    const runs = matchRuns(manualSort() && props.getRowGroup ? items : null, previous?.runs);
+    const byKey = new Map(items.map((section, index) => [runs?.keys[index] ?? index, section]));
+    return {runs, byKey};
+  });
   const count = createMemo(() => sections().reduce((total, section) => total + section.rows.length, 0));
   const selected = createMemo(() => props.selection ? new Set(props.selection.selectedIds) : null);
   const all = createMemo(() => selected() ? tableSelectionState(sections(), selected(), props.selection.isRowSelectable) : null);
@@ -127,7 +133,9 @@ export function DataTable(props) {
             <Show when={props.getRowActions}><th scope="col" class="ts-data-table-actions">{props.actionsLabel ?? 'Actions'}</th></Show>
           </tr></thead>
           <Show when={count()} fallback={<tbody><tr><td colSpan={span()}>{props.emptyLabel ?? 'No results'}</td></tr></tbody>}>
-            <Index each={sections()}>{section => {
+            <For each={[...bodies().byKey.keys()]}>{key => {
+              // Keep the last section readable until the keyed list disposes it.
+              const section = createMemo(previous => bodies().byKey.get(key) ?? previous);
               const rowsById = createMemo(() => new Map(section().rows.map(entry => [entry.id, entry])));
               return <tbody aria-label={section().name}>
                 <Show when={section().name !== undefined}>
@@ -142,7 +150,7 @@ export function DataTable(props) {
                     onToggle={id => setExpanded(current => toggleDetail(current, id))} />;
                 }}</For>
               </tbody>;
-            }}</Index>
+            }}</For>
           </Show>
         </table>
       </div>
