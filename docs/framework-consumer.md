@@ -111,6 +111,10 @@ one page of results for the host's query and sort. For example, the hidden
 keyword `floor protection` can return Cutting mats although the keyword
 doesn't appear in the table. Changing the query or sort returns to page one.
 
+This synchronous mock does not test out-of-order responses. With an asynchronous
+host, commit only the response for the latest request and use that same result
+for the table, pager and CSV.
+
 The replay checks that a selected ID survives a page change and that an
 ineligible record keeps its disabled checkbox. **Download selected eligible
 rows on this page** exports only the rows that meet all three conditions,
