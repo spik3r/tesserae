@@ -30,6 +30,22 @@ and tables retain their captions. The default level is 1. Verify native
 heading ranks, matching rendered styles and updates after hydration when
 changing how report or dashboard titles render. [Host example](framework-consumer.md)
 
+## Choose the presentation path
+
+| If the consumer needs | Use | First acceptance check |
+| --- | --- | --- |
+| A static Foundry dashboard or report | The [JSON CLI](../html/README.md#json-command-line-interface) renders one self-contained HTML document. Use the [Foundry fixture guide](../test/fixtures/foundry/README.md) for dashboard producer replay or the [weekly snapshot](../examples/remediation-snapshot-b.json) for a standalone report. | Run `npm test` for the static contract and generated examples. Check print layout separately against the [A4 replay](framework-print.md) when changing print inputs or styles. |
+| The same model inside a React or Solid page | Use `tesserae/react` or `tesserae/solid` with `tesserae/framework.css`. The host owns the route and model loading; the JSON is still a presentation contract. | Follow the [framework consumer guide](framework-consumer.md#check-repeatability-in-the-host) for the locked framework, type and style checks. |
+| A host-owned collection with filters, paging or CSV | Use the separate [React or Solid app entries](app-components.md), not an extension to the JSON renderer. Both expose `AppliedFilters`, `Pagination`, `CollectionToolbar` and `ViewState`. | After installing the locked dev dependencies, run `npm run test:ui` and `npm run test:packed-ui`. The packed [paging replay](framework-consumer.md#replay-a-paged-collection) checks a synchronous mock, not a live endpoint or out-of-order responses. |
+| An authored article or blog shell | Use [prose CSS](../html/README.md#authored-article-typography) with trusted HTML. Use the [experimental Jekyll proof](../jekyll/README.md) only when assessing that template stack. | Reuse the relevant local fixture. Verify links and stylesheet ownership before visual review. The Jekyll fixture is not a production adapter or evidence of a hosted blog migration. |
+
+The JSON model and static output do not implement loading state, interactive
+filtering, or CSV. In the app entries the host supplies loading/error state,
+owns the query and page data, and passes the exact CSV rows to export. Label
+whether an export represents the displayed page or all matching records; the
+toolbar does not derive that scope from the table. Preserve the shared
+model and CSS boundaries rather than adding network state to a renderer.
+
 ## Next work, 1 December 2026
 
 Reviewed against main `3818826607295deac6161bfcaeccae710cdf9fc4`.
@@ -58,9 +74,7 @@ No real site, operational data or external assets are needed for these tasks.
 1. **Foundation (this slice):** original semantic tokens, eight inert components, two synthetic layouts, deterministic renderer and injection/bounds tests. Independent review required; visual QA remains unverified.
 2. **Integration proof:** map a small supported Foundry model subset with explicit errors for unsupported charts/diagrams. Pin the dependency/artifact version, preserve Foundry hashes and drift checks, add roundtrip fixtures. Do not fork two independently evolving component catalogues. Status: [consumer fixtures](../test/fixtures/foundry/README.md) retain two hand-authored boundary cases and one byte-exact export produced by pinned Foundry. Local replay checks drift; the Node-only suite exercises the actual Tesserae CLI and fixed expectations. The adapter lives in Foundry.
 3. **Component gallery and QA:** deterministic fixtures now cover every component, empty states, long text and all 12 theme/mode/density combinations. The recorded keyboard check is bounded; broader light/dark, print, contrast and assistive-technology review remains pending. Honour any existing preview restrictions; never claim visual coverage from structural tests.
-4. **Higher-level components:** grouped evidence tables and metadata are now available as bounded plain-text HTML primitives. Future chart/diagram panels need accessible data/text alternatives and contract/privacy review.
-
-Exports, filters and loading controls are not present. Future exports must define visible/all-row semantics and address CSV formula injection. Do not display decorative controls suggesting unsupported behaviour.
+4. **Higher-level components:** grouped evidence tables and metadata are now available as bounded plain-text HTML primitives. Any future chart or diagram in the static JSON contract needs an accessible text/data alternative and contract review.
 
 ## Progressive framework adoption
 
