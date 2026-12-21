@@ -128,7 +128,8 @@ test('close decimal chart points stay evenly spaced and RTL ticks anchor left', 
   const steps = ys.slice(1).map((y, index) => ys[index] - y);
   assert.ok(steps.every(step => Math.abs(step - steps[0]) < .000001), String(ys));
   assert.match(html, /direction="ltr" text-anchor="end">99999999999\.0001<\/text>/);
-  assert.match(html, /aria-labelledby="ts-chart-title-0 ts-chart-kind-0"/);
+  assert.match(html, /role="region" tabindex="0" aria-labelledby="ts-chart-title-0 ts-chart-plot-0"/);
+  assert.match(html, /role="img" aria-labelledby="ts-chart-title-0 ts-chart-kind-0"/);
   assert.match(html, /aria-labelledby="ts-chart-title-0 ts-chart-values-0"/);
 });
 
