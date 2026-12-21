@@ -81,6 +81,10 @@ themes and rendering.
 
 ## Foundry input
 
+For bar and line charts or generated diagrams, see the [visual views and
+comparison gallery](visual-views.md). The replay keeps a separate native
+Foundry bundle for each example, including the source BPMN file where produced.
+
 Open the [metrics and tables dashboard](../examples/generated/foundry-metrics-tables.html)
 from your checkout to see the first Tesserae-rendered Foundry example. It uses
 the [recorded export](../test/fixtures/foundry/dashboard-producer-export.json)

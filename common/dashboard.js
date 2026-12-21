@@ -55,9 +55,9 @@ function progress(component, path) {
   };
 }
 
-function table(component, path) {
+function table(component, path, maxColumns = 8) {
   const description = optionalText(component.description, `${path}.description`);
-  const columns = list(component.columns, 8, `${path}.columns`);
+  const columns = list(component.columns, maxColumns, `${path}.columns`);
   if (!columns.length) invalid(TypeError, 'Table needs columns', `${path}.columns`);
   const rows = list(component.rows, 200, `${path}.rows`);
   const rowHeaders = component.rowHeaders === undefined ? false : component.rowHeaders;
@@ -67,7 +67,7 @@ function table(component, path) {
   let cellUnits = 0;
   for (const [rowIndex, row] of rows.entries()) {
     const rowPath = `${path}.rows[${rowIndex}]`;
-    if (list(row, 8, rowPath).length !== columns.length) invalid(TypeError, 'Table row width mismatch', rowPath);
+    if (list(row, maxColumns, rowPath).length !== columns.length) invalid(TypeError, 'Table row width mismatch', rowPath);
     for (const [index, cell] of row.entries()) {
       if (typeof cell !== 'string') invalid(TypeError, 'Expected plain-text cell', `${rowPath}[${index}]`);
       cellUnits += cell.length;
@@ -87,6 +87,10 @@ function table(component, path) {
     rows: checkedRows,
     rowHeaders,
   };
+}
+
+export function normalizeViewTable(component, path) {
+  return table(component, path, 12);
 }
 
 const normalizers = {metric, status, progress, table};

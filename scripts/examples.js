@@ -51,6 +51,11 @@ export function exampleAssets() {
  const foundryExport = new URL('../test/fixtures/foundry/dashboard-producer-export.json', import.meta.url);
  const foundryDashboard = JSON.parse(readFileSync(foundryExport, 'utf8'));
  assets.set('examples/generated/foundry-metrics-tables.html', renderPage(foundryDashboard));
+ for (const name of ['chart-view', 'process-view']) {
+  const view = new URL(`../test/fixtures/foundry/${name}.json`, import.meta.url);
+  assets.set(`examples/generated/foundry-${name}.html`, renderPage(JSON.parse(readFileSync(view, 'utf8'))));
+ }
+
  for (const [name,html] of galleryAssets()) assets.set(`examples/generated/gallery/${name}`,html);
  for (const [name,html] of articleNavigationAssets()) assets.set(`examples/generated/article-navigation/${name}`,html);
  return assets;

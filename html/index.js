@@ -1,10 +1,12 @@
 /** Static presentation primitives. Strings are text, never trusted markup. */
 import { readFileSync } from 'node:fs';
-import { normalizeDashboardComponent, pageOptions, pageCopy, englishAttributes } from '../common/dashboard.js';
+import { normalizeDashboardComponent, normalizeViewTable, pageOptions, pageCopy, englishAttributes } from '../common/dashboard.js';
 import { invalid, list, text as validateText } from '../common/validation.js';
+import { viewRenderers } from './views.js';
 import { normalizeReportComponent } from '../common/report.js';
 
 const css = readFileSync(new URL('./tesserae.css', import.meta.url), 'utf8');
+const viewCss = readFileSync(new URL('./views.css', import.meta.url), 'utf8');
 function escape(value) {
   return value.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
@@ -62,24 +64,48 @@ function recommendations(component, english, path) {
 const renderers = {metric,status,progress,table,section,callout,metadata,'grouped-table':groupedTable,recommendations};
 /** Render a plain-text presentation model into a complete inert HTML document. */
 export function renderPage(model) {
-  const {theme, mode, density, kind, lang, dir} = pageOptions(model);
+  const visual = model?.version === 'tesserae/view/v1';
+  const options = visual ? {...model, version: 'tesserae/v1'} : model;
+  const {theme, mode, density, kind, lang, dir} = pageOptions(options);
+  const documentCSS = visual ? css + viewCss : css;
   const direction = dir === undefined ? '' : ` dir="${dir}"`;
   // Built-in labels remain English; caller text inherits the document language.
   const english = englishAttributes(lang).lang ? ' lang="en" dir="ltr"' : '';
   const subtitle = model.subtitle === undefined ? undefined : validateText(model.subtitle, '$.subtitle');
   let renderedBytes = 0;
-  const components = list(model.components, 64, '$.components').map((c, index) => {
+  const cards = list(model.components, 64, '$.components').map((c, index) => {
     const path = `$.components[${index}]`;
     if (!c || typeof c !== 'object') invalid(TypeError, 'Unsupported component', path);
-    if (typeof c.type !== 'string' || !Object.hasOwn(renderers, c.type)) invalid(TypeError, 'Unsupported component', `${path}.type`);
-    const output = renderers[c.type](c, english, path);
+    const added = visual && typeof c.type === 'string' && Object.hasOwn(viewRenderers, c.type);
+    if (!added && (typeof c.type !== 'string' || !Object.hasOwn(renderers, c.type))) invalid(TypeError, 'Unsupported component', `${path}.type`);
+    let output;
+    if (added) output = viewRenderers[c.type](c, path, escape, index);
+    else if (visual && c.type === 'table') output = tableMarkup(normalizeViewTable(c, path), english);
+    else output = renderers[c.type](c, english, path);
     renderedBytes += Buffer.byteLength(output);
     if (renderedBytes > 1024 * 1024) invalid(RangeError, 'Rendered page exceeds 1 MiB', '$');
     return output;
-  }).join('\n');
+  });
+  const components = visual && model.rowSizes !== undefined
+    ? visualRows(cards, model.rowSizes)
+    : `<div class="ts-grid">${cards.join('\n')}</div>`;
   const {title, category, footer, defaultCategory, defaultFooter} = pageCopy(model);
-  const html = `<!doctype html><html lang="${lang}"${direction} data-theme="${theme}" data-mode="${mode}" data-density="${density}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escape(title)}</title><style>${css}</style></head><body><main class="ts-page ts-${kind}"><header class="ts-header"><p class="ts-eyebrow"${defaultCategory ? english : ''}>${escape(category)}</p><h1>${escape(title)}</h1>${subtitle ? `<p>${escape(subtitle)}</p>` : ''}</header><div class="ts-grid">${components}</div><footer${defaultFooter ? english : ''}>${escape(footer)}</footer></main></body></html>\n`;
+  const html = `<!doctype html><html lang="${lang}"${direction} data-theme="${theme}" data-mode="${mode}" data-density="${density}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escape(title)}</title><style>${documentCSS}</style></head><body><main class="ts-page ts-${kind}"><header class="ts-header"><p class="ts-eyebrow"${defaultCategory ? english : ''}>${escape(category)}</p><h1>${escape(title)}</h1>${subtitle ? `<p>${escape(subtitle)}</p>` : ''}</header>${components}<footer${defaultFooter ? english : ''}>${escape(footer)}</footer></main></body></html>\n`;
   if (Buffer.byteLength(html) > 1024 * 1024) invalid(RangeError, 'Rendered page exceeds 1 MiB', '$');
   return html;
 }
+function visualRows(cards, sizes) {
+  const rows = list(sizes, 12, '$.rowSizes');
+  if (rows.some(size => !Number.isInteger(size) || size < 1 || size > 4) ||
+      rows.reduce((sum, size) => sum + size, 0) !== cards.length) {
+    invalid(TypeError, 'Expected one layout position per component', '$.rowSizes');
+  }
+  let start = 0;
+  return rows.map(size => {
+    const row = cards.slice(start, start + size);
+    start += size;
+    return `<div class="ts-view-row" style="--ts-columns:${size}">${row.join('\n')}</div>`;
+  }).join('');
+}
+
 export const componentTypes = Object.freeze(Object.keys(renderers));

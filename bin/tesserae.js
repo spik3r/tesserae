@@ -8,7 +8,7 @@ const readBytes = promisify(read);
 const usage = `Usage: tesserae <file.json|->
        tesserae --help
 
-Render one tesserae/v1 JSON model as standalone HTML on stdout.
+Render one tesserae/v1 or tesserae/view/v1 JSON model as standalone HTML on stdout.
 Use - to read stdin; prefix option-like filenames with ./.
 Input: at most 1 MiB (1,048,576 bytes), strict UTF-8, no BOM.
 Output: at most 1 MiB of inert HTML, using the existing renderer.
