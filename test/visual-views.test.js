@@ -104,7 +104,7 @@ test('close large chart values have distinct labels and room in the gutter', () 
   const plot = {type: 'line', title: 'Close values', categories: ['A', 'B', 'C'],
     series: [{label: 'Count', values: [1000000, 1000001, 1000002]}]};
   const html = renderPage(view([plot]));
-  const ticks = [...html.matchAll(/<text x="(\d+)" y="[^"]+" text-anchor="end">([^<]+)<\/text>/g)];
+  const ticks = [...html.matchAll(/<text x="(\d+)" y="[^"]+" direction="ltr" text-anchor="end">([^<]+)<\/text>/g)];
   assert.deepEqual(ticks.map(tick => tick[2]), ['1000000', '1000000.5', '1000001', '1000001.5', '1000002']);
   assert.ok(ticks.every(tick => Number(tick[1]) >= tick[2].length * 12));
 });
@@ -115,7 +115,37 @@ test('chart category shortening preserves graphemes and marks English controls',
   const html = renderPage(view([chart], {lang: 'ar', dir: 'rtl'}));
   assert.match(html, /text-anchor="middle">January 👩‍🚀…<\/text>/);
   assert.match(html, /<th scope="row">January 👩‍🚀xyz<\/th>/);
-  assert.match(html, /<summary lang="en" dir="ltr">View values<\/summary>/);
+  assert.match(html, /<summary id="ts-chart-values-0" lang="en" dir="ltr">View values<\/summary>/);
   assert.match(html, /<caption>التقرير <span lang="en" dir="ltr">values<\/span><\/caption>/);
   assert.match(html, /<th scope="col" lang="en" dir="ltr">Category<\/th>/);
+});
+
+test('close decimal chart points stay evenly spaced and RTL ticks anchor left', () => {
+  const chart = {type: 'line', title: 'التقرير', categories: ['أ', 'ب', 'ج', 'د'],
+    series: [{label: 'العدد', values: [99999999999, 99999999999.0001, 99999999999.0002, 99999999999.0003]}]};
+  const html = renderPage(view([chart], {lang: 'ar', dir: 'rtl'}));
+  const ys = [...html.matchAll(/<circle[^>]+cy="([^"]+)"/g)].map(match => Number(match[1]));
+  const steps = ys.slice(1).map((y, index) => ys[index] - y);
+  assert.ok(steps.every(step => Math.abs(step - steps[0]) < .000001), String(ys));
+  assert.match(html, /direction="ltr" text-anchor="end">99999999999\.0001<\/text>/);
+  assert.match(html, /aria-labelledby="ts-chart-title-0 ts-chart-kind-0"/);
+  assert.match(html, /aria-labelledby="ts-chart-title-0 ts-chart-values-0"/);
+});
+
+test('micro-scale ticks keep half-step decimal precision at large magnitudes', () => {
+  const chart = {type: 'line', title: 'Close decimals', categories: ['A', 'B', 'C'],
+    series: [{label: 'Count', values: [9999999999, 9999999999.00001, 9999999999.00002]}]};
+  const html = renderPage(view([chart]));
+  const ticks = [...html.matchAll(/text-anchor="end">([^<]+)<\/text>/g)].map(match => match[1]);
+  assert.deepEqual(ticks, ['9999999999', '9999999999.000005', '9999999999.00001', '9999999999.000015', '9999999999.00002']);
+});
+
+test('wide categories shorten whole graphemes to fit their chart slots', () => {
+  const categories = [...'ABCDEFG'].map(letter => letter + '👩‍🚀'.repeat(9) + ' OK');
+  const chart = {type: 'line', title: 'Wide categories', categories,
+    series: [{label: 'Count', values: [1, 2, 3, 4, 5, 6, 7]}]};
+  const html = renderPage(view([chart]));
+  const labels = [...html.matchAll(/text-anchor="middle">([^<]*)<\/text>/g)].map(match => match[1]);
+  assert.deepEqual(labels, [...'ABCDEFG'].map(letter => letter + '…'));
+  assert.match(html, new RegExp(categories[0]));
 });

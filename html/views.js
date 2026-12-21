@@ -22,63 +22,81 @@ function chartData(component, path) {
   return {title, categories, series};
 }
 
+function decimalParts(value) {
+  const [mantissa, scientificExponent = '0'] = String(value).split('e');
+  const [whole, fraction = ''] = mantissa.split('.');
+  return {units: BigInt(whole + fraction), exponent: Number(scientificExponent) - fraction.length};
+}
+
 function chartScale(values, kind) {
-  const dataMin = Math.min(...values);
-  const dataMax = Math.max(...values);
+  let dataMin = values[0];
+  let dataMax = dataMin;
+  for (const value of values) {
+    if (value < dataMin) dataMin = value;
+    if (value > dataMax) dataMax = value;
+  }
   const includeZero = kind === 'bar' || dataMin === dataMax ||
-    (dataMin >= 0 && dataMin * 2 <= dataMax) || (dataMax <= 0 && dataMax * 2 >= dataMin);
-  const low = includeZero ? Math.min(0, dataMin) : dataMin;
-  const high = includeZero ? Math.max(0, dataMax) : dataMax;
-  const desiredStep = (high - low) / 5;
-  const unit = 10 ** Math.floor(Math.log10(desiredStep));
-  // At this limit, the smallest representable step can underflow.
-  if (!unit) return {min: low, max: high, ticks: [...new Set([high, low])]};
-  // Choose the smallest conventional step with room for at most five intervals.
-  for (const factor of [1, 2, 5, 10, 20, 50]) {
+    (dataMin >= 0n && dataMin * 2n <= dataMax) || (dataMax <= 0n && dataMax * 2n >= dataMin);
+  const low = includeZero && dataMin > 0n ? 0n : dataMin;
+  const high = includeZero && dataMax < 0n ? 0n : dataMax;
+  if (low === high) return {min: low, max: high, ticks: [low]};
+
+  const target = (high - low) / 5n;
+  const unit = 10n ** BigInt(String(target).length - 1);
+  const floor = (value, step) => (value < 0n ? value - step + 1n : value) / step;
+  for (const factor of [1n, 2n, 5n, 10n, 20n, 50n]) {
     const step = unit * factor;
-    const first = Math.floor(low / step);
-    const last = Math.ceil(high / step);
+    const first = floor(low, step);
+    const last = -floor(-high, step);
     const count = last - first;
-    if (count > 0 && count <= 5) {
-      const ticks = [...new Set(Array.from({length: count + 1}, (_, i) => (first + i) * step))];
-      if (ticks.length > 1) {
-        return {min: Math.min(low, ticks[0]), max: Math.max(high, ticks.at(-1)), ticks, step};
-      }
+    if (count <= 5n) {
+      const ticks = Array.from({length: Number(count + 1n)}, (_, i) => (first + BigInt(i)) * step);
+      return {min: ticks[0], max: ticks.at(-1), ticks};
     }
   }
   return {min: low, max: high, ticks: [low, high]};
 }
 
-function tickLabels(ticks, step) {
-  const decimals = step === undefined ? Infinity : Math.max(0, -Math.floor(Math.log10(step)));
-  // Use the tick spacing to suppress decimal arithmetic noise. The shortest
-  // round-tripping representation covers very small or irregular scales.
-  if (decimals <= 20) {
-    const labels = ticks.map(value => String(Number(value.toFixed(decimals))));
-    if (new Set(labels).size === ticks.length) return labels;
+function tickText(value, exponent) {
+  if (value === 0n) return '0';
+  const sign = value < 0n ? '-' : '';
+  const digits = String(value < 0n ? -value : value);
+  const position = digits.length + exponent;
+  const significant = digits.replace(/0+$/, '');
+  if (position <= -6) {
+    const tail = significant.slice(1);
+    return sign + significant[0] + (tail ? '.' + tail : '') + 'e' + (position - 1);
   }
-  return ticks.map(String);
+  if (position <= 0) return sign + '0.' + '0'.repeat(-position) + significant;
+  if (position >= significant.length) return sign + significant.padEnd(position, '0');
+  return sign + significant.slice(0, position) + '.' + significant.slice(position);
 }
 
 function pointsFor(categories, series, kind) {
-  const {min, max, ticks, step: tickStep} = chartScale(series.flatMap(item => item.values), kind);
-  const labels = tickLabels(ticks, tickStep);
+  // Use shared decimal units for ticks and plot offsets. Subtracting nearby
+  // large floats before scaling can distort a uniform series.
+  const parsed = series.map(item => item.values.map(decimalParts));
+  const exponent = Math.min(-6, ...parsed.flat().map(part => part.exponent));
+  const values = parsed.map(row => row.map(part => part.units * 10n ** BigInt(part.exponent - exponent)));
+  const {min, max, ticks} = chartScale(values.flat(), kind);
+  const labels = ticks.map(value => tickText(value, exponent));
   const left = Math.max(plot.left, 12 * Math.max(...labels.map(label => label.length)) + 8);
   const width = 640 + left - plot.left;
   const span = max - min;
-  const y = value => plot.top + (span ? (max - value) / span : 0.5) * plot.height;
+  const scale = 1_000_000_000n;
+  const y = value => plot.top + (span ? Number((max - value) * scale / span) / Number(scale) : 0.5) * plot.height;
   const step = plot.width / categories.length;
   const x = index => left + step * (index + 0.5);
-  const zero = y(0);
+  const zero = y(0n);
   const bar = Math.min(22, step * 0.72 / series.length);
-  const guides = ticks.map((value, index) => `<line class="ts-view-gridline" x1="${left}" y1="${y(value)}" x2="${left + plot.width}" y2="${y(value)}"/><text x="${left - 8}" y="${y(value) + 4}" text-anchor="end">${labels[index]}</text>`);
-  if (min <= 0 && max >= 0) guides.push(`<line class="ts-view-axis" x1="${left}" y1="${zero}" x2="${left + plot.width}" y2="${zero}"/>`);
-  const shapes = series.map(({values}, index) => {
+  const guides = ticks.map((value, index) => `<line class="ts-view-gridline" x1="${left}" y1="${y(value)}" x2="${left + plot.width}" y2="${y(value)}"/><text x="${left - 8}" y="${y(value) + 4}" direction="ltr" text-anchor="end">${labels[index]}</text>`);
+  if (min <= 0n && max >= 0n) guides.push(`<line class="ts-view-axis" x1="${left}" y1="${zero}" x2="${left + plot.width}" y2="${zero}"/>`);
+  const shapes = values.map((row, index) => {
     const name = `ts-view-series-${index}`;
     if (kind === 'bar') {
-      return values.map((value, category) => `<rect class="${name}" x="${x(category) + (index - series.length / 2) * bar}" y="${Math.min(y(value), zero)}" width="${bar}" height="${Math.abs(y(value) - zero)}"/>`).join('');
+      return row.map((value, category) => `<rect class="${name}" x="${x(category) + (index - series.length / 2) * bar}" y="${Math.min(y(value), zero)}" width="${bar}" height="${Math.abs(y(value) - zero)}"/>`).join('');
     }
-    const pairs = values.map((value, category) => `${x(category)},${y(value)}`);
+    const pairs = row.map((value, category) => `${x(category)},${y(value)}`);
     return `<polyline class="${name}" points="${pairs.join(' ')}"/>` + pairs.map(pair => {
       const [cx, cy] = pair.split(',');
       return `<circle class="${name}" cx="${cx}" cy="${cy}" r="4"/>`;
@@ -87,23 +105,48 @@ function pointsFor(categories, series, kind) {
   return {x, guides, shapes, width};
 }
 
-function shortCategory(value) {
+function shortCategory(value, availableWidth) {
   const segments = Array.from(graphemes.segment(value), part => part.segment);
-  return segments.length > 10 ? segments.slice(0, 9).join('') + '…' : value;
+  let label = '';
+  let used = 0;
+  for (const [index, segment] of segments.entries()) {
+    const more = index + 1 < segments.length;
+    const estimatedWidth = segment === ' ' ? 6 : /^[a-z0-9]$/.test(segment) && !'mw'.includes(segment)
+      ? 12 : Math.max(18, [...segment].length * 12);
+    if (used + estimatedWidth + (more ? 18 : 0) > availableWidth || (more && index === 9)) {
+      return label + '…';
+    }
+    label += segment;
+    used += estimatedWidth;
+  }
+  return label;
 }
 
-function chart(component, path, escape, _index, english) {
+function chart(component, path, escape, index, english) {
   const { title, categories, series } = chartData(component, path);
   const { x, guides, shapes, width } = pointsFor(categories, series, component.type);
   const skip = Math.ceil(categories.length / 7);
-  const labels = categories.map((value, index) => index % skip === 0
-    ? `<text x="${x(index)}" y="254" text-anchor="middle">${escape(shortCategory(value))}</text>` : '').join('');
+  const spacing = plot.width / categories.length * skip;
+  const labels = categories.map((value, index) => {
+    if (index % skip !== 0) return '';
+    const center = x(index);
+    const availableWidth = Math.min(spacing - 8, 2 * (center - 4), 2 * (width - center - 4));
+    return `<text x="${center}" y="254" text-anchor="middle">${escape(shortCategory(value, availableWidth))}</text>`;
+  }).join('');
   const legend = series.map((item, index) => `<li><span class="ts-view-series-${index}" aria-hidden="true"></span>${escape(item.label)}</li>`).join('');
   const headers = series.map(item => `<th scope="col">${escape(item.label)}</th>`).join('');
   const rows = categories.map((value, index) => `<tr><th scope="row">${escape(value)}</th>${series.map(item => `<td>${item.values[index]}</td>`).join('')}</tr>`).join('');
   const captionSuffix = english ? ` <span${english}>values</span>` : ' values';
-  const name = suffix => escape(english ? title : title + suffix);
-  return `<section class="ts-card ts-view-chart"><h2>${escape(title)}</h2><div class="ts-view-scroll" role="region" tabindex="0" aria-label="${name(' plot')}"><svg class="ts-view-plot" viewBox="0 0 ${width} 266" role="img" aria-label="${name(` ${component.type} chart`)}">${guides.join('')}${labels}${shapes.join('')}</svg></div><ul class="ts-view-legend">${legend}</ul><details><summary${english}>View values</summary><div class="ts-table-scroll" role="region" tabindex="0" aria-label="${name(' data')}"><table><caption>${escape(title)}${captionSuffix}</caption><thead><tr><th scope="col"${english}>Category</th>${headers}</tr></thead><tbody>${rows}</tbody></table></div></details></section>`;
+  const headingID = `ts-chart-title-${index}`;
+  const plotID = `ts-chart-kind-${index}`;
+  const valuesID = `ts-chart-values-${index}`;
+  const plotLabel = english ? `aria-labelledby="${headingID} ${plotID}"` : `aria-label="${escape(title)} plot"`;
+  const svgLabel = english ? plotLabel : `aria-label="${escape(title)} ${component.type} chart"`;
+  const dataLabel = english ? `aria-labelledby="${headingID} ${valuesID}"` : `aria-label="${escape(title)} data"`;
+  const headingAttrs = english ? ` id="${headingID}"` : '';
+  const summaryAttrs = english ? ` id="${valuesID}"${english}` : '';
+  const plotDescription = english ? `<span hidden id="${plotID}"${english}>${component.type} chart</span>` : '';
+  return `<section class="ts-card ts-view-chart"><h2${headingAttrs}>${escape(title)}</h2>${plotDescription}<div class="ts-view-scroll" role="region" tabindex="0" ${plotLabel}><svg class="ts-view-plot" viewBox="0 0 ${width} 266" role="img" ${svgLabel}>${guides.join('')}${labels}${shapes.join('')}</svg></div><ul class="ts-view-legend">${legend}</ul><details><summary${summaryAttrs}>View values</summary><div class="ts-table-scroll" role="region" tabindex="0" ${dataLabel}><table><caption>${escape(title)}${captionSuffix}</caption><thead><tr><th scope="col"${english}>Category</th>${headers}</tr></thead><tbody>${rows}</tbody></table></div></details></section>`;
 }
 
 function displayStat(component, path, escape) {

@@ -104,7 +104,8 @@ palette authored in the Foundry model.
 - Tesserae owns the web shell, responsive chart rows, legends, data tables
   and rendering. Bars use a zero baseline and both chart types use rounded
   axis ticks. Categories and series retain their source order, with exact
-  values in the chart table.
+  values in the chart table. The static renderer caps HTML at 1 MiB. A large
+  table can exceed that limit after HTML escaping.
 - Foundry validates the source, computes diagram geometry and exports the
   reviewed shapes, labels and presentation hints as data. The Tesserae
   diagram renderer validates its drawing primitives and local references.
