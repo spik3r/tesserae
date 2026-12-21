@@ -2,6 +2,8 @@
 
 Reusable presentation components and themes for HTML, React and Solid. Tesserae renders the dashboard JSON that Foundry exports. All demonstration content is fictional. [Foundry dashboard export](test/fixtures/foundry/README.md)
 
+[Browse examples by output and integration](docs/examples.md).
+
 ## Layers
 
 ```text
