@@ -20,23 +20,27 @@ function verifyView(document) {
   assert.equal(meter.max, 100);
 }
 
-async function verifyClient(mount, verify = async (window, interact) => {
+async function withClientWindow(run) {
+  const {window} = new JSDOM('<!doctype html><div id="root" class="ts-scope"></div>');
+  Object.assign(globalThis, {window, document: window.document, Node: window.Node, Element: window.Element});
+  try {
+    await run(window);
+  } finally {
+    window.close();
+  }
+}
+
+async function verifyClient(window, mount, verify = async (window, interact) => {
   verifyView(window.document);
   await verifyCollectionReplay(window, interact);
 }) {
-  const dom = new JSDOM('<!doctype html><div id="root" class="ts-scope"></div>');
-  const {window} = dom;
-  const {document} = window;
-  Object.assign(globalThis, {window, document, Node: window.Node, Element: window.Element});
+  const root = window.document.getElementById('root');
+  const {interact, dispose} = await mount(root);
   try {
-    const {interact, dispose} = await mount(document.getElementById('root'));
-    try {
-      await verify(window, interact);
-    } finally {
-      await dispose();
-    }
+    await verify(window, interact);
   } finally {
-    window.close();
+    await dispose();
+    root.replaceChildren();
   }
 }
 
@@ -129,9 +133,9 @@ async function verifyCollectionReplay(window, interact) {
 }
 
 // The host, not the adapter, commits only the response for its latest request.
-async function verifyAsyncCollection(mount) {
+async function verifyAsyncCollection(window, mount) {
   for (const staleFirst of [false, true]) {
-    await verifyAsyncCollectionOrder(mount, staleFirst);
+    await verifyAsyncCollectionOrder(window, mount, staleFirst);
   }
 }
 
@@ -160,9 +164,9 @@ async function verifyAsyncCollectionOrder(mount, staleFirst) {
     };
   }
 
-  await verifyClient(root => mount(root, initial, view), async (window, interact) => {
-    const {document} = window;
-    const download = captureDownload(window);
+  await verifyClient(window, root => mount(root, initial, view), async (clientWindow, interact) => {
+    const {document} = clientWindow;
+    const download = captureDownload(clientWindow);
 
     async function verifySnapshot({page, totalPages, item}) {
       assert.equal(currentPage(document), String(page));
@@ -210,20 +214,24 @@ async function verifyAsyncCollectionOrder(mount, staleFirst) {
 
 if (process.argv.includes('--browser')) {
   assert.equal(import.meta.resolve('tesserae/solid/ui'), resolve('solid/ui-client.js'));
-  const {render} = await import('solid-js/web');
-  const {createComponent, createMemo, createSignal, mergeProps} = await import('solid-js');
-  const {solidView} = await import('./consumer.mjs');
-  const {DataTable, Pagination, CollectionToolbar} = await import('tesserae/solid/ui');
-  const mount = (root, view) => ({interact: action => action(), dispose: render(view, root)});
-  await verifyClient(root => mount(root, solidView));
-  await verifyAsyncCollection((root, initial, view) => mount(root, () => {
-    const [snapshot, setSnapshot] = createSignal(initial);
-    const props = createMemo(() => view(snapshot(), setSnapshot));
-    return [createComponent(DataTable, mergeProps(() => props().table)),
-      createComponent(Pagination, mergeProps(() => props().pager)),
-      createComponent(CollectionToolbar, mergeProps(() => props().toolbar))];
-  }));
-  console.log('Packed Solid async pagination keeps rows, pager and CSV on the latest response');
+  // The compiled Solid client registers delegated events on this document at import.
+  // Keep it alive across remounts so all three client replays get those handlers.
+  await withClientWindow(async window => {
+    const {render} = await import('solid-js/web');
+    const {createComponent, createMemo, createSignal, mergeProps} = await import('solid-js');
+    const {solidView} = await import('./consumer.mjs');
+    const {DataTable, Pagination, CollectionToolbar} = await import('tesserae/solid/ui');
+    const mount = (root, view) => ({interact: action => action(), dispose: render(view, root)});
+    await verifyClient(window, root => mount(root, solidView));
+    await verifyAsyncCollection(window, (root, initial, view) => mount(root, () => {
+      const [snapshot, setSnapshot] = createSignal(initial);
+      const props = createMemo(() => view(snapshot(), setSnapshot));
+      return [createComponent(DataTable, mergeProps(() => props().table)),
+        createComponent(Pagination, mergeProps(() => props().pager)),
+        createComponent(CollectionToolbar, mergeProps(() => props().toolbar))];
+    }));
+    console.log('Packed Solid async pagination keeps rows, pager and CSV on the latest response');
+  });
 } else {
   assert.equal(import.meta.resolve('tesserae/react/ui'), resolve('react/ui.js'));
   assert.equal(import.meta.resolve('tesserae/solid/ui'), resolve('solid/ui-server.js'));
@@ -245,21 +253,23 @@ if (process.argv.includes('--browser')) {
       dom.window.close();
     }
   }
-  async function mount(root, View) {
-    globalThis.IS_REACT_ACT_ENVIRONMENT = true;
-    const {createRoot} = await import('react-dom/client');
-    const app = createRoot(root);
-    const interact = action => act(async () => action());
-    await interact(() => app.render(createElement(View)));
-    return {interact, dispose: () => interact(() => app.unmount())};
-  }
-  await verifyClient(root => mount(root, reactView));
-  const {DataTable, Pagination, CollectionToolbar} = await import('tesserae/react/ui');
-  await verifyAsyncCollection((root, initial, view) => mount(root, function AsyncHost() {
-    const [snapshot, setSnapshot] = useState(initial);
-    const {table, pager, toolbar} = view(snapshot, setSnapshot);
-    return createElement('main', null, createElement(DataTable, table),
-      createElement(Pagination, pager), createElement(CollectionToolbar, toolbar));
-  }));
-  console.log('Packed React async pagination keeps rows, pager and CSV on the latest response');
+  await withClientWindow(async window => {
+    async function mount(root, View) {
+      globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+      const {createRoot} = await import('react-dom/client');
+      const app = createRoot(root);
+      const interact = action => act(async () => action());
+      await interact(() => app.render(createElement(View)));
+      return {interact, dispose: () => interact(() => app.unmount())};
+    }
+    await verifyClient(window, root => mount(root, reactView));
+    const {DataTable, Pagination, CollectionToolbar} = await import('tesserae/react/ui');
+    await verifyAsyncCollection(window, (root, initial, view) => mount(root, function AsyncHost() {
+      const [snapshot, setSnapshot] = useState(initial);
+      const {table, pager, toolbar} = view(snapshot, setSnapshot);
+      return createElement('main', null, createElement(DataTable, table),
+        createElement(Pagination, pager), createElement(CollectionToolbar, toolbar));
+    }));
+    console.log('Packed React async pagination keeps rows, pager and CSV on the latest response');
+  });
 }
