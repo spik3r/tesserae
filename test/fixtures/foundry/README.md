@@ -46,3 +46,34 @@ intentional change review the producer pin, source and export together; update
 the independently authored assertions only when the intended outcome changes.
 This is a bounded synthetic compatibility check, not coverage of diagrams,
 unsupported widgets, deployment or production data.
+
+## Compare the Foundry and Tesserae views
+
+The metrics and tables example uses the same reviewed source for each view.
+Foundry builds its standalone HTML bundle. Tesserae builds a web view of the
+export and keeps it in the [example library](../../../examples/generated/foundry-metrics-tables.html).
+
+From the Tesserae root, set `FOUNDRY` to an absolute path to a Foundry checkout.
+Use Node 22 or newer and the Go version named in that Foundry checkout's
+generator guide.
+
+```sh
+(
+  set -eu
+  : "${FOUNDRY:?Set FOUNDRY to the absolute path to a Foundry checkout}"
+  source="$PWD/test/fixtures/foundry/dashboard-producer-source.json"
+  preview=$(mktemp -d)
+  go -C "$FOUNDRY/modeling/diagram" build -o "$preview/diagramgen" ./cmd/diagramgen
+  "$preview/diagramgen" generate "$source" "$preview/foundry"
+  "$preview/diagramgen" check "$source" "$preview/foundry"
+  "$preview/diagramgen" tesserae "$source" > "$preview/tesserae-model.json"
+  cmp test/fixtures/foundry/dashboard-producer-export.json "$preview/tesserae-model.json"
+  node bin/tesserae.js "$preview/tesserae-model.json" > "$preview/tesserae.html"
+  printf 'Foundry: %s\nTesserae: %s\n' "$preview/foundry/dashboard.html" "$preview/tesserae.html"
+)
+```
+
+In both versions, Records comes before Ratio and Count. Weight comes before
+Item, the first row shows `1.25`, and Count displays a measured `0`. Tesserae
+lays out the cards with its own styles. Use the pinned replay above to
+investigate an export that differs from the recorded fixture.

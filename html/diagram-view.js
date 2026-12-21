@@ -1,0 +1,94 @@
+import { heading, invalid, list, text } from '../common/validation.js';
+import { escape } from './escape.js';
+
+const tagNames = new Set(['g', 'rect', 'line', 'circle', 'ellipse', 'path', 'polygon', 'polyline', 'text', 'tspan', 'defs', 'marker', 'title', 'desc']);
+const numericNames = new Set(['x', 'y', 'x1', 'y1', 'x2', 'y2', 'width', 'height', 'cx', 'cy', 'r', 'rx', 'ry', 'refX', 'refY', 'markerWidth', 'markerHeight', 'stroke-width']);
+const styleNames = new Set(['fill', 'stroke', 'stroke-width', 'stroke-dasharray', 'stroke-linejoin', 'stroke-linecap',
+  'font-size', 'font-weight', 'font-family', 'text-anchor', 'marker-end']);
+const identifier = /^[A-Za-z][\w-]{0,63}$/;
+const number = /^-?(?:\d+(?:\.\d+)?|\.\d+)$/;
+const vectorNumbers = /^[0-9.,+\-\s]+$/;
+const classSelector = /^(?:\.[A-Za-z][\w-]{0,63}){1,4}$/;
+
+function fail(path, message) {
+  invalid(TypeError, message, path);
+}
+
+function record(value, path) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) fail(path, 'Expected an object');
+  return value;
+}
+
+function geometry(value, path, length) {
+  if (typeof value !== 'string' || value.length > 16000 || !vectorNumbers.test(value)) fail(path, 'Invalid diagram geometry');
+  const parts = value.trim().split(/[\s,]+/);
+  if ((length && parts.length !== length) || parts.some(part => !number.test(part) || Math.abs(Number(part)) > 1e6)) {
+    fail(path, 'Invalid diagram geometry');
+  }
+  return value;
+}
+
+function valueFor(name, value, prefix, path) {
+  if (typeof value !== 'string' || value.length > 16000) fail(path, 'Expected a bounded diagram attribute');
+  if (numericNames.has(name) && number.test(value) && Math.abs(Number(value)) <= 1e6) return value;
+  if (name === 'class' && value.trim().split(/\s+/).every(part => identifier.test(part))) return value;
+  if (name === 'id' && identifier.test(value)) return prefix + value;
+  if (name === 'viewBox') return geometry(value, path, 4);
+  if (name === 'points' || name === 'stroke-dasharray') return geometry(value, path);
+  if (name === 'd' && /^[MmZzLlHhVvCcSsQqTtAa0-9.,+\-\s]+$/.test(value)) return value;
+  if ((name === 'fill' || name === 'stroke') && /^(?:none|#[0-9a-f]{3}|#[0-9a-f]{6})$/i.test(value)) return value;
+  if (name === 'font-size' && /^\d{1,3}(?:\.\d{1,3})?(?:px)?$/.test(value)) return value;
+  if (name === 'font-family' && value === 'system-ui,sans-serif') return value;
+  if (name === 'font-weight' && /^(?:bold|normal|[1-9]00)$/.test(value)) return value;
+  if (name === 'text-anchor' && /^(?:start|middle|end)$/.test(value)) return value;
+  if (name === 'stroke-linecap' && /^(?:round|butt|square)$/.test(value)) return value;
+  if (name === 'stroke-linejoin' && /^(?:round|bevel|miter)$/.test(value)) return value;
+  if (name === 'orient' && /^(?:auto|auto-start-reverse)$/.test(value)) return value;
+  if (name === 'markerUnits' && /^(?:userSpaceOnUse|strokeWidth)$/.test(value)) return value;
+  if (name === 'marker-end' || name === 'marker-start') {
+    const reference = /^url\(#([A-Za-z][\w-]{0,63})\)$/.exec(value);
+    if (reference) return `url(#${prefix}${reference[1]})`;
+  }
+  fail(path, 'Unsupported diagram attribute or value');
+}
+
+export function diagramDrawing(component, path = '$.components[0]', index = 0) {
+  const title = heading(component.title, `${path}.title`);
+  const scene = record(component.scene, `${path}.scene`);
+  const bounds = geometry(scene.viewBox, `${path}.scene.viewBox`, 4);
+  const [, , width, height] = bounds.trim().split(/[\s,]+/).map(Number);
+  if (width < 1 || height < 1) fail(path, 'Expected a nonempty diagram viewport');
+  const scope = `ts-vector-${index}`;
+  const prefix = `${scope}-`;
+  const fontSize = scene.fontSize === undefined ? '' : ` font-size="${valueFor('font-size', scene.fontSize, prefix, path)}"`;
+  const rules = list(scene.styles, 120, `${path}.scene.styles`).map(rule => {
+    record(rule, path);
+    if (typeof rule.selector !== 'string' || rule.selector.length > 512) fail(path, 'Invalid diagram style selector');
+    const selectors = rule.selector.split(',').map(value => value.trim());
+    if (!selectors.every(value => value === 'text' || classSelector.test(value))) fail(path, 'Invalid diagram style selector');
+    const properties = Object.entries(record(rule.style, path)).map(([name, value]) => {
+      if (!styleNames.has(name)) fail(path, 'Unsupported diagram style');
+      return `${name}:${valueFor(name, value, prefix, path)}`;
+    });
+    return `${selectors.map(selector => `.${scope} ${selector}`).join(',')}{${properties.join(';')}}`;
+  }).join('');
+  let count = 0;
+  function drawing(value, depth) {
+    const node = record(value, path);
+    if (++count > 4096 || depth > 16 || !tagNames.has(node.tag)) fail(path, 'Unsupported or oversized diagram drawing');
+    const attrs = Object.entries(record(node.attrs ?? {}, path)).map(([name, attr]) =>
+      ` ${name}="${escape(valueFor(name, attr, prefix, path))}"`).join('');
+    const label = node.text === undefined ? '' : escape(text(node.text, path));
+    const children = list(node.children ?? [], 4096, path).map(child => drawing(child, depth + 1)).join('');
+    return `<${node.tag}${attrs}>${label}${children}</${node.tag}>`;
+  }
+  const elements = list(scene.elements, 4096, `${path}.scene.elements`).map(node => drawing(node, 0)).join('');
+  const description = escape(text(scene.alt, `${path}.scene.alt`));
+  const svg = `<svg class="ts-view-diagram ${scope}" xmlns="http://www.w3.org/2000/svg" viewBox="${bounds}" width="${width}" height="${height}" font-family="Arial, Helvetica, sans-serif"${fontSize} role="img" aria-label="${escape(title)}"><title>${escape(title)}</title><desc>${description}</desc><style>${rules}</style>${elements}</svg>`;
+  return {svg, title};
+}
+
+export function renderDiagram(component, path, _escape, index) {
+  const {svg, title} = diagramDrawing(component, path, index);
+  return `<section class="ts-card ts-wide"><div class="ts-view-scroll" role="region" tabindex="0" aria-label="${escape(title)} diagram">${svg}</div></section>`;
+}

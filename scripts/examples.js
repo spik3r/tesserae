@@ -1,5 +1,6 @@
 import {mkdirSync,writeFileSync,readFileSync} from 'node:fs';
 import {renderPage} from '../html/index.js';
+import {diagramDrawing} from '../html/diagram-view.js';
 import {pathToFileURL} from 'node:url';
 import {galleryAssets} from './gallery.js';
 import {articleNavigationAssets} from './article-navigation.js';
@@ -48,6 +49,23 @@ export function exampleAssets() {
  }
  const rtlReport = JSON.parse(readFileSync(new URL('../examples/rtl-report.json', import.meta.url), 'utf8'));
  for (const theme of ['slate', 'sand']) assets.set(`examples/generated/rtl-report-${theme}.html`, renderPage({...rtlReport, theme}));
+ const foundryExport = new URL('../test/fixtures/foundry/dashboard-producer-export.json', import.meta.url);
+ const foundryDashboard = JSON.parse(readFileSync(foundryExport, 'utf8'));
+ assets.set('examples/generated/foundry-metrics-tables.html', renderPage(foundryDashboard));
+ for (const name of ['chart-view', 'process-view']) {
+  const view = new URL(`../test/fixtures/foundry/${name}.json`, import.meta.url);
+  assets.set(`examples/generated/foundry-${name}.html`, renderPage(JSON.parse(readFileSync(view, 'utf8'))));
+ }
+
+ // Both dashboard previews use the same recorded chart data.
+ const chart = JSON.parse(readFileSync(new URL('../test/fixtures/foundry/chart-view.json', import.meta.url), 'utf8'));
+ for (const [name, theme, mode] of [['dark', 'slate', 'dark'], ['foundry', 'foundry', 'auto']]) {
+  assets.set(`examples/generated/foundry-chart-${name}.html`,
+    renderPage({...chart, category: '', theme, mode, density: 'compact'}));
+ }
+ const swimlane = JSON.parse(readFileSync(new URL('../examples/foundry/swimlane-view.json', import.meta.url), 'utf8'));
+ assets.set('examples/generated/foundry-swimlane.svg', diagramDrawing(swimlane.components[0]).svg + '\n');
+
  for (const [name,html] of galleryAssets()) assets.set(`examples/generated/gallery/${name}`,html);
  for (const [name,html] of articleNavigationAssets()) assets.set(`examples/generated/article-navigation/${name}`,html);
  return assets;

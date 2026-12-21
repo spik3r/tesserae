@@ -1,0 +1,141 @@
+<!doctype html><html lang="en" data-theme="slate" data-mode="auto" data-density="comfortable"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Order handling</title><style>/* Semantic tokens: components depend on meaning, not a client palette. */
+:root{color-scheme:light;--ts-bg:#edf2f4;--ts-surface:#fff;--ts-text:#182b38;--ts-muted:#405765;--ts-border:#80949e;--ts-accent:#076b73;--ts-soft:#e0f0ef;--ts-positive:#146240;--ts-warning:#784600;--ts-negative:#a22b36;--ts-space:1.5rem;--ts-radius:.65rem}
+[data-theme=sand]{--ts-bg:#f4f0e8;--ts-text:#322c25;--ts-muted:#655745;--ts-border:#a0927d;--ts-accent:#6a4c25;--ts-soft:#eee5d2}
+[data-density=compact]{--ts-space:.85rem}
+[data-mode=dark]{color-scheme:dark;--ts-bg:#111d25;--ts-surface:#1c2d39;--ts-text:#f1f5f7;--ts-muted:#bdcdd5;--ts-border:#748b98;--ts-accent:#84ded7;--ts-soft:#294747;--ts-positive:#9cddbc;--ts-warning:#f4ce8c;--ts-negative:#ffb0b7}
+@media(prefers-color-scheme:dark){[data-mode=auto]{color-scheme:dark;--ts-bg:#111d25;--ts-surface:#1c2d39;--ts-text:#f1f5f7;--ts-muted:#bdcdd5;--ts-border:#748b98;--ts-accent:#84ded7;--ts-soft:#294747;--ts-positive:#9cddbc;--ts-warning:#f4ce8c;--ts-negative:#ffb0b7}}
+@media print{:root,[data-theme],[data-mode]{color-scheme:light;--ts-bg:#fff;--ts-surface:#fff;--ts-text:#182b38;--ts-muted:#405765;--ts-border:#80949e;--ts-accent:#076b73;--ts-soft:#edf2f4;--ts-positive:#146240;--ts-warning:#784600;--ts-negative:#a22b36}}
+
+*{box-sizing:border-box}body{margin:0;background:var(--ts-bg);color:var(--ts-text);font:1rem/1.55 system-ui,sans-serif}.ts-page{max-width:80rem;margin:auto;padding:clamp(1rem,4vw,3rem)}.ts-header{border-bottom:2px solid var(--ts-accent);padding-bottom:var(--ts-space);margin-bottom:var(--ts-space)}h1{font-size:clamp(1.8rem,4vw,3rem);line-height:1.15}h2{font-size:1.05rem;line-height:1.35;margin-top:0}.ts-eyebrow{color:var(--ts-accent);font-weight:700;letter-spacing:.08em;text-transform:uppercase}.ts-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:var(--ts-space)}.ts-card{min-width:0;background:var(--ts-surface);border:1px solid var(--ts-border);border-radius:var(--ts-radius);padding:var(--ts-space);overflow-wrap:anywhere}.ts-wide{grid-column:1/-1}.ts-value{font-size:2rem;font-weight:700;margin:.4rem 0}.ts-value small{font-size:1rem}.ts-status{font-weight:700;color:var(--ts-muted)}[data-tone=positive]{color:var(--ts-positive)}[data-tone=warning]{color:var(--ts-warning)}[data-tone=negative]{color:var(--ts-negative)}progress{display:block;width:100%;accent-color:var(--ts-accent);margin-top:.6rem}.ts-callout{border-inline-start:.4rem solid var(--ts-accent);background:var(--ts-soft)}.ts-table-scroll{overflow-x:auto}.ts-table-scroll:focus-visible{outline:3px solid var(--ts-accent);outline-offset:3px}table{border-collapse:collapse;width:100%;min-width:30rem}caption{text-align:start;font-weight:700;margin-bottom:1rem}th{text-align:start;background:var(--ts-soft)}th,td{padding:.7rem;vertical-align:top;border-bottom:1px solid var(--ts-border);overflow-wrap:anywhere}footer{color:var(--ts-muted);padding-top:2rem;font-size:.9rem}.ts-report{max-width:64rem}.ts-report .ts-grid{grid-template-columns:1fr}
+@media print{@page{size:A4;margin:18mm}body{font-size:10pt}.ts-page{padding:0;max-width:none}.ts-grid{display:block}.ts-card{margin-bottom:12pt}.ts-table-scroll{overflow:visible}table{min-width:0;table-layout:fixed}thead{display:table-header-group}tr,.ts-callout{break-inside:avoid}h2,caption{break-after:avoid}}
+
+/* Compact report print spacing without changing screen layout or table breaks. */
+@media print{
+.ts-report .ts-header{padding-bottom:8pt;margin-bottom:8pt}
+.ts-report h1{font-size:22pt;margin:.35em 0}
+.ts-report h2{margin-bottom:.45em}
+.ts-report .ts-card{padding:8pt;margin-bottom:8pt}
+.ts-report p{margin-block:.45em}
+.ts-report .ts-value{font-size:17pt;margin-block:.12em}
+.ts-report caption{margin-bottom:5pt}
+.ts-report th,.ts-report td{padding:5pt}
+.ts-report footer{padding-top:6pt}
+}
+
+/* Keep explanatory context in the native table caption, including print. */
+.ts-table-description { display: block; font-size: 0.875rem; font-weight: normal; }
+
+/* Definition lists and grouped evidence keep their native reading order. */
+.ts-metadata{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));gap:var(--ts-space);margin:0}.ts-metadata dt{font-weight:700}.ts-metadata dd{margin:.25rem 0 0}.ts-table-group>.ts-card{border:0;border-radius:0;padding:var(--ts-space) 0 0}.ts-table-group>.ts-card+.ts-card{margin-top:var(--ts-space);border-top:1px solid var(--ts-border)}
+@media print{.ts-metadata{grid-template-columns:repeat(2,minmax(0,1fr))}.ts-metadata>div{break-inside:avoid}}
+
+/* Native ordered recommendations remain meaningful without colour or CSS. */
+.ts-recommendations{padding-inline-start:1.75rem;margin:0}.ts-recommendations>li{padding-inline-start:.5rem}.ts-recommendations>li+li{margin-top:var(--ts-space);border-top:1px solid var(--ts-border);padding-top:var(--ts-space)}.ts-recommendations h3{font-size:1rem;margin:0}.ts-recommendations li::marker{font-weight:700;color:var(--ts-accent)}
+@media print{.ts-recommendations h3{break-after:avoid}}
+
+/* Always-visible article navigation. Native source order also governs RTL. */
+.ts-article-nav ul{display:flex;flex-wrap:wrap;gap:.5rem var(--ts-space);list-style:none;margin:0;padding:0}
+.ts-article-nav li{min-inline-size:0;max-inline-size:100%}
+.ts-article-nav a,.ts-skip-link{display:inline-block;max-inline-size:100%;padding:.5em;color:var(--ts-accent);overflow-wrap:anywhere;text-decoration:underline;text-underline-offset:.2em}
+.ts-article-nav a[aria-current=page]{font-weight:700;text-decoration-thickness:.2em;border-block-end:2px solid currentColor}
+.ts-article-nav a:focus-visible,.ts-skip-link:focus-visible,.ts-article-main:focus{outline:3px solid var(--ts-accent);outline-offset:3px}
+.ts-skip-link{margin-block-end:var(--ts-space)}
+@media(forced-colors:active){.ts-article-nav a:focus-visible,.ts-skip-link:focus-visible,.ts-article-main:focus{outline-color:Highlight}}
+
+/* Scoped typography for trusted authored HTML, not a rich-text renderer. */
+.ts-prose{max-inline-size:70ch;min-inline-size:0;overflow-wrap:anywhere}
+.ts-prose :where(p,ul,ol,dl,pre,blockquote,figure,hr){margin-block:var(--ts-space)}
+.ts-prose :where(h2,h3,h4,h5,h6){margin-block:calc(var(--ts-space)*1.5) .5em;line-height:1.3}
+.ts-prose h2{font-size:1.5rem}.ts-prose h3{font-size:1.25rem}.ts-prose h4{font-size:1.125rem}.ts-prose :where(h5,h6){font-size:1rem}
+.ts-prose :where(ul,ol){padding-inline-start:1.75em}
+.ts-prose li+li{margin-block-start:.35em}.ts-prose li>:where(ul,ol){margin-block:.5em}
+.ts-prose blockquote{margin-inline:0;padding:.75em 1em;border-inline-start:.25rem solid var(--ts-accent);background:var(--ts-soft)}
+.ts-prose :where(code,pre){font-family:ui-monospace,monospace;font-size:.9em}
+.ts-prose code{padding:.1em .3em;background:var(--ts-soft);border-radius:.2rem}
+.ts-prose pre{padding:var(--ts-space);background:var(--ts-soft);border:1px solid var(--ts-border);border-radius:var(--ts-radius);white-space:pre-wrap;overflow-wrap:anywhere;tab-size:4}
+.ts-prose pre code{padding:0;background:transparent;border-radius:0;font-size:inherit;white-space:inherit}
+.ts-prose a{color:var(--ts-accent);text-decoration:underline;text-underline-offset:.15em;text-decoration-thickness:.08em}
+.ts-prose a:visited{color:var(--ts-muted)}.ts-prose a:hover{text-decoration-thickness:.15em}
+.ts-prose a:focus-visible{outline:3px solid var(--ts-accent);outline-offset:3px}
+.ts-prose table{width:100%;min-width:0;table-layout:fixed}
+.ts-prose hr{border:0;border-block-start:1px solid var(--ts-border)}
+.ts-prose img{max-inline-size:100%;block-size:auto}
+.ts-prose figure{margin-inline:0}
+.ts-prose figure>img{display:block}
+.ts-prose figcaption{margin-block-start:.5em;color:var(--ts-muted);font-size:.875em}
+.ts-prose>:first-child,.ts-prose blockquote>:first-child{margin-block-start:0}
+.ts-prose>:last-child,.ts-prose blockquote>:last-child{margin-block-end:0}
+@media print{.ts-prose{max-inline-size:none}.ts-prose :where(h1,h2,h3,h4,h5,h6){break-after:avoid}.ts-prose :where(pre,blockquote){break-inside:auto}.ts-prose a,.ts-prose a:visited{color:inherit}}
+.ts-header h1{margin-block:.15rem .4rem}.ts-header p{margin-block:.35rem}
+.ts-view-row{display:grid;grid-template-columns:repeat(var(--ts-columns),minmax(0,1fr));gap:var(--ts-space);margin-block-end:var(--ts-space)}
+.ts-view-row>.ts-wide{grid-column:auto}
+.ts-view-scroll{max-width:100%;overflow:auto}
+.ts-view-scroll:focus-visible{outline:3px solid var(--ts-accent);outline-offset:-3px}
+.ts-view-plot{display:block;width:100%;min-width:0;height:auto}
+.ts-view-plot text{fill:var(--ts-text);font:17px system-ui,sans-serif}
+.ts-view-gridline{stroke:var(--ts-border);stroke-opacity:.45}
+.ts-view-axis{stroke:var(--ts-muted)}
+.ts-view-diagram{display:block;width:100%;min-width:36rem;height:auto}
+.ts-view-legend{list-style:none;display:flex;flex-wrap:wrap;gap:.5rem 1rem;padding:0;margin:.6rem 0}
+.ts-view-legend li{display:inline-flex;align-items:center;gap:.35rem}
+.ts-view-legend span{width:.85rem;height:.85rem;border-radius:.18rem;background:var(--series-color)}
+.ts-view-series-0{--series-color:var(--ts-accent)}
+.ts-view-series-1{--series-color:var(--ts-warning)}
+.ts-view-series-2{--series-color:var(--ts-positive)}
+.ts-view-series-3{--series-color:var(--ts-negative)}
+.ts-view-plot :is(rect,circle){fill:var(--series-color)}
+.ts-view-plot polyline{stroke:var(--series-color);stroke-width:2.5;fill:none}
+.ts-view-plot polyline.ts-view-series-1{stroke-dasharray:6 4}
+.ts-view-plot polyline.ts-view-series-2{stroke-dasharray:3 3}
+.ts-view-plot polyline.ts-view-series-3{stroke-dasharray:9 3 2 3}
+.ts-view-chart summary{cursor:pointer;font-weight:600}
+@media(max-width:42rem){.ts-view-row{grid-template-columns:1fr}}
+@media print{.ts-view-row{display:block}.ts-view-scroll{overflow:visible}.ts-view-plot,.ts-view-diagram{width:100%;min-width:0}}
+
+/* Static compact dashboards use the same page and card spacing in either palette. */
+@media screen {
+  [data-density=compact] .ts-view-page.ts-dashboard{
+    --ts-space:1rem;--ts-radius:.5rem;max-width:77rem;padding:1rem;line-height:1.4
+  }
+  [data-density=compact] .ts-view-page.ts-dashboard .ts-header{border:0;margin:0;padding:0 0 1rem}
+  [data-density=compact] .ts-view-page.ts-dashboard h1{font-size:1.5rem;line-height:1.25;margin:0}
+  [data-density=compact] .ts-view-page.ts-dashboard .ts-eyebrow{font-size:.75rem;letter-spacing:.04em}
+  [data-density=compact] .ts-view-page.ts-dashboard .ts-header p:not(.ts-eyebrow){margin:4px 0 0;color:var(--ts-muted)}
+  [data-density=compact] .ts-view-page.ts-dashboard .ts-metric h2,
+  [data-density=compact] .ts-view-page.ts-dashboard .ts-metric p:not(.ts-value){color:var(--ts-muted);font-size:.8125rem;font-weight:400;margin:0}
+  [data-density=compact] .ts-view-page.ts-dashboard .ts-metric .ts-value{margin:.25rem 0;font-weight:600;line-height:1.2}
+  [data-density=compact] .ts-view-page.ts-dashboard .ts-view-legend,
+  [data-density=compact] .ts-view-page.ts-dashboard .ts-view-chart summary{font-size:.8125rem}
+  [data-density=compact] .ts-view-page.ts-dashboard th,
+  [data-density=compact] .ts-view-page.ts-dashboard td{padding:.375rem .75rem;font-size:.875rem}
+
+  @media(max-width:45rem){
+    [data-density=compact] .ts-view-page.ts-dashboard .ts-view-row{grid-template-columns:1fr}
+  }
+
+  /* The native Foundry dashboard palette, scoped to view models. */
+  [data-theme=foundry]{
+    --ts-bg:#f4f5f7;--ts-surface:#fff;--ts-border:#d0d7de;--ts-text:#1f2328;--ts-muted:#59636e;
+    --ts-soft:#f4f5f7;--ts-accent:#1f6feb;--ts-series-2:#c2570c;--ts-series-3:#1a7f4b;--ts-series-4:#8250df;
+    --ts-view-grid:#e3e7eb;--ts-view-zero:#8c959f
+  }
+  [data-theme=foundry][data-mode=dark]{
+    --ts-bg:#0d1117;--ts-surface:#161b22;--ts-border:#30363d;--ts-text:#e6edf3;--ts-muted:#9198a1;
+    --ts-soft:#161b22;--ts-accent:#58a6ff;--ts-series-2:#f0883e;--ts-series-3:#3fb950;--ts-series-4:#bc8cff;
+    --ts-view-grid:#262c34;--ts-view-zero:#6e7681
+  }
+  @media(prefers-color-scheme:dark){
+    [data-theme=foundry][data-mode=auto]{
+      --ts-bg:#0d1117;--ts-surface:#161b22;--ts-border:#30363d;--ts-text:#e6edf3;--ts-muted:#9198a1;
+      --ts-soft:#161b22;--ts-accent:#58a6ff;--ts-series-2:#f0883e;--ts-series-3:#3fb950;--ts-series-4:#bc8cff;
+      --ts-view-grid:#262c34;--ts-view-zero:#6e7681
+    }
+  }
+  [data-theme=foundry] .ts-view-series-1{--series-color:var(--ts-series-2)}
+  [data-theme=foundry] .ts-view-series-2{--series-color:var(--ts-series-3)}
+  [data-theme=foundry] .ts-view-series-3{--series-color:var(--ts-series-4)}
+  [data-theme=foundry] .ts-view-gridline{stroke:var(--ts-view-grid);stroke-opacity:1}
+  [data-theme=foundry] .ts-view-axis{stroke:var(--ts-view-zero)}
+  [data-theme=foundry] .ts-view-plot text{fill:var(--ts-muted)}
+}
+</style></head><body><main class="ts-page ts-dashboard ts-view-page"><header class="ts-header"><p class="ts-eyebrow">Generated diagram</p><h1>Order handling</h1></header><div class="ts-grid"><section class="ts-card ts-wide"><div class="ts-view-scroll" role="region" tabindex="0" aria-label="Order handling diagram"><svg class="ts-view-diagram ts-vector-0" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1475 420" width="1475" height="420" font-family="Arial, Helvetica, sans-serif" font-size="12" role="img" aria-label="Order handling"><title>Order handling</title><desc>process-diagram/v1 diagram OrderHandling, generated by diagramgen 1.4.0</desc><style>.ts-vector-0 .bg{fill:#fff}.ts-vector-0 .pool{fill:#fff;stroke:#8a8f98;stroke-width:1}.ts-vector-0 .lane{fill:#fff;stroke:#8a8f98;stroke-width:1}.ts-vector-0 .strip{fill:#eef1f5;stroke:#8a8f98;stroke-width:1}.ts-vector-0 .lane-title{fill:#222;font-weight:bold}.ts-vector-0 .title{fill:#222;font-size:16px;font-weight:bold}.ts-vector-0 .shape{fill:#fff;stroke:#222;stroke-width:1.5}.ts-vector-0 .start{stroke-width:1.5}.ts-vector-0 .end{stroke-width:4}.ts-vector-0 .mark{fill:none;stroke:#222;stroke-width:2.5}.ts-vector-0 .label{fill:#222}.ts-vector-0 .flow{fill:none;stroke:#444;stroke-width:1.5}.ts-vector-0 .arrow{fill:#444}.ts-vector-0 .flow-label{fill:#222;font-size:11px}</style><defs><marker id="ts-vector-0-arrow" markerHeight="9" markerUnits="userSpaceOnUse" markerWidth="9" orient="auto" refX="10" refY="5" viewBox="0 0 10 10"><path class="arrow" d="M0 0 L10 5 L0 10 z"></path></marker></defs><rect class="bg" height="420" width="1475" x="0" y="0"></rect><text class="title" x="20" y="36">Order handling</text><rect class="pool" height="352" width="1435" x="20" y="48"></rect><rect class="strip" height="352" width="30" x="20" y="48"></rect><g class="lane-group"><rect class="lane" height="176" width="1405" x="50" y="48"></rect><rect class="strip" height="176" width="140" x="50" y="48"></rect><text class="lane-title" text-anchor="start"><tspan x="58" y="140">Sales</tspan></text></g><g class="lane-group"><rect class="lane" height="176" width="1405" x="50" y="224"></rect><rect class="strip" height="176" width="140" x="50" y="224"></rect><text class="lane-title" text-anchor="start"><tspan x="58" y="316">Warehouse</tspan></text></g><path class="flow" d="M360 136 L438 136 L438 312 L499 312" marker-end="url(#ts-vector-0-arrow)"></path><path class="flow" d="M649 312 L782 312" marker-end="url(#ts-vector-0-arrow)"></path><path class="flow" d="M830 312 L919 312 L996 312" marker-end="url(#ts-vector-0-arrow)"></path><path class="flow" d="M806 288 L806 258 L919 258 L935 258 L935 136 L996 136" marker-end="url(#ts-vector-0-arrow)"></path><path class="flow" d="M1146 312 L1167 312 L1167 136 L1285 136" marker-end="url(#ts-vector-0-arrow)"></path><path class="flow" d="M1146 136 L1285 136" marker-end="url(#ts-vector-0-arrow)"></path><g><rect class="shape" height="64" rx="10" width="150" x="499" y="280"></rect><text class="label" text-anchor="middle"><tspan x="574" y="316">Check stock</tspan></text></g><g><circle class="shape end" cx="1303" cy="136" r="18"></circle><text class="label" text-anchor="middle"><tspan x="1303" y="170">Closed</tspan></text></g><g><polygon class="shape" points="806,288 830,312 806,336 782,312"></polygon><path class="mark" d="M797 303 L815 321 M815 303 L797 321"></path><text class="label" text-anchor="end"><tspan x="788" y="284">In stock?</tspan></text></g><g><rect class="shape" height="64" rx="10" width="150" x="996" y="104"></rect><text class="label" text-anchor="middle"><tspan x="1071" y="140">Notify customer</tspan></text></g><g><rect class="shape" height="64" rx="10" width="150" x="996" y="280"></rect><text class="label" text-anchor="middle"><tspan x="1071" y="316">Ship order</tspan></text></g><g><circle class="shape start" cx="342" cy="136" r="18"></circle><text class="label" text-anchor="middle"><tspan x="342" y="170">Order received</tspan></text></g><text class="flow-label" x="838" y="308">yes</text><text class="flow-label" x="838" y="254">no</text></svg></div></section></div><footer>Layout supplied by Foundry.</footer></main></body></html>
