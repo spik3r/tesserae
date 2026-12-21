@@ -81,6 +81,12 @@ themes and rendering.
 
 ## Foundry input
 
+Open the [metrics and tables dashboard](../examples/generated/foundry-metrics-tables.html)
+from your checkout to see the first Tesserae-rendered Foundry example. It uses
+the [recorded export](../test/fixtures/foundry/dashboard-producer-export.json)
+and rebuilds with the other Tesserae examples. To generate both views from
+one source, use the [side-by-side replay](../test/fixtures/foundry/README.md#compare-the-foundry-and-tesserae-views).
+
 Run the public CLI against the checked-in fictional export:
 
 ```sh

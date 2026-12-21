@@ -48,6 +48,9 @@ export function exampleAssets() {
  }
  const rtlReport = JSON.parse(readFileSync(new URL('../examples/rtl-report.json', import.meta.url), 'utf8'));
  for (const theme of ['slate', 'sand']) assets.set(`examples/generated/rtl-report-${theme}.html`, renderPage({...rtlReport, theme}));
+ const foundryExport = new URL('../test/fixtures/foundry/dashboard-producer-export.json', import.meta.url);
+ const foundryDashboard = JSON.parse(readFileSync(foundryExport, 'utf8'));
+ assets.set('examples/generated/foundry-metrics-tables.html', renderPage(foundryDashboard));
  for (const [name,html] of galleryAssets()) assets.set(`examples/generated/gallery/${name}`,html);
  for (const [name,html] of articleNavigationAssets()) assets.set(`examples/generated/article-navigation/${name}`,html);
  return assets;
