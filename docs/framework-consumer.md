@@ -112,12 +112,13 @@ keyword `floor protection` can return Cutting mats although the keyword
 doesn't appear in the table. Changing the query or sort returns to page one.
 
 The synchronous mock does not test out-of-order responses. A separate packed
-React replay delays page requests 2 → 3 → 2, resolves the newest response
-first, and then resolves both older requests. The displayed rows, current
-page, page count and downloaded CSV all keep the same committed result.
-With an asynchronous host, use a request ID rather than matching page numbers.
-The replay uses a simulated DOM and no network endpoint; it does not exercise
-out-of-order responses in Solid.
+replay mounts React and Solid in a simulated DOM. It delays page requests
+2 → 3 → 2. It resolves the newest response first in one run and resolves
+an older response while the newest request is pending in another. The displayed
+rows, current page, page count and downloaded CSV all keep the same committed
+result. With an asynchronous host, use a request ID
+rather than matching page numbers. This replay uses the Solid browser export
+but does not run a real browser or a network endpoint.
 
 The replay checks that a selected ID survives a page change and that an
 ineligible record keeps its disabled checkbox. **Download selected eligible
