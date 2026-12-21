@@ -87,3 +87,35 @@ test('bar and line axes use rounded ticks and keep exact values in the table', (
   assert.deepEqual(labels('bar'), [0, 50, 100, 150]);
   assert.deepEqual(labels('line'), [80, 100, 120, 140, 160]);
 });
+
+test('visual table text supports the full Foundry cell budget', () => {
+  const columns = Array.from({length: 12}, (_, index) => `Field ${index + 1}`);
+  const rows = Array.from({length: 200}, () => columns.map(() => 'x'.repeat(120)));
+  const table = {type: 'table', title: 'Full table', columns, rows};
+  assert.equal((renderPage(view([table])).match(/<td>/g) ?? []).length, 2400);
+  const oversized = [{...table, rows: rows.map(row => row.map(cell => cell + 'x'))}];
+  assert.throws(() => renderPage(view(oversized)), /Table text exceeds bounded budget/);
+
+  const legacy = {...table, columns: columns.slice(0, 8), rows: rows.map(row => row.slice(0, 8).map(cell => cell + 'y'.repeat(6)))};
+  assert.throws(() => renderPage(view([legacy], {version: 'tesserae/v1'})), /Table text exceeds bounded budget/);
+});
+
+test('close large chart values have distinct labels and room in the gutter', () => {
+  const plot = {type: 'line', title: 'Close values', categories: ['A', 'B', 'C'],
+    series: [{label: 'Count', values: [1000000, 1000001, 1000002]}]};
+  const html = renderPage(view([plot]));
+  const ticks = [...html.matchAll(/<text x="(\d+)" y="[^"]+" text-anchor="end">([^<]+)<\/text>/g)];
+  assert.deepEqual(ticks.map(tick => tick[2]), ['1000000', '1000000.5', '1000001', '1000001.5', '1000002']);
+  assert.ok(ticks.every(tick => Number(tick[1]) >= tick[2].length * 12));
+});
+
+test('chart category shortening preserves graphemes and marks English controls', () => {
+  const chart = {type: 'bar', title: 'التقرير', categories: ['January 👩‍🚀xyz'],
+    series: [{label: 'العدد', values: [2]}]};
+  const html = renderPage(view([chart], {lang: 'ar', dir: 'rtl'}));
+  assert.match(html, /text-anchor="middle">January 👩‍🚀…<\/text>/);
+  assert.match(html, /<th scope="row">January 👩‍🚀xyz<\/th>/);
+  assert.match(html, /<summary lang="en" dir="ltr">View values<\/summary>/);
+  assert.match(html, /<caption>التقرير <span lang="en" dir="ltr">values<\/span><\/caption>/);
+  assert.match(html, /<th scope="col" lang="en" dir="ltr">Category<\/th>/);
+});

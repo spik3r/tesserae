@@ -80,7 +80,7 @@ export function renderPage(model) {
     const added = visual && typeof c.type === 'string' && Object.hasOwn(viewRenderers, c.type);
     if (!added && (typeof c.type !== 'string' || !Object.hasOwn(renderers, c.type))) invalid(TypeError, 'Unsupported component', `${path}.type`);
     let output;
-    if (added) output = viewRenderers[c.type](c, path, escape, index);
+    if (added) output = viewRenderers[c.type](c, path, escape, index, english);
     else if (visual && c.type === 'table') output = tableMarkup(normalizeViewTable(c, path), english);
     else output = renderers[c.type](c, english, path);
     renderedBytes += Buffer.byteLength(output);

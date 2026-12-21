@@ -55,7 +55,7 @@ function progress(component, path) {
   };
 }
 
-function table(component, path, maxColumns = 8) {
+function table(component, path, maxColumns = 8, maxCellUnits = 200000) {
   const description = optionalText(component.description, `${path}.description`);
   const columns = list(component.columns, maxColumns, `${path}.columns`);
   if (!columns.length) invalid(TypeError, 'Table needs columns', `${path}.columns`);
@@ -71,7 +71,7 @@ function table(component, path, maxColumns = 8) {
     for (const [index, cell] of row.entries()) {
       if (typeof cell !== 'string') invalid(TypeError, 'Expected plain-text cell', `${rowPath}[${index}]`);
       cellUnits += cell.length;
-      if (cellUnits > 200000) invalid(RangeError, 'Table text exceeds bounded budget', `${path}.rows`);
+      if (cellUnits > maxCellUnits) invalid(RangeError, 'Table text exceeds bounded budget', `${path}.rows`);
     }
   }
   const checkedRows = rows.map((row, rowIndex) => row.map((cell, index) => {
@@ -90,7 +90,8 @@ function table(component, path, maxColumns = 8) {
 }
 
 export function normalizeViewTable(component, path) {
-  return table(component, path, 12);
+  // Foundry accepts 200 rows, 12 columns and up to 120 bytes of text per cell.
+  return table(component, path, 12, 200 * 12 * 120);
 }
 
 const normalizers = {metric, status, progress, table};
