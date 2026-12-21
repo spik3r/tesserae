@@ -4,12 +4,61 @@ Tesserae's static renderer accepts `tesserae/view/v1` views from
 `diagramgen tesserae-view MODEL`. Each view is a standalone HTML page.
 The native Foundry bundle gives you a comparison from the same source.
 
-| Surface | Example | What Tesserae presents |
-| --- | --- | --- |
-| Dashboard | [Bar and line charts](../examples/generated/foundry-chart-view.html) | Numeric and formatted stats, grouped bar and line charts, tables, and the declared row order. Each chart has a table of its exact values. |
-| Flowchart | Basic, swimlane, workflow and code flowchart in the gallery | Flow, labels, lanes and node geometry supplied by Foundry |
-| Process | [Order process](../examples/generated/foundry-process-view.html), parallel branches and a rework loop | BPMN diagram geometry and labels. The gallery includes the native BPMN download. |
-| System structure | Architecture, UML class and UML sequence in the gallery | Nodes, routes, annotations, labels and styles supplied by the native layout |
+## Recipe gallery
+
+Open the preview files from a Tesserae checkout. The recorded models below
+render with Node 22+ and no dependencies.
+
+### Operations dashboard
+
+A headline metric, grouped bars, a daily line chart and a detail table.
+Each chart opens an exact-value table under **View values**.
+
+![Weekly operations dashboard with a metric, grouped bars, a line chart and daily detail in Tesserae dark](images/operations-dark.png)
+
+[Dark HTML](../examples/generated/foundry-chart-dark.html) ·
+[Foundry palette HTML](../examples/generated/foundry-chart-foundry.html) ·
+[View JSON](../test/fixtures/foundry/chart-view.json)
+
+### Access request swimlane
+
+A request moves between the requester, service desk and approver. Branch
+labels show what happens when details are missing or access is declined.
+
+![Access request diagram spanning Requester, Service desk and Approver lanes](images/access-request-swimlane.png)
+
+[Tesserae SVG](../examples/generated/foundry-swimlane.svg) ·
+[View JSON](../examples/foundry/swimlane-view.json) ·
+[Foundry source model](https://github.com/spik3r/clanker-foundry/blob/b870e9f68c55be3f68c0c54546f6e96dd1c0d100/modeling/diagram/examples/flowchart-swimlane.json)
+
+### BPMN order process
+
+Lanes, events, gateways and annotations show how an order moves through
+the process. Use the comparison gallery for parallel and rework examples and
+their editable BPMN files.
+
+[Tesserae HTML](../examples/generated/foundry-process-view.html) ·
+[View JSON](../test/fixtures/foundry/process-view.json)
+
+### Render the examples from source
+
+From the Tesserae root:
+
+```sh
+(
+  set -eu
+  preview=$(mktemp -d)
+  node bin/tesserae.js test/fixtures/foundry/chart-view.json > "$preview/operations.html"
+  node bin/tesserae.js examples/foundry/swimlane-view.json > "$preview/swimlane.html"
+  node bin/tesserae.js test/fixtures/foundry/process-view.json > "$preview/order.html"
+  printf 'Open the HTML files in %s\n' "$preview"
+)
+```
+
+To customize chart data or diagram geometry, edit the corresponding Foundry
+source and export it again. Use `npm run build:examples` to rebuild the
+committed examples from their recorded view models. `npm run check:examples`
+verifies the files against the generator.
 
 ## Run the comparison gallery
 
@@ -34,13 +83,21 @@ The gallery opens with **Tesserae dark**. Use **Foundry palette** on any
 dashboard comparison to match Foundry's background, cards and series
 colours. The Foundry palette follows the browser's light or dark setting.
 Use `--theme foundry` when generating the gallery to open comparisons in
-that palette by default. Both options are available in either build.
+that palette by default. `--theme slate` opens Tesserae dark. Both options
+are available in either build.
 
-For a standalone HTML view, set `"theme": "foundry"` in the
-`tesserae/view/v1` JSON and run `node bin/tesserae.js model.json`.
-The existing `slate` and `sand` themes are also available. Set
-`"mode": "light"` or `"mode": "dark"` to choose a fixed colour mode
-instead of the default `auto`. Diagram drawings retain their authored colours.
+For a standalone HTML view, set these top-level fields in the
+`tesserae/view/v1` JSON and run `node bin/tesserae.js model.json > view.html`.
+
+| Look | Theme | Mode |
+| --- | --- | --- |
+| Tesserae dark | `slate` | `dark` |
+| Foundry colours following the browser | `foundry` | `auto` |
+| Foundry colours with a fixed mode | `foundry` | `light` or `dark` |
+
+The `sand` theme is also available for standalone renders. The theme affects
+dashboard styles and the HTML shell. Diagram drawings use the plain or themed
+palette authored in the Foundry model.
 
 ## Ownership and limits
 

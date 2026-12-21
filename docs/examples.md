@@ -3,6 +3,14 @@
 Choose the output or integration that fits the reader. The examples use
 fictional data. For model fields, see the [shared contract](../common/README.md).
 
+## Dashboards and diagrams from Foundry
+
+The [recipe gallery](visual-views.md#recipe-gallery) includes an operations
+dashboard with bar and line charts, an access request swimlane and an order
+process. Open the previews, run the recorded models with Node, or use the
+[comparison gallery](visual-views.md#run-the-comparison-gallery) to build
+the Tesserae and Foundry versions together.
+
 ## Standalone dashboards and reports
 
 From a Tesserae checkout with Node 22+, render the supplied models and open

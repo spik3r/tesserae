@@ -1,8 +1,13 @@
 # Tesserae
 
-Reusable presentation components and themes for HTML, React and Solid. Tesserae renders the dashboard JSON that Foundry exports. All demonstration content is fictional. [Foundry dashboard export](test/fixtures/foundry/README.md)
+Reusable presentation components and themes for HTML, React and Solid.
+Tesserae renders supported dashboards and diagrams from Foundry. The examples
+use fictional data.
 
-[Browse examples by output and integration](docs/examples.md).
+- [Dashboard and diagram recipes](docs/visual-views.md#recipe-gallery) show bar
+  and line charts, swimlanes and BPMN with runnable sources and previews.
+- [Examples by output and integration](docs/examples.md) cover reports,
+  authored HTML, React, Solid and the comparison gallery.
 
 ## Layers
 
@@ -62,11 +67,11 @@ node bin/tesserae.js - < examples/dashboard.json > dashboard.html
 
 The CLI accepts one filepath or `-` for stdin, allows up to 1 MiB of strict UTF-8 JSON, and writes standalone HTML to stdout. Shell redirection creates or truncates the destination; choose a separate path from the input. See [CLI limits and errors](html/README.md#json-command-line-interface).
 
-To try the fictional dashboard produced by Foundry, run this from the Tesserae checkout. Rendering the checked-in export needs Node 22+, but no Go or dependencies. Use the [fixture guide](test/fixtures/foundry/README.md) if you want to regenerate and compare the JSON.
-
-```sh
-node bin/tesserae.js test/fixtures/foundry/dashboard-producer-export.json > foundry-dashboard.html
-```
+To render Foundry charts or diagram views from recorded exports, follow the
+[dashboard and diagram recipes](docs/visual-views.md#recipe-gallery).
+These recipes run with Node 22+ from a source checkout. Use the
+[comparison gallery](docs/visual-views.md#run-the-comparison-gallery) to build
+the native output alongside the Tesserae view and compare dashboard themes.
 
 For non-English documents, set `lang` (for example, `fr` or `ar`) and independently set `dir: 'rtl'` when needed. Defaults remain English with no explicit direction. [Language and direction](html/README.md#document-language-and-direction) describes validation, built-in English labels and current limits. The [fictional Arabic report](examples/rtl-report.json) works with the same CLI.
 
