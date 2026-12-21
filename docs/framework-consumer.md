@@ -96,7 +96,8 @@ npm run test:packed-ui
 npm run check:framework-styles
 ```
 
-The packed UI check extracts the package into a temporary consumer, reuses
+At `TESSERAE_REF`, the collection replay uses a synchronous mock; it does not
+exercise out-of-order responses. The packed UI check extracts the package into a temporary consumer, reuses
 the installed test dependencies and runs offline. It verifies the public
 React and Solid app entries, the archived stylesheet and the public type
 declarations. It mounts both adapters in jsdom and resolves Solid's client
@@ -104,27 +105,54 @@ entry using the browser condition.
 
 ### Replay a paged collection
 
-Run `npm run test:packed-ui` to replay the fictional workshop supplies
-collection through both adapters. The [shared fixture](../scripts/fixtures/packed-ui-consumer.mts)
-uses a local mock in place of a Foundry page endpoint. The mock supplies
-one page of results for the host's query and sort. For example, the hidden
-keyword `floor protection` can return Cutting mats although the keyword
-doesn't appear in the table. Changing the query or sort returns to page one.
+At the install revision above, `npm run test:packed-ui` replays the fictional
+workshop supplies collection through both adapters. The
+[shared fixture](../scripts/fixtures/packed-ui-consumer.mts) uses a synchronous
+local mock that supplies one page of results for the host's query and sort.
+For example, the hidden keyword `floor protection` can return Cutting mats
+although that keyword doesn't appear in the table. Changing the query or
+sort returns to page one.
 
-The synchronous mock does not test out-of-order responses. A separate packed
-replay mounts React and Solid in a simulated DOM. It delays page requests
-2 → 3 → 2. It resolves the newest response first in one run and resolves
-an older response while the newest request is pending in another. The displayed
-rows, current page, page count and downloaded CSV all keep the same committed
-result. With an asynchronous host, use a request ID
-rather than matching page numbers. This replay uses the Solid browser export
-but does not run a real browser or a network endpoint.
+The synchronous replay checks that a selected ID survives a page change and
+that an ineligible record keeps its disabled checkbox. **Download selected
+eligible rows on this page** exports only the rows that meet all three
+conditions, in displayed order. The test checks the CSV bytes, including a
+header with no rows when nothing is selected for export.
 
-The replay checks that a selected ID survives a page change and that an
-ineligible record keeps its disabled checkbox. **Download selected eligible
-rows on this page** exports only the rows that meet all three conditions,
-in displayed order. The test checks the resulting CSV bytes, including the
-header by itself when the export has no rows.
+#### Replay out-of-order responses
+
+Use a separate checkout of the
+[verified replay revision](https://github.com/spik3r/tesserae/commit/1a14f5fd1b7f47857ea16cd3a750bd56e03a87ac).
+This does not update your host app's Tesserae dependency or lockfile. From a
+directory where you can create a new `tesserae-replay` folder, use Node 22 or 24:
+
+```sh
+(
+  set -eu
+  TESSERAE_REPLAY_REF=1a14f5fd1b7f47857ea16cd3a750bd56e03a87ac
+  git clone --no-checkout https://github.com/spik3r/tesserae.git tesserae-replay
+  cd tesserae-replay
+  git checkout --detach "$TESSERAE_REPLAY_REF"
+  actual_ref=$(git rev-parse --verify HEAD)
+  test "$actual_ref" = "$TESSERAE_REPLAY_REF"
+  checkout_status=$(git status --porcelain --untracked-files=all)
+  test -z "$checkout_status"
+  npm ci --ignore-scripts
+  npm run test:packed-ui
+)
+```
+
+The clone and locked dependency install may need network access. The replay
+itself runs offline. Look for both the `Packed React async pagination` and
+`Packed Solid async pagination` lines; the
+[recorded CI run](https://github.com/spik3r/tesserae/actions/runs/50737303535)
+emitted both on Node 22 and 24.
+
+The replay delays requests 2 → 3 → 2 and varies whether the newest response
+or an older response arrives first. It verifies that displayed rows, pager
+state and CSV all come from one committed result. Use a request ID rather than
+matching page numbers. The check mounts React and the Solid browser export in
+jsdom, not a real browser or a live endpoint.
 
 For a self-contained HTML file, use the [Node CLI](../html/README.md#json-command-line-interface)
 with the same JSON fixture.
