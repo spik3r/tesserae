@@ -38,16 +38,7 @@ async function verifyClient(mount) {
   }
 }
 
-async function verifyCollectionReplay(window, interact) {
-  const {document} = window;
-  const checkbox = name => document.querySelector(`input[aria-label="Select ${name}"]`);
-  const header = document.querySelector('thead input[type=checkbox]');
-  const click = label => interact(() => {
-    const button = [...document.querySelectorAll('button')].find(node => node.textContent === label);
-    assert.ok(button, label);
-    button.click();
-  });
-
+function captureDownload(window) {
   let download;
   window.URL.createObjectURL = blob => {
     const bytes = new Promise((resolve, reject) => {
@@ -61,11 +52,28 @@ async function verifyCollectionReplay(window, interact) {
   };
   window.URL.revokeObjectURL = () => {};
   window.HTMLAnchorElement.prototype.click = function () { download.filename = this.download; };
+  return {
+    reset() { download = undefined; },
+    read() { return download; },
+  };
+}
+
+async function verifyCollectionReplay(window, interact) {
+  const {document} = window;
+  const checkbox = name => document.querySelector(`input[aria-label="Select ${name}"]`);
+  const header = document.querySelector('thead input[type=checkbox]');
+  const click = label => interact(() => {
+    const button = [...document.querySelectorAll('button')].find(node => node.textContent === label);
+    assert.ok(button, label);
+    button.click();
+  });
+
+  const download = captureDownload(window);
   async function verifyCsv(...rows) {
-    download = undefined;
+    download.reset();
     await click('Download selected eligible rows on this page');
-    assert.equal(download?.filename, 'selected-supplies.csv');
-    assert.deepEqual(await download.bytes, Buffer.from(['"Item","In stock"', ...rows, ''].join('\r\n')));
+    assert.equal(download.read()?.filename, 'selected-supplies.csv');
+    assert.deepEqual(await download.read().bytes, Buffer.from(['"Item","In stock"', ...rows, ''].join('\r\n')));
   }
 
   await verifyCsv();
@@ -118,6 +126,80 @@ async function verifyCollectionReplay(window, interact) {
   await verifyCsv('"Bench pads","2"');
 }
 
+// The host, not the adapter, commits only the response for its latest request.
+async function verifyAsyncReactCollection() {
+  const dom = new JSDOM('<!doctype html><div id="root" class="ts-scope"></div>');
+  const {window} = dom;
+  const {document} = window;
+  Object.assign(globalThis, {window, document, Node: window.Node, Element: window.Element,
+    IS_REACT_ACT_ENVIRONMENT: true});
+  const {act, createElement: h, useRef, useState} = await import('react');
+  const {createRoot} = await import('react-dom/client');
+  const {DataTable, Pagination, CollectionToolbar} = await import('tesserae/react/ui');
+  const initial = {page: 1, totalPages: 3, item: 'Stored mats'};
+  const requests = [];
+  const download = captureDownload(window);
+  const columns = [{id: 'item', label: 'Item', value: row => row.item, rowHeader: true}];
+
+  function Host() {
+    const [snapshot, setSnapshot] = useState(initial);
+    const latestRequest = useRef(0);
+    async function requestPage(page) {
+      const id = ++latestRequest.current;
+      const response = await new Promise(resolve => requests.push({page, resolve}));
+      if (id === latestRequest.current) setSnapshot(response);
+    }
+    return h('main', null,
+      h(DataTable, {id: 'async-supplies', caption: 'Workshop supplies', rows: [snapshot],
+        columns, getRowId: row => row.item}),
+      h(Pagination, {label: 'Supply pages', page: snapshot.page, totalPages: snapshot.totalPages,
+        onPageChange: requestPage}),
+      h(CollectionToolbar, {csvLabel: 'Download displayed page',
+        csv: {filename: 'displayed-supplies', headers: ['Item'], rows: [[snapshot.item]]}}));
+  }
+
+  async function verifySnapshot({page, totalPages, item}) {
+    assert.equal(currentPage(document), String(page));
+    assert.deepEqual(rowNames(document), [item]);
+    assert.equal(Boolean(document.querySelector('nav [aria-label="Page 3"]')), totalPages === 3);
+    download.reset();
+    await act(async () => {
+      const button = [...document.querySelectorAll('button')]
+        .find(node => node.textContent === 'Download displayed page');
+      assert.ok(button);
+      button.click();
+    });
+    assert.equal(download.read()?.filename, 'displayed-supplies.csv');
+    assert.deepEqual(await download.read().bytes, Buffer.from(`"Item"\r\n"${item}"\r\n`));
+  }
+
+  const app = createRoot(document.getElementById('root'));
+  try {
+    await act(async () => app.render(h(Host)));
+    for (const page of [2, 3, 2]) {
+      await act(async () => {
+        const button = document.querySelector(`nav button[aria-label="Page ${page}"]`);
+        assert.ok(button);
+        button.click();
+      });
+      await verifySnapshot(initial);
+    }
+    assert.deepEqual(requests.map(request => request.page), [2, 3, 2]);
+
+    const final = {page: 2, totalPages: 2, item: 'New bench pads'};
+    await act(async () => requests[2].resolve(final));
+    await verifySnapshot(final);
+    await act(async () => requests[1].resolve({page: 3, totalPages: 3, item: 'Late cones'}));
+    await verifySnapshot(final);
+    // Matching the most recent page number cannot distinguish the two Page 2 requests.
+    await act(async () => requests[0].resolve({page: 2, totalPages: 3, item: 'Stale bench pads'}));
+    await verifySnapshot(final);
+  } finally {
+    await act(async () => app.unmount());
+    window.close();
+  }
+}
+
 if (process.argv.includes('--browser')) {
   assert.equal(import.meta.resolve('tesserae/solid/ui'), resolve('solid/ui-client.js'));
   await verifyClient(async root => {
@@ -153,4 +235,6 @@ if (process.argv.includes('--browser')) {
     await act(async () => app.render(createElement(reactView)));
     return {interact: action => act(async () => action()), dispose: () => act(async () => app.unmount())};
   });
+  await verifyAsyncReactCollection();
+  console.log('Packed React async pagination keeps rows, pager and CSV on the latest response');
 }
