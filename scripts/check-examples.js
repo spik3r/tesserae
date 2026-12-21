@@ -15,10 +15,14 @@ function files(directory, prefix = '') {
 
 /** Read-only: never rebuild, delete extras or follow generated symlinks. */
 export function checkExamples(root = fileURLToPath(new URL('../', import.meta.url))) {
-  const expected = exampleAssets();
+  const examples = join(root, 'examples');
+  const generated = join(examples, 'generated');
   const prefix = 'examples/generated/';
-  assert.ok(lstatSync(join(root,prefix)).isDirectory(), 'Expected regular generated directory');
-  assert.deepEqual(files(join(root,prefix)).sort(),
+  // A trailing slash would make lstat follow the final directory symlink.
+  assert.ok(lstatSync(examples).isDirectory(), 'Expected regular examples directory');
+  assert.ok(lstatSync(generated).isDirectory(), 'Expected regular generated directory');
+  const expected = exampleAssets();
+  assert.deepEqual(files(generated).sort(),
     [...expected.keys()].filter(path => path.startsWith(prefix)).map(path => path.slice(prefix.length)).sort(),
     'Generated example inventory differs (missing or unexpected files)');
   for (const [path, content] of expected) {
