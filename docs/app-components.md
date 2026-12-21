@@ -80,6 +80,25 @@ export function Workspace() {
 }
 ```
 
+Use the default `PageLayout` when it provides the document's `<main>`, as in
+the standalone example. If your host already renders a `<main>`, keep that
+landmark and make the embedded workspace a named section instead:
+
+```jsx
+<main id="content">
+  <h1>Host page</h1>
+  <AppShell>
+    <PageLayout as="section" label="Review workspace">
+      <PageHeader title="Review workspace" headingLevel={2} />
+      {/* Workspace content */}
+    </PageLayout>
+  </AppShell>
+</main>
+```
+
+`AppShell` does not provide a `<main>`. Set the workspace heading level
+separately to match the host's outline.
+
 `Navigation` accepts a flat list or named groups. `SplitPane` accepts a
 secondary slot and an optional labelled resize control. Its React and Solid
 APIs take the primary pane percentage and report changes to the host.

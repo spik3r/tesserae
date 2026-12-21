@@ -63,6 +63,7 @@ for (const {components: C, render} of adapters) {
     [['Overview', '/', null], ['Evidence', '/evidence', 'page'], ['Results', '#results', 'location']]);
   const main = shell.querySelector('.ts-app-content > main.ts-page-layout');
   assert.equal(main.getAttribute('aria-label'), 'Review workspace');
+  assert.equal(document.querySelectorAll('main').length, 1);
   assert.equal(main.querySelector('.ts-page-header-copy h2').textContent, 'Review <queue>');
   assert.equal(main.querySelector('.ts-page-header-actions [role=group][aria-label="Review actions"]').textContent, 'Action slot');
   assert.equal(main.querySelector('nav[aria-label=Breadcrumbs] ol span[aria-current=page]').textContent, 'Review');
@@ -81,6 +82,22 @@ for (const {components: C, render} of adapters) {
   assert.equal(split.style.getPropertyValue('--ts-split-secondary'), '60fr');
   split.removeAttribute('style');
   trees.push(semanticTree(shell));
+
+  const embedInHost = as => documentFor(`<main id="content"><h1>Host page</h1>${render(node =>
+    node(C.AppShell, {get children() {
+      return node(C.PageLayout, {as, label: 'Review workspace', get children() {
+        return node(C.PageHeader, {title: 'Review workspace', headingLevel: 2});
+      }});
+    }})
+  )}</main>`);
+  const embedded = embedInHost('section');
+  assert.deepEqual([...embedded.querySelectorAll('main')].map(el => el.id), ['content']);
+  const workspace = embedded.querySelector('#content .ts-app-content > section.ts-page-layout');
+  assert.equal(workspace.getAttribute('aria-label'), 'Review workspace');
+  assert.equal(embedded.querySelector('#content > h1').textContent, 'Host page');
+  assert.equal(workspace.querySelector('h2').textContent, 'Review workspace');
+  // Negative control: the standalone default would create a second main here.
+  assert.equal(embedInHost(undefined).querySelectorAll('main').length, 2);
 
   const bare = documentFor(render(node => node(C.AppShell, {get children() {
     return node(C.SplitPane, {resize, children: 'Primary'});
