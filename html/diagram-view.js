@@ -1,4 +1,5 @@
 import { heading, invalid, list, text } from '../common/validation.js';
+import { escape } from './escape.js';
 
 const tagNames = new Set(['g', 'rect', 'line', 'circle', 'ellipse', 'path', 'polygon', 'polyline', 'text', 'tspan', 'defs', 'marker', 'title', 'desc']);
 const numericNames = new Set(['x', 'y', 'x1', 'y1', 'x2', 'y2', 'width', 'height', 'cx', 'cy', 'r', 'rx', 'ry', 'refX', 'refY', 'markerWidth', 'markerHeight', 'stroke-width']);
@@ -51,7 +52,7 @@ function valueFor(name, value, prefix, path) {
   fail(path, 'Unsupported diagram attribute or value');
 }
 
-export function renderDiagram(component, path, escape, index) {
+export function diagramDrawing(component, path = '$.components[0]', index = 0) {
   const title = heading(component.title, `${path}.title`);
   const scene = record(component.scene, `${path}.scene`);
   const bounds = geometry(scene.viewBox, `${path}.scene.viewBox`, 4);
@@ -83,5 +84,11 @@ export function renderDiagram(component, path, escape, index) {
   }
   const elements = list(scene.elements, 4096, `${path}.scene.elements`).map(node => drawing(node, 0)).join('');
   const description = escape(text(scene.alt, `${path}.scene.alt`));
-  return `<section class="ts-card ts-wide"><div class="ts-view-scroll" role="region" tabindex="0" aria-label="${escape(title)} diagram"><svg class="ts-view-diagram ${scope}" xmlns="http://www.w3.org/2000/svg" viewBox="${bounds}" width="${width}" height="${height}" font-family="Arial, Helvetica, sans-serif"${fontSize} role="img" aria-label="${escape(title)}"><title>${escape(title)}</title><desc>${description}</desc><style>${rules}</style>${elements}</svg></div></section>`;
+  const svg = `<svg class="ts-view-diagram ${scope}" xmlns="http://www.w3.org/2000/svg" viewBox="${bounds}" width="${width}" height="${height}" font-family="Arial, Helvetica, sans-serif"${fontSize} role="img" aria-label="${escape(title)}"><title>${escape(title)}</title><desc>${description}</desc><style>${rules}</style>${elements}</svg>`;
+  return {svg, title};
+}
+
+export function renderDiagram(component, path, _escape, index) {
+  const {svg, title} = diagramDrawing(component, path, index);
+  return `<section class="ts-card ts-wide"><div class="ts-view-scroll" role="region" tabindex="0" aria-label="${escape(title)} diagram">${svg}</div></section>`;
 }

@@ -2,14 +2,12 @@
 import { readFileSync } from 'node:fs';
 import { normalizeDashboardComponent, normalizeViewTable, pageOptions, pageCopy, englishAttributes } from '../common/dashboard.js';
 import { invalid, list, text as validateText } from '../common/validation.js';
+import { escape } from './escape.js';
 import { viewRenderers } from './views.js';
 import { normalizeReportComponent } from '../common/report.js';
 
 const css = readFileSync(new URL('./tesserae.css', import.meta.url), 'utf8');
 const viewCss = readFileSync(new URL('./views.css', import.meta.url), 'utf8');
-function escape(value) {
-  return value.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-}
 function metric(component, english = '', path) {
   const {title, state, displayValue, unit, description} = normalizeDashboardComponent(component, path);
   return `<section class="ts-card ts-metric"><h2>${escape(title)}</h2><p class="ts-value"${state === 'value' ? '' : english}>${displayValue}${state === 'value' && unit ? ` <small>${escape(unit)}</small>` : ''}</p>${description ? `<p>${escape(description)}</p>` : ''}</section>`;
@@ -65,8 +63,11 @@ const renderers = {metric,status,progress,table,section,callout,metadata,'groupe
 /** Render a plain-text presentation model into a complete inert HTML document. */
 export function renderPage(model) {
   const visual = model?.version === 'tesserae/view/v1';
-  const options = visual ? {...model, version: 'tesserae/v1'} : model;
+  const foundryTheme = visual && model.theme === 'foundry';
+  // The Foundry palette belongs to static views. Legacy and framework themes share their existing contract.
+  const options = visual ? {...model, version: 'tesserae/v1', theme: foundryTheme ? 'slate' : model.theme} : model;
   const {theme, mode, density, kind, lang, dir} = pageOptions(options);
+  const pageTheme = foundryTheme ? 'foundry' : theme;
   const documentCSS = visual ? css + viewCss : css;
   const direction = dir === undefined ? '' : ` dir="${dir}"`;
   // Built-in labels remain English; caller text inherits the document language.
@@ -90,7 +91,8 @@ export function renderPage(model) {
     ? visualRows(cards, model.rowSizes)
     : `<div class="ts-grid">${cards.join('\n')}</div>`;
   const {title, category, footer, defaultCategory, defaultFooter} = pageCopy(model);
-  const html = `<!doctype html><html lang="${lang}"${direction} data-theme="${theme}" data-mode="${mode}" data-density="${density}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escape(title)}</title><style>${documentCSS}</style></head><body><main class="ts-page ts-${kind}"><header class="ts-header"><p class="ts-eyebrow"${defaultCategory ? english : ''}>${escape(category)}</p><h1>${escape(title)}</h1>${subtitle ? `<p>${escape(subtitle)}</p>` : ''}</header>${components}<footer${defaultFooter ? english : ''}>${escape(footer)}</footer></main></body></html>\n`;
+  const eyebrow = visual && !category ? '' : `<p class="ts-eyebrow"${defaultCategory ? english : ''}>${escape(category)}</p>`;
+  const html = `<!doctype html><html lang="${lang}"${direction} data-theme="${pageTheme}" data-mode="${mode}" data-density="${density}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escape(title)}</title><style>${documentCSS}</style></head><body><main class="ts-page ts-${kind}${visual ? ' ts-view-page' : ''}"><header class="ts-header">${eyebrow}<h1>${escape(title)}</h1>${subtitle ? `<p>${escape(subtitle)}</p>` : ''}</header>${components}<footer${defaultFooter ? english : ''}>${escape(footer)}</footer></main></body></html>\n`;
   if (Buffer.byteLength(html) > 1024 * 1024) invalid(RangeError, 'Rendered page exceeds 1 MiB', '$');
   return html;
 }

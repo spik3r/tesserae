@@ -22,16 +22,37 @@ function chartData(component, path) {
   return {title, categories, series};
 }
 
+function chartScale(values, kind) {
+  const dataMin = Math.min(...values);
+  const dataMax = Math.max(...values);
+  const includeZero = kind === 'bar' || dataMin === dataMax ||
+    (dataMin >= 0 && dataMin * 2 <= dataMax) || (dataMax <= 0 && dataMax * 2 >= dataMin);
+  const low = includeZero ? Math.min(0, dataMin) : dataMin;
+  const high = includeZero ? Math.max(0, dataMax) : dataMax;
+  const desiredStep = (high - low) / 5;
+  const unit = 10 ** Math.floor(Math.log10(desiredStep));
+  // At this limit, the smallest representable step can underflow.
+  if (!unit) return {min: low, max: high, ticks: [...new Set([high, low])]};
+  // Choose the smallest conventional step with room for at most five intervals.
+  for (const factor of [1, 2, 5, 10, 20, 50]) {
+    const step = unit * factor;
+    const first = Math.floor(low / step);
+    const last = Math.ceil(high / step);
+    const count = last - first;
+    if (count > 0 && count <= 5) {
+      return {min: first * step, max: last * step, ticks: Array.from({length: count + 1}, (_, i) => (first + i) * step)};
+    }
+  }
+  return {min: low, max: high, ticks: [low, high]};
+}
+
 function pointsFor(categories, series, kind) {
-  const values = series.flatMap(item => item.values);
-  const min = kind === 'bar' ? Math.min(0, ...values) : Math.min(...values);
-  const max = kind === 'bar' ? Math.max(0, ...values) : Math.max(...values);
+  const {min, max, ticks} = chartScale(series.flatMap(item => item.values), kind);
   const span = max - min;
   const y = value => plot.top + (span ? (max - value) / span : 0.5) * plot.height;
   const step = plot.width / categories.length;
   const x = index => plot.left + step * (index + 0.5);
   const zero = y(0);
-  const ticks = [...new Set([max, min + (max - min) / 2, min])];
   const bar = Math.min(22, step * 0.72 / series.length);
   const guides = ticks.map(value => `<line class="ts-view-gridline" x1="${plot.left}" y1="${y(value)}" x2="${plot.left + plot.width}" y2="${y(value)}"/><text x="${plot.left - 8}" y="${y(value) + 4}" text-anchor="end">${formatAxisValue(value)}</text>`);
   if (min <= 0 && max >= 0) guides.push(`<line class="ts-view-axis" x1="${plot.left}" y1="${zero}" x2="${plot.left + plot.width}" y2="${zero}"/>`);

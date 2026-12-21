@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import {diagramDrawing} from '../html/diagram-view.js';
 import {renderPage} from '../html/index.js';
 
 const view = (components, extra = {}) => ({version: 'tesserae/view/v1', title: 'Example', components, ...extra});
@@ -34,6 +35,10 @@ test('chart views preserve series, values and row grouping', () => {
 
 test('diagram views keep labels, safe geometry and isolated local markers', () => {
   const html = renderPage(view([element, element]));
+  const {svg, title} = diagramDrawing(element);
+  assert.equal(title, 'Process');
+  assert.ok(html.includes(svg), 'standalone drawing matches the inline SVG');
+  assert.match(svg, /^<svg .*xmlns="http:\/\/www.w3.org\/2000\/svg"/);
   assert.match(html, /id="ts-vector-0-arrow"/);
   assert.match(html, /id="ts-vector-1-arrow"/);
   assert.match(html, /\.ts-vector-0 \.connector\{marker-end:url\(#ts-vector-0-arrow\)/);
@@ -60,4 +65,25 @@ test('visual tables retain all twelve columns while v1 keeps its own limit', () 
   assert.match(html, /<th scope="col">Field 12<\/th>/);
   assert.match(html, /<td>Field 12<\/td>/);
   assert.throws(() => renderPage({...current, version: 'tesserae/v1'}), /bounded list/);
+});
+
+test('Foundry palette is opt-in and independent of the static view mode', () => {
+  const html = renderPage(view([bar], {theme: 'foundry', mode: 'dark', density: 'compact'}));
+  assert.match(html, /data-theme="foundry" data-mode="dark" data-density="compact"/);
+  assert.match(renderPage(view([bar], {theme: 'foundry'})), /data-theme="foundry" data-mode="auto"/);
+  assert.match(renderPage(view([bar], {theme: 'sand', mode: 'light'})), /data-theme="sand" data-mode="light"/);
+  assert.match(renderPage(view([bar])), /data-theme="slate" data-mode="auto"/);
+  assert.throws(() => renderPage(view([bar], {theme: 'unknown'})), /Unsupported option/);
+  assert.throws(() => renderPage(view([], {version: 'tesserae/v1', theme: 'foundry'})), /Unsupported option/);
+});
+
+test('bar and line axes use rounded ticks and keep exact values in the table', () => {
+  const values = [96, 130, 124, 133, 147, 102, 110];
+  const labels = type => {
+    const html = renderPage(view([{type, title: 'Shipments', categories: values.map(String), series: [{label: 'Shipped', values}]}]));
+    assert.match(html, /<td>147<\/td>/);
+    return [...html.matchAll(/text-anchor="end">(\d+)<\/text>/g)].map(match => Number(match[1]));
+  };
+  assert.deepEqual(labels('bar'), [0, 50, 100, 150]);
+  assert.deepEqual(labels('line'), [80, 100, 120, 140, 160]);
 });
