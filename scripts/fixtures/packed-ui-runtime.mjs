@@ -139,7 +139,7 @@ async function verifyAsyncCollection(window, mount) {
   }
 }
 
-async function verifyAsyncCollectionOrder(mount, staleFirst) {
+async function verifyAsyncCollectionOrder(window, mount, staleFirst) {
   const initial = {page: 1, totalPages: 3, item: 'Stored mats'};
   const columns = [{id: 'item', label: 'Item', value: row => row.item, rowHeader: true}];
   const requests = [];
