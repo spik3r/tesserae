@@ -1,7 +1,7 @@
 import { createMemo, createSignal, For, Show } from 'solid-js';
 import { navigationKeys as keysByOccurrence } from '../common/ui-layout.js';
 import {
-  barGeometry, chartSize, formatAxisValue, formatChartValue, gaugeReading,
+  barGeometry, chartSize, formatChartValue, gaugeReading,
   pieGeometry, selectChartPeriod, timelineGeometry,
 } from '../common/ui-charts.js';
 
@@ -96,7 +96,7 @@ function TimelinePlot(props) {
   return <div class="ts-timeline-grid" aria-hidden="true">
     <div class="ts-timeline-ticks">
       <For each={props.graph.ticks}>{tick => <span style={{'inset-block-start': `${tick.percent}%`}}>
-        {formatChartValue(tick.value, props.formatValue ?? formatAxisValue)}
+        {props.formatValue == null ? tick.label : formatChartValue(tick.value, props.formatValue)}
       </span>}</For>
     </div>
     <div class="ts-timeline-plot">
