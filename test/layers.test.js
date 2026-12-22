@@ -27,6 +27,20 @@ test('HTML bundle deterministically combines shared tokens and adapter styles', 
   }
 });
 
+test('page header and directly owned footer can wrap unbroken model text in both bundles', () => {
+  // Source and output contract; viewport geometry is verified separately in a browser.
+  assert.match(read('html/components.css'), /\.ts-header,\.ts-page > footer\{overflow-wrap:anywhere\}/u);
+  assert.match(read('common/framework.css'), /:where\(\.ts-page, \.ts-scope\) \.ts-header,:where\(\.ts-page, \.ts-scope\)\.ts-page > footer\{overflow-wrap:anywhere\}/u);
+  const copy = {title: 'LongTitleIdentifier'.repeat(4), subtitle: 'LongSubtitleIdentifier'.repeat(4),
+    category: 'LongCategoryIdentifier'.repeat(4), footer: 'LongFooterIdentifier'.repeat(4)};
+  for (const version of ['tesserae/v1', 'tesserae/view/v1']) for (const kind of ['report', 'dashboard']) {
+    const html = renderPage({version, kind, ...copy, components: []});
+    assert.match(html, /\.ts-header,\.ts-page > footer\{overflow-wrap:anywhere\}/u);
+    assert.ok(html.includes(`<header class="ts-header"><p class="ts-eyebrow">${copy.category}</p><h1>${copy.title}</h1><p>${copy.subtitle}</p></header>`));
+    assert.ok(html.includes(`<footer>${copy.footer}</footer></main>`));
+  }
+});
+
 test('CSS-only example loads an existing local bundle without scripts', () => {
   const html = read('html/example.html');
   assert.match(html, /href="\.\/tesserae\.css"/);
