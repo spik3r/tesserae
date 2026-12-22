@@ -33,7 +33,7 @@ var _tmpl$ = ["<figure", " class=\"", "\"><figcaption>", "</figcaption><!--$-->"
   _tmpl$23 = ["<tr", "><th scope=\"row\">", "</th><td>", "</td><!--$-->", "<!--/--></tr>"];
 import { createMemo, createSignal, For, Show } from 'solid-js';
 import { navigationKeys as keysByOccurrence } from '../common/ui-layout.js';
-import { barGeometry, chartSize, formatAxisValue, formatChartValue, gaugeReading, pieGeometry, selectChartPeriod, timelineGeometry } from '../common/ui-charts.js';
+import { barGeometry, chartSize, formatChartValue, gaugeReading, pieGeometry, selectChartPeriod, timelineGeometry } from '../common/ui-charts.js';
 function Chart(props) {
   return _$ssr(_tmpl$, _$ssrHydrationKey(), `ts-chart ts-chart-${_$escape(props.kind, true)}`, _$escape(props.label), _$escape(props.children));
 }
@@ -165,7 +165,7 @@ function TimelinePlot(props) {
     get each() {
       return props.graph.ticks;
     },
-    children: tick => _$ssr(_tmpl$13, _$ssrHydrationKey(), _$ssrStyleProperty("inset-block-start:", `${_$escape(tick.percent, true)}%`), _$escape(formatChartValue(tick.value, props.formatValue ?? formatAxisValue)))
+    children: tick => _$ssr(_tmpl$13, _$ssrHydrationKey(), _$ssrStyleProperty("inset-block-start:", `${_$escape(tick.percent, true)}%`), props.formatValue == null ? _$escape(tick.label) : _$escape(formatChartValue(tick.value, props.formatValue)))
   })), _$escape(_$createComponent(For, {
     get each() {
       return props.graph.ticks;

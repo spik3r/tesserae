@@ -38,7 +38,7 @@ var _tmpl$ = /*#__PURE__*/_$template(`<figure><figcaption></figcaption><!$><!/>`
   _tmpl$22 = /*#__PURE__*/_$template(`<tr><th scope=row></th><td></td><!$><!/>`);
 import { createMemo, createSignal, For, Show } from 'solid-js';
 import { navigationKeys as keysByOccurrence } from '../common/ui-layout.js';
-import { barGeometry, chartSize, formatAxisValue, formatChartValue, gaugeReading, pieGeometry, selectChartPeriod, timelineGeometry } from '../common/ui-charts.js';
+import { barGeometry, chartSize, formatChartValue, gaugeReading, pieGeometry, selectChartPeriod, timelineGeometry } from '../common/ui-charts.js';
 function Chart(props) {
   return (() => {
     var _el$ = _$getNextElement(_tmpl$),
@@ -327,7 +327,10 @@ function TimelinePlot(props) {
       },
       children: tick => (() => {
         var _el$51 = _$getNextElement(_tmpl$13);
-        _$insert(_el$51, () => formatChartValue(tick.value, props.formatValue ?? formatAxisValue));
+        _$insert(_el$51, (() => {
+          var _c$ = _$memo(() => props.formatValue == null);
+          return () => _c$() ? tick.label : formatChartValue(tick.value, props.formatValue);
+        })());
         _$effect(_$p => _$setStyleProperty(_el$51, "inset-block-start", `${tick.percent}%`));
         return _el$51;
       })()

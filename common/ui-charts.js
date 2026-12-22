@@ -130,11 +130,7 @@ export function timelineGeometry(points, variant = 'line') {
     current: series('current', area),
     previous: series('previous'),
     hasPrevious,
-    ticks: min === max ? [{value: min, percent: 50}] : [
-      {value: max, percent: 0},
-      {value: min / 2 + max / 2, percent: 50},
-      {value: min, percent: 100},
-    ],
+    ticks: timelineTicks(min, max),
     labels: labels.map((label, index) => {
       const {percent} = label;
       const left = percent - (labels[index - 1]?.percent ?? 0);
@@ -146,7 +142,31 @@ export function timelineGeometry(points, variant = 'line') {
   };
 }
 
-export function formatAxisValue(value) {
-  const rounded = Number(value.toPrecision(4));
+function timelineTicks(min, max) {
+  // An adjacent-float range may have no representable interior midpoint.
+  // Keep its endpoints rather than repeating one of them at the center.
+  const ticks = min === max ? [{value: min, percent: 50}] : [{value: max, percent: 0}];
+  if (min !== max) {
+    const range = max - min;
+    const middle = Number.isFinite(range) ? min + range / 2 : min / 2 + max / 2;
+    if (middle > min && middle < max) {
+      ticks.push({value: middle, percent: (1 - fraction(middle, min, max)) * 100});
+    }
+    ticks.push({value: min, percent: 100});
+  }
+
+  // Keep the usual compact labels, but use enough precision to distinguish
+  // every tick. IEEE-754 doubles need at most 17 significant decimal digits.
+  for (let precision = 4; precision <= 17; precision++) {
+    const labels = ticks.map(({value}) => formatAxisValue(value, precision));
+    if (new Set(labels).size === ticks.length) {
+      return ticks.map((tick, index) => ({...tick, label: labels[index]}));
+    }
+  }
+  return ticks.map(tick => ({...tick, label: String(tick.value)}));
+}
+
+export function formatAxisValue(value, precision = 4) {
+  const rounded = Number(value.toPrecision(precision));
   return String(Number.isFinite(rounded) ? rounded : value);
 }

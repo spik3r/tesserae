@@ -39,6 +39,33 @@ for (const [count, positions, widths] of [
   assert.deepEqual(labels.map(label => round(label.maxPercent)), widths);
 }
 
+const axisCases = [
+  {values: [1000000, 1000001, 1000002], labels: ['1000002', '1000001', '1000000']},
+  {values: [1, 1.000001, 1.000002], labels: ['1.000002', '1.000001', '1']},
+  {values: [1, 1 + Number.EPSILON], labels: ['1.0000000000000002', '1']},
+  {values: [Number.MIN_VALUE, 2 * Number.MIN_VALUE], labels: ['1e-323', '5e-324']},
+  {values: [0, 5, 10], labels: ['10', '5', '0']},
+  {values: [0.123456, 0.876543], labels: ['0.8765', '0.5', '0.1235']},
+  {values: [-Number.MAX_VALUE, Number.MAX_VALUE],
+    labels: ['1.7976931348623157e+308', '0', '-1.7976931348623157e+308']},
+  {values: [3, 3], labels: ['3']},
+];
+const pointsFor = values => values.map((current, index) => ({label: String(index), current}));
+const tickText = root => [...root.querySelectorAll('.ts-timeline-ticks span')].map(tick => tick.textContent);
+
+for (const {values, labels} of axisCases) {
+  const ticks = timelineGeometry(pointsFor(values)).ticks;
+  assert.deepEqual(ticks.map(tick => tick.label), labels);
+  assert.equal(new Set(ticks.map(tick => tick.value)).size, ticks.length);
+  assert.deepEqual(ticks.filter(({percent}) => percent === 0 || percent === 100).map(({percent}) => percent),
+    labels.length === 1 ? [] : [0, 100]);
+}
+// The nearest representable midpoint can be off-center. Locate its gridline
+// using the same fraction as the data, rather than pretending it is exact.
+const uneven = timelineGeometry(pointsFor([1, 1 + 3 * Number.EPSILON])).ticks;
+assert.equal(uneven.length, 3);
+assert.ok(Math.abs(uneven[1].percent - (1 - (uneven[1].value - 1) / (3 * Number.EPSILON)) * 100) < 1e-12);
+
 const points = [
   {label: ':00', current: 0, previous: 8},
   {label: ':15', current: null, previous: 9},
@@ -114,6 +141,11 @@ if (process.argv.includes('--client')) {
   assert.equal(root.querySelector('table').getAttribute('aria-label'), 'Updated hour');
   assert.equal(root.querySelector('tbody th').textContent, 'Now');
   assert.deepEqual([...root.querySelectorAll('tbody td')].map(cell => cell.textContent), ['22', '6']);
+  setPeriods([refreshed[0], {...refreshed[1], points: pointsFor(axisCases[0].values)}]);
+  assert.deepEqual(tickText(root), axisCases[0].labels);
+  assert.deepEqual([...root.querySelectorAll('.ts-timeline-gridline')].map(line => line.style.insetBlockStart),
+    ['0%', '50%', '100%']);
+  setPeriods(refreshed);
   setVariant('area');
   assert.equal(root.querySelector('.ts-timeline-content').dataset.variant, 'area');
   assert.equal(root.querySelector('[aria-pressed=true]').textContent, 'Updated hour');
@@ -154,6 +186,18 @@ for (const [api, render] of [
   assert.equal(pie.querySelectorAll('.ts-pie-slice').length, 1);
   assert.equal(pie.querySelector('.ts-pie-slice').getAttribute('pathLength'), '100');
   assert.equal(pie.querySelectorAll('li').length, 2);
+
+  for (const {values, labels} of axisCases) {
+    const axisTimeline = {label: 'Precise', periods: [{id: 'axis', label: 'Values', points: pointsFor(values)}]};
+    const precise = documentFor(render(api.TimelineChart, axisTimeline));
+    assert.deepEqual(tickText(precise), labels);
+    assert.equal(precise.querySelectorAll('.ts-timeline-gridline').length, labels.length);
+    assert.deepEqual([...precise.querySelectorAll('tbody td')].map(cell => cell.textContent), values.map(String));
+    // Explicit user formatting still controls both the labels and the data.
+    const custom = documentFor(render(api.TimelineChart, {...axisTimeline, formatValue: () => 'custom'}));
+    assert.deepEqual(tickText(custom), labels.map(() => 'custom'));
+    assert.deepEqual([...custom.querySelectorAll('tbody td')].map(cell => cell.textContent), values.map(() => 'custom'));
+  }
 
   const chart = documentFor(render(api.TimelineChart, {...timeline, value: 'hour'}));
   assert.equal(chart.querySelector('[aria-pressed=true]').textContent, 'This hour');
@@ -205,6 +249,11 @@ try {
   assert.equal(reactRoot.querySelector('[aria-pressed=true]').textContent, 'This hour');
   assert.equal(reactRoot.querySelector('.ts-timeline-print-period').textContent, 'This hour');
   assert.equal(reactRoot.querySelector('table').getAttribute('aria-label'), 'This hour');
+  await act(async () => app.render(createElement(react.TimelineChart, {
+    ...timeline, periods: [periods[0], {...periods[1], points: pointsFor(axisCases[1].values)}],
+  })));
+  assert.deepEqual(tickText(reactRoot), axisCases[1].labels);
+  assert.equal(reactRoot.querySelectorAll('.ts-timeline-gridline').length, 3);
   assert.deepEqual(errors, []);
 } finally {
   if (app) await act(async () => app.unmount());
