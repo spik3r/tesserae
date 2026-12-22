@@ -21,9 +21,26 @@ their host.
 Use the native input type for searches, dates, numbers, range sliders,
 file pickers, and colour controls. Use a native `form` for submission.
 `Input` and `Textarea` accept native props and associate their visible label,
-help, and error text using the supplied ID. For a custom control, `Field`
-provides the surrounding label and messages, and `fieldAttributes` supplies
-the matching ID and ARIA attributes. Use unique IDs in each document. Give
+help, and error text using the supplied ID. For a native control wrapped in
+`Field`, `fieldAttributes` supplies the matching ID and message attributes.
+For a non-labelable custom control, such as a contenteditable editor, opt in
+to the custom label association on both the wrapper and the control:
+
+```jsx
+import { Field, customFieldAttributes } from 'tesserae/react/ui';
+
+<Field custom id="workflow-title" label="Workflow title" description="Enter a title.">
+  <div role="textbox" contentEditable {...customFieldAttributes('workflow-title', 'Enter a title.')} />
+</Field>
+```
+
+The Solid export has the same API. `customFieldAttributes` associates the
+visible label by ID while preserving help, error and validation attributes.
+The host still owns the custom widget’s role, keyboard interaction, focus,
+and disabled state; unlike a native label, the custom label does not focus
+the widget when clicked. Prefer native controls when possible. Use unique IDs
+in each document, including derived `-label` (custom), `-description` and
+`-error` IDs. Give
 each choice group its own form name. Choice values identify options within
 a group or select.
 
