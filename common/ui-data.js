@@ -81,6 +81,7 @@ export function matchRuns(sections, previous) {
   // A free run may be reachable by reassigning a chain of already matched
   // sections. Search only overlap edges (at most one per surviving row);
   // visit each run and section once per unmatched root, without recursion.
+  const exhausted = new Set();
   for (const [root, keys] of candidates.entries()) {
     if (assigned.has(root) || !keys.length) continue;
     const queue = [root];
@@ -90,7 +91,7 @@ export function matchRuns(sections, previous) {
     for (let offset = 0; offset < queue.length && free === undefined; offset++) {
       const index = queue[offset];
       for (const key of candidates[index]) {
-        if (viaKey.has(key)) continue;
+        if (exhausted.has(key) || viaKey.has(key)) continue;
         viaKey.set(key, index);
         const owner = owners.get(key);
         if (owner === undefined) {
@@ -102,6 +103,14 @@ export function matchRuns(sections, previous) {
           queue.push(owner);
         }
       }
+    }
+    if (free === undefined) {
+      // All reachable keys are owned by sections whose alternatives lead
+      // back into this closed set (or a previously exhausted set). No later
+      // augmenting path can pass through it to a free run, so its owners
+      // cannot change. Avoid searching this saturated component again.
+      for (const key of viaKey.keys()) exhausted.add(key);
+      continue;
     }
     // Flip the alternating path, giving one more section its original run.
     while (free !== undefined) {
