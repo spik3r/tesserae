@@ -8,18 +8,20 @@ import { mergeProps as _$mergeProps } from "solid-js/web";
 import { escape as _$escape } from "solid-js/web";
 var _tmpl$ = ["<p", " id=\"", "\" class=\"ts-field-help\">", "</p>"],
   _tmpl$2 = ["<p", " id=\"", "\" class=\"ts-field-error\">", "</p>"],
-  _tmpl$3 = ["<div", " class=\"ts-field\"><label", ">", "</label><!--$-->", "<!--/--><!--$-->", "<!--/--></div>"],
-  _tmpl$4 = ["<option", "", "", ">", "</option>"],
-  _tmpl$5 = ["<div", " class=\"ts-field\"><label class=\"ts-choice\">", "<!--$-->", "<!--/--></label><!--$-->", "<!--/--></div>"],
-  _tmpl$6 = ["<fieldset", "", "><legend>", "</legend><div class=\"ts-choice-list\">", "</div></fieldset>"],
-  _tmpl$7 = ["<label", " class=\"ts-choice\"><input", "", "", "", "", "><span>", "</span></label>"],
-  _tmpl$8 = ["<p", ">", "</p>"],
-  _tmpl$9 = ["<figure", " class=\"ts-chart-frame\"><figcaption class=\"ts-frame-heading\"><strong>", "</strong><!--$-->", "<!--/--></figcaption><!--$-->", "<!--/--><div class=\"ts-chart-content\">", "</div><!--$-->", "<!--/--></figure>"],
-  _tmpl$0 = ["<section", " class=\"ts-editor-frame\"", "><!--$-->", "<!--/--><div class=\"ts-editor-content\">", "</div><!--$-->", "<!--/--></section>"];
+  _tmpl$3 = ["<div", " class=\"ts-field\"><!--$-->", "<!--/--><!--$-->", "<!--/--><!--$-->", "<!--/--></div>"],
+  _tmpl$4 = ["<span", " class=\"ts-field-label\">", "</span>"],
+  _tmpl$5 = ["<label", ">", "</label>"],
+  _tmpl$6 = ["<option", "", "", ">", "</option>"],
+  _tmpl$7 = ["<div", " class=\"ts-field\"><label class=\"ts-choice\">", "<!--$-->", "<!--/--></label><!--$-->", "<!--/--></div>"],
+  _tmpl$8 = ["<fieldset", "", "><legend>", "</legend><div class=\"ts-choice-list\">", "</div></fieldset>"],
+  _tmpl$9 = ["<label", " class=\"ts-choice\"><input", "", "", "", "", "><span>", "</span></label>"],
+  _tmpl$0 = ["<p", ">", "</p>"],
+  _tmpl$1 = ["<figure", " class=\"ts-chart-frame\"><figcaption class=\"ts-frame-heading\"><strong>", "</strong><!--$-->", "<!--/--></figcaption><!--$-->", "<!--/--><div class=\"ts-chart-content\">", "</div><!--$-->", "<!--/--></figure>"],
+  _tmpl$10 = ["<section", " class=\"ts-editor-frame\"", "><!--$-->", "<!--/--><div class=\"ts-editor-content\">", "</div><!--$-->", "<!--/--></section>"];
 import { createEffect, createMemo, For, on, Show, splitProps, untrack } from 'solid-js';
 import { isServer } from 'solid-js/web';
 import { layoutHref, navigationKeys as keysByOccurrence } from '../common/ui-layout.js';
-import { controlId, fieldAttributes, setSelectResetDefault, toggleChoice } from '../common/ui-controls.js';
+import { controlId, fieldAttributes, customFieldAttributes, fieldLabelId, setSelectResetDefault, toggleChoice } from '../common/ui-controls.js';
 export function Button(props) {
   const [local, rest] = splitProps(props, ['children', 'variant', 'type', 'pressed', 'busy', 'disabled']);
   return _$ssrElement("button", _$mergeProps(rest, {
@@ -71,7 +73,7 @@ function Messages(props) {
   })];
 }
 export function Field(props) {
-  return _$ssr(_tmpl$3, _$ssrHydrationKey(), _$ssrAttribute("for", _$escape(controlId(props.id), true), false), _$escape(props.label), _$escape(props.children), _$escape(_$createComponent(Messages, {
+  return _$ssr(_tmpl$3, _$ssrHydrationKey(), props.custom ? _$ssr(_tmpl$4, _$ssrHydrationKey() + _$ssrAttribute("id", _$escape(fieldLabelId(props.id), true), false), _$escape(props.label)) : _$ssr(_tmpl$5, _$ssrHydrationKey() + _$ssrAttribute("for", _$escape(controlId(props.id), true), false), _$escape(props.label)), _$escape(props.children), _$escape(_$createComponent(Messages, {
     get id() {
       return props.id;
     },
@@ -170,7 +172,7 @@ export function Select(props) {
         get each() {
           return props.options;
         },
-        children: option => _$ssr(_tmpl$4, _$ssrHydrationKey() + _$ssrAttribute("value", _$escape(option.value, true), false), _$ssrAttribute("disabled", option.disabled, true), _$ssrAttribute("selected", option.value === props.value, true), _$escape(option.label))
+        children: option => _$ssr(_tmpl$6, _$ssrHydrationKey() + _$ssrAttribute("value", _$escape(option.value, true), false), _$ssrAttribute("disabled", option.disabled, true), _$ssrAttribute("selected", option.value === props.value, true), _$escape(option.label))
       })), true);
     }
   });
@@ -178,7 +180,7 @@ export function Select(props) {
 function BinaryControl(props) {
   // Snapshot the reset default without rewriting checked state during hydration.
   const defaultChecked = createMemo(() => untrack(() => props.checked));
-  return _$ssr(_tmpl$5, _$ssrHydrationKey(), _$ssrElement("input", _$mergeProps(() => fieldAttributes(props.id, props.description, props.error), {
+  return _$ssr(_tmpl$7, _$ssrHydrationKey(), _$ssrElement("input", _$mergeProps(() => fieldAttributes(props.id, props.description, props.error), {
     type: "checkbox",
     get role() {
       return props.role;
@@ -236,7 +238,7 @@ function Choices(props) {
       choice.checked = multiple() ? props.value.includes(choice.value) : props.value === choice.value;
     }
   }
-  return _$ssr(_tmpl$6, _$ssrHydrationKey() + _$ssrAttribute("class", props.segmented ? "ts-choices ts-segmented" : "ts-choices", false), _$ssrAttribute("disabled", props.disabled, true), _$escape(props.legend), _$escape(_$createComponent(For, {
+  return _$ssr(_tmpl$8, _$ssrHydrationKey() + _$ssrAttribute("class", props.segmented ? "ts-choices ts-segmented" : "ts-choices", false), _$ssrAttribute("disabled", props.disabled, true), _$escape(props.legend), _$escape(_$createComponent(For, {
     get each() {
       return [...optionsByKey().keys()];
     },
@@ -245,7 +247,7 @@ function Choices(props) {
       const option = createMemo(previous => optionsByKey().get(key) ?? previous);
       // Snapshot the reset default and let Solid skip writes to hydrated inputs.
       const defaultChecked = createMemo(() => untrack(() => checked(option())));
-      return _$ssr(_tmpl$7, _$ssrHydrationKey(), _$ssrAttribute("type", _$escape(props.type, true), false) + _$ssrAttribute("name", _$escape(props.name, true), false) + _$ssrAttribute("value", _$escape(option().value, true), false), _$ssrAttribute("disabled", option().disabled, true), _$ssrAttribute("required", !multiple() && props.required, true), _$ssrAttribute("defaultchecked", isServer ? undefined : defaultChecked(), true), _$ssrAttribute("checked", checked(option()), true), _$escape(option().label));
+      return _$ssr(_tmpl$9, _$ssrHydrationKey(), _$ssrAttribute("type", _$escape(props.type, true), false) + _$ssrAttribute("name", _$escape(props.name, true), false) + _$ssrAttribute("value", _$escape(option().value, true), false), _$ssrAttribute("disabled", option().disabled, true), _$ssrAttribute("required", !multiple() && props.required, true), _$ssrAttribute("defaultchecked", isServer ? undefined : defaultChecked(), true), _$ssrAttribute("checked", checked(option()), true), _$escape(option().label));
     }
   })));
 }
@@ -266,16 +268,16 @@ export function SegmentedControl(props) {
   }));
 }
 export function ChartFrame(props) {
-  return _$ssr(_tmpl$9, _$ssrHydrationKey(), _$escape(props.title), _$escape(_$createComponent(Show, {
+  return _$ssr(_tmpl$1, _$ssrHydrationKey(), _$escape(props.title), _$escape(_$createComponent(Show, {
     get when() {
       return props.description;
     },
     get children() {
-      return _$ssr(_tmpl$8, _$ssrHydrationKey(), _$escape(props.description));
+      return _$ssr(_tmpl$0, _$ssrHydrationKey(), _$escape(props.description));
     }
   })), _$escape(props.actions), _$escape(props.children), _$escape(props.alternative));
 }
 export function EditorFrame(props) {
-  return _$ssr(_tmpl$0, _$ssrHydrationKey(), _$ssrAttribute("aria-label", _$escape(props.label, true), false), _$escape(props.actions), _$escape(props.children), _$escape(props.diagnostics));
+  return _$ssr(_tmpl$10, _$ssrHydrationKey(), _$ssrAttribute("aria-label", _$escape(props.label, true), false), _$escape(props.actions), _$escape(props.children), _$escape(props.diagnostics));
 }
-export { fieldAttributes };
+export { fieldAttributes, customFieldAttributes };

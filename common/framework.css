@@ -180,7 +180,8 @@
   outline-offset: 2px;
 }
 :where(.ts-scope, .ts-page) .ts-field { display: grid; gap: .3rem; align-content: start; }
-:where(.ts-scope, .ts-page) .ts-field > label { font-weight: 600; }
+:where(.ts-scope, .ts-page) .ts-field > label,
+:where(.ts-scope, .ts-page) .ts-field > .ts-field-label { font-weight: 600; }
 :where(.ts-scope, .ts-page) :is(.ts-input, .ts-data-table-tools input) {
   max-inline-size: 100%;
   min-block-size: 2.35rem;

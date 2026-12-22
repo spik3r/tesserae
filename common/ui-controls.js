@@ -9,6 +9,12 @@ export function fieldAttributes(id, description, error, describedBy, invalid) {
   return {id, 'aria-describedby': ids.join(' ') || undefined, 'aria-invalid': error ? true : invalid};
 }
 
+export function fieldLabelId(id) { return `${controlId(id)}-label`; }
+
+export function customFieldAttributes(id, description, error, describedBy, invalid) {
+  return {...fieldAttributes(id, description, error, describedBy, invalid), 'aria-labelledby': fieldLabelId(id)};
+}
+
 export function toggleChoice(values, next, checked) {
   return checked ? [...values, next] : values.filter(value => value !== next);
 }

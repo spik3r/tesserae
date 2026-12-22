@@ -5,16 +5,20 @@ import { clientDocument } from '../solid/verify-helpers.mjs';
 const payload = JSON.parse(readFileSync(0, 'utf8'));
 const window = clientDocument(payload);
 const { createComponent, createSignal } = await import('solid-js');
-const { hydrate, render } = await import('solid-js/web');
-const { Input, Textarea } = await import('tesserae/solid/ui');
+const { hydrate, render, getNextElement, template, spread } = await import('solid-js/web');
+const { Input, Textarea, Field, customFieldAttributes } = await import('tesserae/solid/ui');
 
 const [controlled, setControlled] = createSignal({title: 'initial', notes: '\nInitial\nnotes'});
 const [defaults, setDefaults] = createSignal({title: 'preset', notes: '\nA < B'});
+const [editorLabel, setEditorLabel] = createSignal('Custom editor');
+const widgetTemplate = template('<div role=textbox>');
 const fields = () => [
   createComponent(Input, {id: 'initial-value', label: 'Default input', get defaultValue() {return defaults().title;}}),
   createComponent(Textarea, {id: 'initial-notes', label: 'Default textarea', get defaultValue() {return defaults().notes;}}),
   createComponent(Input, {id: 'controlled-value', name: 'title', label: 'Controlled input', get value() {return controlled().title;}}),
   createComponent(Textarea, {id: 'controlled-notes', name: 'notes', label: 'Controlled textarea', get value() {return controlled().notes;}}),
+  createComponent(Field, {id: 'custom-editor', custom: true, get label() { return editorLabel(); }, description: 'Editor hint',
+    get children() { const node = getNextElement(widgetTemplate); spread(node, customFieldAttributes('custom-editor', 'Editor hint')); return node; }}),
 ];
 const serverForm = window.document.querySelector('#root form');
 const mountedForm = window.document.querySelector('#client').appendChild(window.document.createElement('form'));
@@ -44,10 +48,28 @@ function verifyControlledReset(form, expected) {
 
 serverForm.querySelector('#initial-value').value = 'input draft before hydration';
 serverForm.querySelector('textarea').value = 'draft before hydration';
+const serverLabel = serverForm.querySelector('#custom-editor-label');
+const serverWidget = serverForm.querySelector('#custom-editor');
 const disposeHydration = hydrate(fields, serverForm);
+assert.equal(serverForm.querySelector('#custom-editor-label'), serverLabel);
+assert.equal(serverForm.querySelector('#custom-editor'), serverWidget);
 assert.equal(serverForm.querySelector('#initial-value').value, 'input draft before hydration');
 assert.equal(serverForm.querySelector('textarea').value, 'draft before hydration');
 const disposeMount = render(fields, mountedForm);
+for (const form of [serverForm, mountedForm]) {
+  const label = form.querySelector('#custom-editor-label');
+  const widget = form.querySelector('#custom-editor');
+  assert.equal(label.textContent, 'Custom editor');
+  assert.equal(widget.getAttribute('aria-labelledby'), label.id);
+  assert.equal(widget.getAttribute('aria-describedby'), 'custom-editor-description');
+}
+setEditorLabel('Updated editor');
+for (const form of [serverForm, mountedForm]) {
+  assert.equal(form.querySelector('#custom-editor-label').textContent, 'Updated editor');
+  assert.equal(form.querySelector('#custom-editor').getAttribute('aria-labelledby'), 'custom-editor-label');
+}
+assert.equal(serverForm.querySelector('#custom-editor-label'), serverLabel);
+assert.equal(serverForm.querySelector('#custom-editor'), serverWidget);
 for (const form of [serverForm, mountedForm]) verifyControlledReset(form, controlled());
 setDefaults({title: 'new ignored default', notes: 'new ignored notes'});
 const committed = {title: 'committed', notes: '\nCommitted\nnotes'};

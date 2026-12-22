@@ -56,3 +56,8 @@ export function fieldAttributes(id: string, description?: string, error?: string
   'aria-describedby': string | undefined;
   'aria-invalid': boolean | 'true' | 'false' | 'grammar' | 'spelling' | undefined;
 };
+
+export function customFieldAttributes(id: string, description?: string, error?: string, describedBy?: string,
+  invalid?: boolean | 'true' | 'false' | 'grammar' | 'spelling'): ReturnType<typeof fieldAttributes> & {
+  'aria-labelledby': string;
+};

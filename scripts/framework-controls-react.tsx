@@ -1,4 +1,4 @@
-import { ActionMenu, Button, CheckboxGroup, DataTable, Dialog, Input, LinkButton, Popover, RadioGroup, Select, Switch, Tabs, Textarea } from 'tesserae/react/ui';
+import { ActionMenu, Button, Field, customFieldAttributes, CheckboxGroup, DataTable, Dialog, Input, LinkButton, Popover, RadioGroup, Select, Switch, Tabs, Textarea } from 'tesserae/react/ui';
 import { AppliedFilters, Pagination, CollectionToolbar, ContextNotice, DetailGrid, OverviewLayout, RecordGroup, RecordIdentity, RowActionMenu, SummaryStrip } from 'tesserae/react/ui';
 import { BarChart, Gauge, PieChart, TimelineChart } from 'tesserae/react/ui';
 import 'tesserae/framework.css';
@@ -9,6 +9,9 @@ export const controls = <>
   <LinkButton href="#details">Details</LinkButton>
   <Input id="date" label="Date" type="date" defaultValue="2026-12-03" required />
   <Textarea id="notes" label="Notes" value="" readOnly />
+  <Field custom id="custom" label="Custom editor" description="Help">
+    <div role="textbox" contentEditable {...customFieldAttributes('custom', 'Help')} />
+  </Field>
   <Select id="pick" label="Choose" options={options} value="one" onValueChange={String} />
   <Switch id="active" label="Active" checked onCheckedChange={Boolean} />
   <RadioGroup name="mode" legend="Mode" options={options} value="one" onValueChange={String} />
