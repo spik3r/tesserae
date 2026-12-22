@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import { diagramDrawing } from '../html/diagram-view.js';
 import { renderPage } from '../html/index.js';
@@ -58,7 +58,7 @@ function run(file, args, options) {
   return execFileSync(file, args, {encoding: 'utf8', maxBuffer: 2 * 1024 * 1024, ...options});
 }
 
-function comparison({label, native, bpmn}, selectedTheme, defaultTheme) {
+export function comparison({label, native, bpmn}, selectedTheme, defaultTheme) {
   const original = `foundry/${native}`;
   const diagram = native.endsWith('.svg');
   const view = diagram ? 'tesserae.svg' : dashboardThemes[selectedTheme].file;
@@ -73,7 +73,7 @@ function comparison({label, native, bpmn}, selectedTheme, defaultTheme) {
     }).join('')}</nav>`;
   return page(label, `<div class="comparison-nav"><nav><a href="../index.html">All comparisons</a></nav>${themeLinks}</div><h1>${label}</h1><p>Both views use the same source model.</p><div class="views">
 <section aria-labelledby="native"><div class="caption"><h2 id="native">Foundry</h2><a href="${original}">Open native output</a>${bpmn ? '<a href="foundry/diagram.bpmn">BPMN file</a>' : ''}</div>${preview(original, 'Foundry')}</section>
-<section aria-labelledby="presented"><div class="caption"><h2 id="presented">Tesserae</h2><a href="${view}">Open Tesserae ${diagram ? 'SVG' : 'view'}</a></div>${preview(view, 'Tesserae')}</section></div>`);
+<section aria-labelledby="presented"><div class="caption"><h2 id="presented">Tesserae</h2><a href="${view}">Open Tesserae ${diagram ? 'SVG' : 'view'}</a>${diagram ? '<a href="tesserae.html">Open Tesserae HTML</a>' : ''}</div>${preview(view, 'Tesserae')}</section></div>`);
 }
 
 function build(foundry, destination, theme) {
@@ -154,4 +154,4 @@ function main() {
   }
 }
 
-main();
+if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) main();
