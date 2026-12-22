@@ -27,7 +27,7 @@ var _tmpl$ = ["<div", " class=\"ts-overview\"><div class=\"ts-overview-intro\"><
   _tmpl$19 = ["<div", " class=\"ts-applied-filters\" role=\"group\"", " tabindex=\"-1\">", "</div>"],
   _tmpl$20 = ["<li", "><button type=\"button\" class=\"ts-button ts-filter-chip\"", "><span>", "</span><span aria-hidden=\"true\">\xD7</span></button></li>"],
   _tmpl$21 = ["<button", " type=\"button\" class=\"ts-button ts-filter-clear\">", "</button>"];
-import { downloadCollectionCsv, focusAfterFilterAction, pageLabel, paginationPages, rememberPaginationStep, removeFilterLabel, restorePaginationFocus, toggleRecordGroups } from '../common/ui-collection.js';
+import { downloadCollectionCsv, rememberFilterAction, pageLabel, paginationPages, rememberPaginationStep, removeFilterLabel, restoreFilterFocus, restorePaginationFocus, toggleRecordGroups } from '../common/ui-collection.js';
 import { children, createEffect, createMemo, For, Show } from 'solid-js';
 import { Dynamic } from 'solid-js/web';
 import { navigationKeys as keysByOccurrence } from '../common/ui-layout.js';
@@ -173,6 +173,18 @@ export function Pagination(props) {
 }
 export function AppliedFilters(props) {
   const filters = createMemo(() => new Map(props.items.map(item => [item.id, item])));
+  let pendingFocus;
+  createEffect(() => {
+    pendingFocus = restoreFilterFocus(pendingFocus, props.items);
+  });
+  function cancelFocus(event) {
+    // An intentional blur can have no related target (e.g. clicking the body).
+    // If the button is still mounted, conservatively cancel the request.
+    // Do not cancel a null-target blur after the requested DOM removal.
+    if (pendingFocus?.button === event.currentTarget && (event.relatedTarget || event.currentTarget.isConnected)) {
+      pendingFocus = null;
+    }
+  }
   return _$ssr(_tmpl$19, _$ssrHydrationKey(), _$ssrAttribute("aria-label", _$escape(props.label ?? 'Applied filters', true), false), _$escape(_$createComponent(Show, {
     get when() {
       return props.items.length;

@@ -32,7 +32,7 @@ var _tmpl$ = /*#__PURE__*/_$template(`<div class=ts-overview><div class=ts-overv
   _tmpl$18 = /*#__PURE__*/_$template(`<div class=ts-applied-filters role=group tabindex=-1>`),
   _tmpl$19 = /*#__PURE__*/_$template(`<li><button type=button class="ts-button ts-filter-chip"><span></span><span aria-hidden=true>×`),
   _tmpl$20 = /*#__PURE__*/_$template(`<button type=button class="ts-button ts-filter-clear">`);
-import { downloadCollectionCsv, focusAfterFilterAction, pageLabel, paginationPages, rememberPaginationStep, removeFilterLabel, restorePaginationFocus, toggleRecordGroups } from '../common/ui-collection.js';
+import { downloadCollectionCsv, rememberFilterAction, pageLabel, paginationPages, rememberPaginationStep, removeFilterLabel, restoreFilterFocus, restorePaginationFocus, toggleRecordGroups } from '../common/ui-collection.js';
 import { children, createEffect, createMemo, For, Show } from 'solid-js';
 import { Dynamic } from 'solid-js/web';
 import { navigationKeys as keysByOccurrence } from '../common/ui-layout.js';
@@ -352,6 +352,18 @@ export function Pagination(props) {
 }
 export function AppliedFilters(props) {
   const filters = createMemo(() => new Map(props.items.map(item => [item.id, item])));
+  let pendingFocus;
+  createEffect(() => {
+    pendingFocus = restoreFilterFocus(pendingFocus, props.items);
+  });
+  function cancelFocus(event) {
+    // An intentional blur can have no related target (e.g. clicking the body).
+    // If the button is still mounted, conservatively cancel the request.
+    // Do not cancel a null-target blur after the requested DOM removal.
+    if (pendingFocus?.button === event.currentTarget && (event.relatedTarget || event.currentTarget.isConnected)) {
+      pendingFocus = null;
+    }
+  }
   return (() => {
     var _el$67 = _$getNextElement(_tmpl$18);
     _$insert(_el$67, _$createComponent(Show, {
@@ -369,8 +381,9 @@ export function AppliedFilters(props) {
               var _el$69 = _$getNextElement(_tmpl$19),
                 _el$70 = _el$69.firstChild,
                 _el$71 = _el$70.firstChild;
+              _el$70.addEventListener("blur", cancelFocus);
               _el$70.$$click = event => {
-                focusAfterFilterAction(event.currentTarget, true);
+                pendingFocus = rememberFilterAction(event.currentTarget, props.items, true, id);
                 props.onRemove(id);
               };
               _$insert(_el$71, () => filters().get(id).label);
@@ -386,8 +399,9 @@ export function AppliedFilters(props) {
           },
           children: clear => (() => {
             var _el$72 = _$getNextElement(_tmpl$20);
+            _el$72.addEventListener("blur", cancelFocus);
             _el$72.$$click = event => {
-              focusAfterFilterAction(event.currentTarget, false);
+              pendingFocus = rememberFilterAction(event.currentTarget, props.items, false);
               clear()();
             };
             _$insert(_el$72, () => props.clearLabel ?? 'Clear all');

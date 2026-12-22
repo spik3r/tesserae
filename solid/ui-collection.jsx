@@ -1,6 +1,6 @@
 import {
-  downloadCollectionCsv, focusAfterFilterAction, pageLabel, paginationPages, rememberPaginationStep,
-  removeFilterLabel, restorePaginationFocus, toggleRecordGroups,
+  downloadCollectionCsv, rememberFilterAction, pageLabel, paginationPages, rememberPaginationStep,
+  removeFilterLabel, restoreFilterFocus, restorePaginationFocus, toggleRecordGroups,
 } from '../common/ui-collection.js';
 import { children, createEffect, createMemo, For, Show } from 'solid-js';
 import { Dynamic } from 'solid-js/web';
@@ -130,23 +130,35 @@ export function Pagination(props) {
 
 export function AppliedFilters(props) {
   const filters = createMemo(() => new Map(props.items.map(item => [item.id, item])));
+  let pendingFocus;
+  createEffect(() => {
+    pendingFocus = restoreFilterFocus(pendingFocus, props.items);
+  });
+  function cancelFocus(event) {
+    // An intentional blur can have no related target (e.g. clicking the body).
+    // If the button is still mounted, conservatively cancel the request.
+    // Do not cancel a null-target blur after the requested DOM removal.
+    if (pendingFocus?.button === event.currentTarget && (event.relatedTarget || event.currentTarget.isConnected)) {
+      pendingFocus = null;
+    }
+  }
   return <div class="ts-applied-filters" role="group" aria-label={props.label ?? 'Applied filters'} tabIndex={-1}>
     <Show when={props.items.length}>
       <ul><For each={[...filters().keys()]}>{id => <li>
         <button type="button" class="ts-button ts-filter-chip" aria-label={(props.getRemoveLabel ?? removeFilterLabel)(filters().get(id))}
           onClick={event => {
-            focusAfterFilterAction(event.currentTarget, true);
+            pendingFocus = rememberFilterAction(event.currentTarget, props.items, true, id);
             props.onRemove(id);
-          }}>
+          }} onBlur={cancelFocus}>
           <span>{filters().get(id).label}</span><span aria-hidden="true">×</span>
         </button>
       </li>}</For></ul>
       <Show when={props.onClear}>{clear =>
         <button type="button" class="ts-button ts-filter-clear"
           onClick={event => {
-            focusAfterFilterAction(event.currentTarget, false);
+            pendingFocus = rememberFilterAction(event.currentTarget, props.items, false);
             clear()();
-          }}>{props.clearLabel ?? 'Clear all'}</button>
+          }} onBlur={cancelFocus}>{props.clearLabel ?? 'Clear all'}</button>
       }</Show>
     </Show>
   </div>;

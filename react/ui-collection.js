@@ -1,6 +1,6 @@
 import {
-  downloadCollectionCsv, focusAfterFilterAction, pageLabel, paginationPages, rememberPaginationStep,
-  removeFilterLabel, restorePaginationFocus, toggleRecordGroups,
+  downloadCollectionCsv, rememberFilterAction, pageLabel, paginationPages, rememberPaginationStep,
+  removeFilterLabel, restoreFilterFocus, restorePaginationFocus, toggleRecordGroups,
 } from '../common/ui-collection.js';
 import { createElement as h, useLayoutEffect, useRef, useState } from 'react';
 import { metricHeadingTag } from '../common/validation.js';
@@ -113,18 +113,32 @@ export function Pagination({
 export function AppliedFilters({
   items, onRemove, onClear, label = 'Applied filters', clearLabel = 'Clear all', getRemoveLabel = removeFilterLabel,
 }) {
+  const pendingFocus = useRef(null);
+  useLayoutEffect(() => {
+    pendingFocus.current = restoreFilterFocus(pendingFocus.current, items);
+  }, [items, onClear]);
+  function cancelFocus(event) {
+    // An intentional blur can have no related target (e.g. clicking the body).
+    // If the button is still mounted, conservatively cancel the request.
+    // Do not cancel a null-target blur after the requested DOM removal.
+    if (pendingFocus.current?.button === event.currentTarget && (event.relatedTarget || event.currentTarget.isConnected)) {
+      pendingFocus.current = null;
+    }
+  }
   return h('div', {className: 'ts-applied-filters', role: 'group', 'aria-label': label, tabIndex: -1},
     items.length ? h('ul', null, items.map(item => h('li', {key: item.id},
       h('button', {type: 'button', className: 'ts-button ts-filter-chip', 'aria-label': getRemoveLabel(item),
         onClick(event) {
-          focusAfterFilterAction(event.currentTarget, true);
+          pendingFocus.current = rememberFilterAction(event.currentTarget, items, true, item.id);
           onRemove(item.id);
         },
+        onBlur: cancelFocus,
       }, h('span', null, item.label), h('span', {'aria-hidden': true}, '×'))))) : null,
     items.length && onClear ? h('button', {type: 'button', className: 'ts-button ts-filter-clear',
       onClick(event) {
-        focusAfterFilterAction(event.currentTarget, false);
+        pendingFocus.current = rememberFilterAction(event.currentTarget, items, false);
         onClear();
       },
+      onBlur: cancelFocus,
     }, clearLabel) : null);
 }

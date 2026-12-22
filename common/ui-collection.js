@@ -74,10 +74,29 @@ export function removeFilterLabel(filter) {
   return `Remove filter: ${filter.label}`;
 }
 
-export function focusAfterFilterAction(button, removingOne) {
-  const group = button.closest('.ts-applied-filters');
-  if (button.ownerDocument.activeElement !== button) return;
-  const row = removingOne ? button.closest('li') : null;
-  const neighbor = row?.nextElementSibling ?? row?.previousElementSibling;
-  (neighbor?.querySelector('button') ?? group)?.focus();
+export function rememberFilterAction(button, items, removingOne, id) {
+  if (button.ownerDocument.activeElement !== button) return null;
+  return {button, group: button.closest('.ts-applied-filters'), ids: items.map(item => item.id), removingOne, id};
+}
+
+export function restoreFilterFocus(request, items) {
+  if (!request) return null;
+  const {button, group, ids, removingOne, id} = request;
+  const {activeElement, body} = button.ownerDocument;
+  if (!group?.isConnected || (activeElement !== button && activeElement !== body)) return null;
+  const remaining = items.map(item => item.id);
+  const accepted = removingOne ? !remaining.includes(id) : !ids.some(key => remaining.includes(key));
+  if (!accepted) return activeElement === button ? request : null;
+  if (button.isConnected) return null;
+
+  let neighbor;
+  if (removingOne) {
+    const index = ids.indexOf(id);
+    const preferred = [...ids.slice(index + 1), ...ids.slice(0, index).reverse()];
+    const neighborId = preferred.find(key => remaining.includes(key));
+    const nextIndex = remaining.indexOf(neighborId);
+    if (nextIndex >= 0) neighbor = group.querySelectorAll('.ts-filter-chip')[nextIndex];
+  }
+  (neighbor ?? group).focus({preventScroll: true});
+  return null;
 }
