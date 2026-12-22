@@ -1,6 +1,6 @@
 import { createElement as h, useState } from 'react';
 import {
-  barGeometry, chartSize, formatAxisValue, formatChartValue, gaugeReading,
+  barGeometry, chartSize, formatChartValue, gaugeReading,
   pieGeometry, selectChartPeriod, timelineGeometry,
 } from '../common/ui-charts.js';
 
@@ -68,8 +68,8 @@ function timelineSeries(series, name) {
 
 function timelinePlot(graph, formatValue) {
   return h('div', {className: 'ts-timeline-grid', 'aria-hidden': true},
-    h('div', {className: 'ts-timeline-ticks'}, graph.ticks.map(({value, percent}) =>
-      h('span', {key: percent, style: {insetBlockStart: `${percent}%`}}, formatChartValue(value, formatValue ?? formatAxisValue)))),
+    h('div', {className: 'ts-timeline-ticks'}, graph.ticks.map(({value, percent, label}) =>
+      h('span', {key: percent, style: {insetBlockStart: `${percent}%`}}, formatValue == null ? label : formatChartValue(value, formatValue)))),
     h('div', {className: 'ts-timeline-plot'},
       graph.ticks.map(({percent}) => h('div', {key: percent, className: 'ts-timeline-gridline', style: {insetBlockStart: `${percent}%`}})),
       h('svg', {viewBox: `0 0 ${chartSize.width} ${chartSize.height}`, preserveAspectRatio: 'none'},
