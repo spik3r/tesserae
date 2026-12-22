@@ -58,6 +58,22 @@ async function verifyFocus(root, host, interact) {
   await commit(without('a'));
   assert.equal(document.activeElement, document.body);
 
+  // Direct blur (including an intentional departure to a nonfocusable surface)
+  // has a null relatedTarget. The later host acceptance must not steal focus.
+  await commit(initialItems);
+  await activate(chip('b'));
+  chip('b').blur();
+  assert.equal(document.activeElement, document.body);
+  await commit(without('b'));
+  assert.ok(document.activeElement === document.body, 'accepted removal must not steal focus after direct blur');
+
+  await commit(initialItems);
+  await activate(clear());
+  clear().blur();
+  assert.equal(document.activeElement, document.body);
+  await commit([]);
+  assert.ok(document.activeElement === document.body, 'accepted clear must not steal focus after direct blur');
+
   await commit(initialItems);
   await activate(clear());
   assert.equal(host.requested, null);
