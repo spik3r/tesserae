@@ -1,6 +1,6 @@
 import { createElement as h, useLayoutEffect, useRef } from 'react';
 import { layoutHref } from '../common/ui-layout.js';
-import { controlId, fieldAttributes, setSelectResetDefault, toggleChoice } from '../common/ui-controls.js';
+import { controlId, fieldAttributes, customFieldAttributes, fieldLabelId, setSelectResetDefault, toggleChoice } from '../common/ui-controls.js';
 
 export function Button({children, variant = 'secondary', type = 'button', pressed, busy = false, disabled, ...rest}) {
   return h('button', {...rest, type, className: 'ts-button', 'data-variant': variant,
@@ -11,9 +11,10 @@ export function LinkButton({children, href, variant = 'secondary', ...rest}) {
   return h('a', {...rest, href: layoutHref(href), className: 'ts-button', 'data-variant': variant}, children);
 }
 
-export function Field({id, label, description, error, children}) {
+export function Field({id, label, description, error, children, custom = false}) {
   return h('div', {className: 'ts-field'},
-    h('label', {htmlFor: controlId(id)}, label),
+    custom ? h('span', {id: fieldLabelId(id), className: 'ts-field-label'}, label)
+      : h('label', {htmlFor: controlId(id)}, label),
     children,
     description && h('p', {id: `${id}-description`, className: 'ts-field-help'}, description),
     error && h('p', {id: `${id}-error`, className: 'ts-field-error'}, error));
@@ -83,4 +84,4 @@ export function EditorFrame({label, children, actions, diagnostics}) {
     diagnostics);
 }
 
-export { fieldAttributes };
+export { fieldAttributes, customFieldAttributes };
