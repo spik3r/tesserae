@@ -4,6 +4,38 @@ import {act, createElement as h, useState} from 'react';
 import {renderToString as renderReact} from 'react-dom/server';
 import {JSDOM} from 'jsdom';
 import {clientDocument, runClientProof, semanticTree} from '../solid/verify-helpers.mjs';
+import {matchRuns} from '../common/ui-data.js';
+
+const makeRuns = tuples => tuples.map(([name, ids]) => ({name, rows: ids.map(id => ({id}))}));
+const oldRuns = matchRuns(makeRuns([['East', ['a', 'b']], ['West', ['gap']], ['East', ['c']]]));
+assert.deepEqual(matchRuns(makeRuns([['East', ['a', 'c']], ['West', ['gap']], ['East', ['b']]]), oldRuns).keys,
+  ['run:2', 'run:1', 'run:0']);
+assert.deepEqual(matchRuns(makeRuns([['East', ['a', 'b']], ['West', ['gap']], ['East', ['c']]]), oldRuns).keys,
+  ['run:0', 'run:1', 'run:2']);
+assert.deepEqual(matchRuns(makeRuns([['West', ['a']], ['East', ['fresh']]]), oldRuns).keys,
+  ['run:3', 'run:4']);
+
+// A saturated chain of previously matched runs cannot satisfy any extra
+// section, even though each extra section can reach the entire chain.
+const saturatedRuns = 1000;
+const saturatedOld = Array.from({length: saturatedRuns}, () => ['East', []]);
+const saturatedNew = Array.from({length: 2 * saturatedRuns}, () => ['East', []]);
+for (let index = 0; index < saturatedRuns; index++) {
+  for (const previous of [index, index + 1].filter(value => value < saturatedRuns)) {
+    const id = `overlap:${index}:${previous}`;
+    saturatedOld[previous][1].push(id);
+    saturatedNew[index][1].push(id);
+  }
+}
+for (let index = saturatedRuns; index < saturatedNew.length; index++) {
+  saturatedOld[0][1].push(`extra:${index}`);
+  saturatedNew[index][1].push(`extra:${index}`);
+}
+const separateRuns = runs => makeRuns(runs.flatMap((run, index) => index === runs.length - 1
+  ? [run] : [run, ['West', [`split:${index}`]]]));
+const saturatedPrior = matchRuns(separateRuns(saturatedOld));
+const saturatedResult = matchRuns(separateRuns(saturatedNew), saturatedPrior);
+assert.deepEqual(saturatedResult.keys, Array.from({length: 4 * saturatedRuns - 1}, (_, index) => `run:${index}`));
 
 const rows = [
   {id: 'a', name: 'Alpha', amount: 9, group: 'East'},
@@ -227,6 +259,49 @@ async function verifyManualGroupedRefresh(root, click, update) {
   await verify([...earlier, ...retained.slice(1)], groups);
 }
 
+
+async function verifyManualRegrouping(root, click, update) {
+  const initial = [rows[0], rows[1], rows[3], rows[2]];
+  const reordered = [rows[0], rows[2], rows[3], rows[1]];
+  await update({rows: initial, getRowGroup: props.getRowGroup, searchMode: 'manual', sortMode: 'manual', sortState: ascending});
+  const toggle = root.querySelector('button[aria-label="Details: Beta"]');
+  const body = toggle.closest('tbody');
+  const detail = root.ownerDocument.getElementById(toggle.getAttribute('aria-controls'));
+  const oldBodies = [...root.querySelectorAll('tbody')];
+  toggle.focus();
+  if (toggle.getAttribute('aria-expanded') !== 'true') await click(toggle);
+  await update({rows: reordered.map(row => ({...row}))});
+  assert.deepEqual(rowNames(root), reordered.map(row => row.name));
+  assert.deepEqual([...root.querySelectorAll('tbody')].map(group => group.getAttribute('aria-label')), ['East', 'West', 'East']);
+  assert.ok(root.querySelector('button[aria-label="Details: Beta"]') === toggle,
+    'Regrouping replaces an avoidably retained row control');
+  assert.ok(toggle.closest('tbody') === body);
+  const newBodies = [...root.querySelectorAll('tbody')];
+  assert.ok(newBodies[0] === oldBodies[2] && newBodies[1] === oldBodies[1] && newBodies[2] === oldBodies[0],
+    'Regrouping must reuse each compatible tbody when possible');
+  assert.ok(root.ownerDocument.activeElement === toggle, 'Regrouping loses focus on the retained control');
+  assert.ok(root.ownerDocument.getElementById(toggle.getAttribute('aria-controls')) === detail);
+  assert.equal(detail.hidden, false);
+  assert.equal(detail.textContent, 'Record detail');
+
+  const outside = root.ownerDocument.createElement('button');
+  root.after(outside);
+  outside.focus();
+  await update({rows: initial.map(row => ({...row}))});
+  assert.ok(root.ownerDocument.activeElement === outside, 'Regrouping must not steal focus from another control');
+  outside.remove();
+  const intentionallyBlurred = root.querySelector('button[aria-label="Details: Beta"]');
+  intentionallyBlurred.focus();
+  intentionallyBlurred.blur();
+  await update({rows: reordered.map(row => ({...row}))});
+  assert.ok(root.ownerDocument.activeElement === root.ownerDocument.body, 'Regrouping must not undo an intentional blur');
+  const retained = root.querySelector('button[aria-label="Details: Beta"]');
+  retained.focus();
+  await update({rows: reordered.filter(row => row.id !== 'b')});
+  assert.equal(retained.isConnected, false);
+  assert.ok(root.ownerDocument.activeElement === root.ownerDocument.body, 'Regrouping must not restore a detached control');
+}
+
 function domFor(html, controlled = '') {
   return new JSDOM(`<!doctype html><div id="root">${html}</div><div id="controlled">${controlled}</div>`);
 }
@@ -283,6 +358,7 @@ async function verifyReact(DataTable, ViewState) {
     await verifyControlledSort(controlledRoot, node => act(async () => node.click()), values => update(values), sortRequests);
     await verifyManualUngroupedRefresh(controlledRoot, node => act(async () => node.click()), values => update(values));
     await verifyManualGroupedRefresh(controlledRoot, node => act(async () => node.click()), values => update(values));
+    await verifyManualRegrouping(controlledRoot, node => act(async () => node.click()), values => update(values));
 
     let attempts = 0;
     await act(async () => app.render(h(ViewState, {state: 'error', onRetry: () => attempts++})));
@@ -371,6 +447,7 @@ async function verifySolidControlled(payload) {
   await verifyControlledSort(root, node => node.click(), update, sortRequests);
   await verifyManualUngroupedRefresh(root, node => node.click(), update);
   await verifyManualGroupedRefresh(root, node => node.click(), update);
+  await verifyManualRegrouping(root, node => node.click(), update);
   dispose();
   window.close();
 }

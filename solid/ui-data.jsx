@@ -1,4 +1,4 @@
-import { createMemo, createSignal, For, Show } from 'solid-js';
+import { createEffect, createMemo, createSignal, For, onCleanup, Show } from 'solid-js';
 import { Dynamic } from 'solid-js/web';
 import { metricHeadingTag } from '../common/validation.js';
 import {
@@ -67,12 +67,46 @@ export function DataTable(props) {
   const sort = createMemo(() => activeTableSort(props.columns, controlledSort() ? props.sortState : localSort()));
   const entries = createMemo(() => tableEntries(props.rows, props.columns, props.getRowId, props.getRowGroup));
   const sections = createMemo(() => tableSections(entries(), props.columns, filter(), sort(), manualSort()));
+  let table;
+  let pendingBodyFocus;
+  function clearBodyFocus() {
+    if (!pendingBodyFocus) return;
+    pendingBodyFocus.target.removeEventListener('blur', pendingBodyFocus.cancel);
+    pendingBodyFocus = undefined;
+  }
   const bodies = createMemo(previous => {
     const items = sections();
     const runs = matchRuns(manualSort() && props.getRowGroup ? items : null, previous?.runs);
+    clearBodyFocus();
+    // A keyed tbody move can blur a retained control even though the node
+    // survives. Capture only a focused table-body descendant before a reorder.
+    if (table && runs && previous?.runs && (runs.keys.length !== previous.runs.keys.length ||
+        runs.keys.some((key, index) => key !== previous.runs.keys[index]))) {
+      const target = table.ownerDocument.activeElement;
+      const body = target?.closest('tbody');
+      const oldKey = body && previous.runs.keys[Array.from(table.tBodies).indexOf(body)];
+      if (oldKey !== undefined && runs.keys.includes(oldKey) && table.contains(target)) {
+        const cancel = event => {
+          if (event.relatedTarget || target.isConnected) clearBodyFocus();
+        };
+        pendingBodyFocus = {target, cancel};
+        target.addEventListener('blur', cancel);
+      }
+    }
     const byKey = new Map(items.map((section, index) => [runs?.keys[index] ?? index, section]));
     return {runs, byKey};
   });
+  createEffect(() => {
+    bodies();
+    const target = pendingBodyFocus?.target;
+    clearBodyFocus();
+    // Restore only the same retained element, and only when the DOM move
+    // left focus on the body. A connected blur or another focused element wins.
+    if (target?.isConnected && table.contains(target) && target.ownerDocument.activeElement === target.ownerDocument.body) {
+      target.focus({preventScroll: true});
+    }
+  });
+  onCleanup(clearBodyFocus);
   const count = createMemo(() => sections().reduce((total, section) => total + section.rows.length, 0));
   const selected = createMemo(() => props.selection ? new Set(props.selection.selectedIds) : null);
   const all = createMemo(() => selected() ? tableSelectionState(sections(), selected(), props.selection.isRowSelectable) : null);
@@ -108,7 +142,7 @@ export function DataTable(props) {
         </div>
       </Show>
       <div class="ts-table-scroll" role="region" aria-label={props.caption} tabIndex="0">
-        <table>
+        <table ref={table}>
           <caption>{props.caption}</caption>
           <thead><tr>
             <Show when={all()}>{visible => <th scope="col" class="ts-data-table-selection">

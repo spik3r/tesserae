@@ -61,19 +61,69 @@ export function tableSections(entries, columns, query, sort, manualSort) {
 export function matchRuns(sections, previous) {
   if (!sections) return null;
   const byId = new Map();
-  const used = new Set();
   let next = previous?.next ?? 0;
-  const keys = sections.map(({name, rows}) => {
-    let key;
-    for (const {id} of rows) {
-      const run = previous?.byId.get(id);
-      if (run && run.name === name && !used.has(run.key)) {
-        key = run.key;
-        break;
+  const candidates = sections.map(({name, rows}) => [...new Set(rows.flatMap(({id}) => {
+    const run = previous?.byId.get(id);
+    return run && run.name === name ? [run.key] : [];
+  }))]);
+  const assigned = new Map();
+  const owners = new Map();
+
+  // Preserve the old first-row preference when there is no contention.
+  for (const [index, keys] of candidates.entries()) {
+    const key = keys.find(key => !owners.has(key));
+    if (key !== undefined) {
+      assigned.set(index, key);
+      owners.set(key, index);
+    }
+  }
+
+  // A free run may be reachable by reassigning a chain of already matched
+  // sections. Search only overlap edges (at most one per surviving row);
+  // visit each run and section once per unmatched root, without recursion.
+  const exhausted = new Set();
+  for (const [root, keys] of candidates.entries()) {
+    if (assigned.has(root) || !keys.length) continue;
+    const queue = [root];
+    const visited = new Set(queue);
+    const viaKey = new Map();
+    let free;
+    for (let offset = 0; offset < queue.length && free === undefined; offset++) {
+      const index = queue[offset];
+      for (const key of candidates[index]) {
+        if (exhausted.has(key) || viaKey.has(key)) continue;
+        viaKey.set(key, index);
+        const owner = owners.get(key);
+        if (owner === undefined) {
+          free = key;
+          break;
+        }
+        if (!visited.has(owner)) {
+          visited.add(owner);
+          queue.push(owner);
+        }
       }
     }
-    key ??= next++;
-    used.add(key);
+    if (free === undefined) {
+      // All reachable keys are owned by sections whose alternatives lead
+      // back into this closed set (or a previously exhausted set). No later
+      // augmenting path can pass through it to a free run, so its owners
+      // cannot change. Avoid searching this saturated component again.
+      for (const key of viaKey.keys()) exhausted.add(key);
+      continue;
+    }
+    // Flip the alternating path, giving one more section its original run.
+    while (free !== undefined) {
+      const index = viaKey.get(free);
+      const old = assigned.get(index);
+      assigned.set(index, free);
+      owners.set(free, index);
+      free = old;
+    }
+  }
+
+  const keys = sections.map(({name, rows}, index) => {
+    const key = assigned.get(index) ?? next++;
     const run = {name, key};
     for (const {id} of rows) byId.set(id, run);
     return `run:${key}`;
