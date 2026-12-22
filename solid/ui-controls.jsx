@@ -1,7 +1,7 @@
 import { createEffect, createMemo, For, on, Show, splitProps, untrack } from 'solid-js';
 import { isServer } from 'solid-js/web';
 import { layoutHref, navigationKeys as keysByOccurrence } from '../common/ui-layout.js';
-import { controlId, fieldAttributes, setSelectResetDefault, toggleChoice } from '../common/ui-controls.js';
+import { controlId, fieldAttributes, customFieldAttributes, fieldLabelId, setSelectResetDefault, toggleChoice } from '../common/ui-controls.js';
 
 export function Button(props) {
   const [local, rest] = splitProps(props, ['children', 'variant', 'type', 'pressed', 'busy', 'disabled']);
@@ -23,7 +23,9 @@ function Messages(props) {
 
 export function Field(props) {
   return <div class="ts-field">
-    <label for={controlId(props.id)}>{props.label}</label>
+    {props.custom
+      ? <span id={fieldLabelId(props.id)} class="ts-field-label">{props.label}</span>
+      : <label for={controlId(props.id)}>{props.label}</label>}
     {props.children}
     <Messages id={props.id} description={props.description} error={props.error} />
   </div>;
@@ -151,4 +153,4 @@ export function EditorFrame(props) {
   </section>;
 }
 
-export { fieldAttributes };
+export { fieldAttributes, customFieldAttributes };
