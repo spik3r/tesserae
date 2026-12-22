@@ -91,6 +91,8 @@
 .ts-view-chart summary{cursor:pointer;font-weight:600}
 @media(max-width:42rem){.ts-view-row{grid-template-columns:1fr}}
 @media print{.ts-view-row{display:block}.ts-view-scroll{overflow:visible}.ts-view-plot,.ts-view-diagram{width:100%;min-width:0}}
+/* Print exact chart values even when the screen disclosure has not been opened. */
+@media print{.ts-view-chart>details::details-content{content-visibility:visible!important;display:block!important}}
 
 /* Static compact dashboards use the same page and card spacing in either palette. */
 @media screen {
