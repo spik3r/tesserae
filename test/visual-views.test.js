@@ -106,6 +106,39 @@ test('diagram geometry keeps valid coordinate lists and rejects malformed separa
   assert.match(svg, /stroke-dasharray="1,2,3"/); // Dash lists need not contain point pairs.
 });
 
+test('diagram marker dimensions reject negative extents without rejecting zero or signed origins', () => {
+  const [definition, connector, label] = element.scene.elements;
+  const withMarker = attrs => ({...element, scene: {...element.scene, elements: [
+    {...definition, children: definition.children.map(marker => ({...marker, attrs: {id: 'arrow', ...attrs}}))},
+    connector, label,
+  ]}});
+  for (const attrs of [
+    {markerWidth: '-1'},
+    {markerHeight: '-.5'},
+    {viewBox: '-2 -3 -1 10'},
+    {viewBox: '-2 -3 10 -1'},
+    {markerWidth: '-0.' + '0'.repeat(324) + '1'}, // Must not round to accepted negative zero.
+  ]) {
+    const model = withMarker(attrs);
+    assert.throws(() => diagramDrawing(model), /Expected nonnegative diagram marker dimensions/);
+    assert.throws(() => renderPage(view([model])), /Expected nonnegative diagram marker dimensions/);
+  }
+  const legalMarkers = [
+    {},
+    {markerWidth: '0', markerHeight: '-0.0'},
+    {viewBox: '-2 -3 0 10'},
+    {viewBox: '-2 -3 10 -0'},
+    {viewBox: '-2 -3 .5 0.25', markerWidth: '.5', markerHeight: '0.25', refX: '-1', refY: '-2'},
+  ];
+  for (const attrs of legalMarkers) {
+    const model = withMarker(attrs);
+    const {svg} = diagramDrawing(model);
+    assert.ok(svg.includes('<marker id="ts-vector-0-arrow"'));
+    for (const [name, value] of Object.entries(attrs)) assert.ok(svg.includes(` ${name}="${value}"`));
+    assert.ok(renderPage(view([model])).includes(svg));
+  }
+});
+
 test('visual tables retain all twelve columns while v1 keeps its own limit', () => {
   const columns = Array.from({length: 12}, (_, index) => `Field ${index + 1}`);
   const table = {type: 'table', title: 'All fields', columns, rows: [columns]};
