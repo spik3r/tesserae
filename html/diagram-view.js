@@ -28,7 +28,7 @@ function geometry(value, path, length) {
   return value;
 }
 
-function valueFor(name, value, prefix, path) {
+function valueFor(name, value, prefix, path, markerReferences) {
   if (typeof value !== 'string' || value.length > 16000) fail(path, 'Expected a bounded diagram attribute');
   if (numericNames.has(name) && number.test(value) && Math.abs(Number(value)) <= 1e6) return value;
   if (name === 'class' && value.trim().split(/\s+/).every(part => identifier.test(part))) return value;
@@ -47,7 +47,11 @@ function valueFor(name, value, prefix, path) {
   if (name === 'markerUnits' && /^(?:userSpaceOnUse|strokeWidth)$/.test(value)) return value;
   if (name === 'marker-end' || name === 'marker-start') {
     const reference = /^url\(#([A-Za-z][\w-]{0,63})\)$/.exec(value);
-    if (reference) return `url(#${prefix}${reference[1]})`;
+    if (reference) {
+      const target = prefix + reference[1];
+      markerReferences.add(target);
+      return `url(#${target})`;
+    }
   }
   fail(path, 'Unsupported diagram attribute or value');
 }
@@ -60,7 +64,9 @@ export function diagramDrawing(component, path = '$.components[0]', index = 0) {
   if (width < 1 || height < 1) fail(path, 'Expected a nonempty diagram viewport');
   const scope = `ts-vector-${index}`;
   const prefix = `${scope}-`;
-  const fontSize = scene.fontSize === undefined ? '' : ` font-size="${valueFor('font-size', scene.fontSize, prefix, path)}"`;
+  const ids = new Map();
+  const markerReferences = new Set();
+  const fontSize = scene.fontSize === undefined ? '' : ` font-size="${valueFor('font-size', scene.fontSize, prefix, path, markerReferences)}"`;
   const rules = list(scene.styles, 120, `${path}.scene.styles`).map(rule => {
     record(rule, path);
     if (typeof rule.selector !== 'string' || rule.selector.length > 512) fail(path, 'Invalid diagram style selector');
@@ -68,7 +74,7 @@ export function diagramDrawing(component, path = '$.components[0]', index = 0) {
     if (!selectors.every(value => value === 'text' || classSelector.test(value))) fail(path, 'Invalid diagram style selector');
     const properties = Object.entries(record(rule.style, path)).map(([name, value]) => {
       if (!styleNames.has(name)) fail(path, 'Unsupported diagram style');
-      return `${name}:${valueFor(name, value, prefix, path)}`;
+      return `${name}:${valueFor(name, value, prefix, path, markerReferences)}`;
     });
     return `${selectors.map(selector => `.${scope} ${selector}`).join(',')}{${properties.join(';')}}`;
   }).join('');
@@ -76,13 +82,22 @@ export function diagramDrawing(component, path = '$.components[0]', index = 0) {
   function drawing(value, depth) {
     const node = record(value, path);
     if (++count > 4096 || depth > 16 || !tagNames.has(node.tag)) fail(path, 'Unsupported or oversized diagram drawing');
-    const attrs = Object.entries(record(node.attrs ?? {}, path)).map(([name, attr]) =>
-      ` ${name}="${escape(valueFor(name, attr, prefix, path))}"`).join('');
+    const attrs = Object.entries(record(node.attrs ?? {}, path)).map(([name, attr]) => {
+      const normalized = valueFor(name, attr, prefix, path, markerReferences);
+      if (name === 'id') {
+        if (ids.has(normalized)) fail(path, 'Duplicate diagram ID');
+        ids.set(normalized, node.tag);
+      }
+      return ` ${name}="${escape(normalized)}"`;
+    }).join('');
     const label = node.text === undefined ? '' : escape(text(node.text, path));
     const children = list(node.children ?? [], 4096, path).map(child => drawing(child, depth + 1)).join('');
     return `<${node.tag}${attrs}>${label}${children}</${node.tag}>`;
   }
   const elements = list(scene.elements, 4096, `${path}.scene.elements`).map(node => drawing(node, 0)).join('');
+  for (const target of markerReferences) {
+    if (ids.get(target) !== 'marker') fail(path, 'Expected a local diagram marker target');
+  }
   const description = escape(text(scene.alt, `${path}.scene.alt`));
   const svg = `<svg class="ts-view-diagram ${scope}" xmlns="http://www.w3.org/2000/svg" viewBox="${bounds}" width="${width}" height="${height}" font-family="Arial, Helvetica, sans-serif"${fontSize} role="img" aria-label="${escape(title)}"><title>${escape(title)}</title><desc>${description}</desc><style>${rules}</style>${elements}</svg>`;
   return {svg, title};

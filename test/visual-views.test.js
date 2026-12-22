@@ -57,6 +57,27 @@ test('diagram views keep labels, safe geometry and isolated local markers', () =
     styles: [{selector: '.connector', style: {fill: 'url(https://example.com)'}}]}}])), /diagram/);
 });
 
+test('diagram markers resolve uniquely within the same drawing', () => {
+  const [definition, connector, label] = element.scene.elements;
+  const marked = {...connector, attrs: {...connector.attrs, 'marker-start': 'url(#arrow)'}};
+  const withDrawing = elements => ({...element, scene: {...element.scene, elements}});
+  // CSS and attributes share one marker, which may be declared after both uses.
+  const reused = withDrawing([marked, connector, label, definition]);
+  const {svg} = diagramDrawing(reused);
+  assert.equal((svg.match(/id="ts-vector-0-arrow"/g) ?? []).length, 1);
+  assert.equal((svg.match(/url\(#ts-vector-0-arrow\)/g) ?? []).length, 2);
+  assert.match(renderPage(view([reused, reused])), /id="ts-vector-1-arrow"/);
+
+  const missingStyle = withDrawing([connector]);
+  const missingAttribute = {...element, scene: {...element.scene, styles: [], elements: [marked]}};
+  const wrongKind = withDrawing([connector, {tag: 'g', attrs: {id: 'arrow'}}]);
+  for (const invalid of [missingStyle, missingAttribute, wrongKind]) {
+    assert.throws(() => diagramDrawing(invalid), /Expected a local diagram marker target/);
+  }
+  assert.throws(() => renderPage(view([missingStyle, reused])), /Expected a local diagram marker target/);
+  assert.throws(() => diagramDrawing(withDrawing([definition, connector, definition])), /Duplicate diagram ID/);
+});
+
 test('visual tables retain all twelve columns while v1 keeps its own limit', () => {
   const columns = Array.from({length: 12}, (_, index) => `Field ${index + 1}`);
   const table = {type: 'table', title: 'All fields', columns, rows: [columns]};
