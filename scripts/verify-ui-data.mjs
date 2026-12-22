@@ -15,6 +15,28 @@ assert.deepEqual(matchRuns(makeRuns([['East', ['a', 'b']], ['West', ['gap']], ['
 assert.deepEqual(matchRuns(makeRuns([['West', ['a']], ['East', ['fresh']]]), oldRuns).keys,
   ['run:3', 'run:4']);
 
+// A saturated chain of previously matched runs cannot satisfy any extra
+// section, even though each extra section can reach the entire chain.
+const saturatedRuns = 1000;
+const saturatedOld = Array.from({length: saturatedRuns}, () => ['East', []]);
+const saturatedNew = Array.from({length: 2 * saturatedRuns}, () => ['East', []]);
+for (let index = 0; index < saturatedRuns; index++) {
+  for (const previous of [index, index + 1].filter(value => value < saturatedRuns)) {
+    const id = `overlap:${index}:${previous}`;
+    saturatedOld[previous][1].push(id);
+    saturatedNew[index][1].push(id);
+  }
+}
+for (let index = saturatedRuns; index < saturatedNew.length; index++) {
+  saturatedOld[0][1].push(`extra:${index}`);
+  saturatedNew[index][1].push(`extra:${index}`);
+}
+const separateRuns = runs => makeRuns(runs.flatMap((run, index) => index === runs.length - 1
+  ? [run] : [run, ['West', [`split:${index}`]]]));
+const saturatedPrior = matchRuns(separateRuns(saturatedOld));
+const saturatedResult = matchRuns(separateRuns(saturatedNew), saturatedPrior);
+assert.deepEqual(saturatedResult.keys, Array.from({length: 4 * saturatedRuns - 1}, (_, index) => `run:${index}`));
+
 const rows = [
   {id: 'a', name: 'Alpha', amount: 9, group: 'East'},
   {id: 'b', name: 'Beta', amount: 2, group: 'East'},
