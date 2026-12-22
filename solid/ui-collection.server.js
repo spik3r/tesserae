@@ -178,7 +178,12 @@ export function AppliedFilters(props) {
     pendingFocus = restoreFilterFocus(pendingFocus, props.items);
   });
   function cancelFocus(event) {
-    if (event.relatedTarget) pendingFocus = null;
+    // An intentional blur can have no related target (e.g. clicking the body).
+    // If the button is still mounted, conservatively cancel the request.
+    // Do not cancel a null-target blur after the requested DOM removal.
+    if (pendingFocus?.button === event.currentTarget && (event.relatedTarget || event.currentTarget.isConnected)) {
+      pendingFocus = null;
+    }
   }
   return _$ssr(_tmpl$19, _$ssrHydrationKey(), _$ssrAttribute("aria-label", _$escape(props.label ?? 'Applied filters', true), false), _$escape(_$createComponent(Show, {
     get when() {
