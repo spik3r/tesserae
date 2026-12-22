@@ -55,6 +55,21 @@ example](../html/prose-example.html) directly. For your own page, load the
 For Jekyll, use the [article shell and archive proofs](../jekyll/README.md)
 to try the experimental Liquid integration with synthetic content.
 
+### Publish a diagram in an article
+
+Use the [diagram figure in the authored prose example](../html/prose-example.html#local-images)
+as a starting point. Give the image alternative text that summarizes the flow.
+Place a link to the full-size diagram in its caption and put links to guides or
+other resources beside the figure as ordinary page links. This keeps resources
+reachable when the diagram is an SVG or PNG image or a Foundry view rendered by
+Tesserae. When moving or renaming cards, carry over the relevant destinations
+and update the visible link text to match.
+
+For a generated view, edit the Foundry source model and export the view again.
+Open the rendered article at the expected page width. Follow each route through
+its endpoints, check that connectors clear labels and headings, and verify the
+nearby links in the final page.
+
 ## React and Solid
 
 In a host app, load the shared CSS and pass the model through the public
