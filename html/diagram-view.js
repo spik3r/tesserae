@@ -85,6 +85,15 @@ export function diagramDrawing(component, path = '$.components[0]', index = 0) {
     if (++count > 4096 || depth > 16 || !tagNames.has(node.tag)) fail(path, 'Unsupported or oversized diagram drawing');
     const attrs = Object.entries(record(node.attrs ?? {}, path)).map(([name, attr]) => {
       const normalized = valueFor(name, attr, prefix, path, markerReferences);
+      if (node.tag === 'marker') {
+        // Zero disables the marker; negative origins and reference coordinates are valid.
+        const extents = name === 'viewBox' ? normalized.trim().split(/[\s,]+/).slice(2)
+          : name === 'markerWidth' || name === 'markerHeight' ? [normalized] : [];
+        // Inspect the validated decimal spelling so rounding cannot hide a negative extent.
+        if (extents.some(extent => extent.startsWith('-') && /[1-9]/.test(extent))) {
+          fail(path, 'Expected nonnegative diagram marker dimensions');
+        }
+      }
       if (name === 'id') {
         if (ids.has(normalized)) fail(path, 'Duplicate diagram ID');
         ids.set(normalized, node.tag);
