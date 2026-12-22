@@ -7,7 +7,7 @@ const styleNames = new Set(['fill', 'stroke', 'stroke-width', 'stroke-dasharray'
   'font-size', 'font-weight', 'font-family', 'text-anchor', 'marker-end']);
 const identifier = /^[A-Za-z][\w-]{0,63}$/;
 const number = /^-?(?:\d+(?:\.\d+)?|\.\d+)$/;
-const vectorNumbers = /^[0-9.,+\-\s]+$/;
+const vectorNumbers = /^[0-9.,+\- \t\r\n]+$/;
 const classSelector = /^(?:\.[A-Za-z][\w-]{0,63}){1,4}$/;
 
 function fail(path, message) {
@@ -19,10 +19,10 @@ function record(value, path) {
   return value;
 }
 
-function geometry(value, path, length) {
-  if (typeof value !== 'string' || value.length > 16000 || !vectorNumbers.test(value)) fail(path, 'Invalid diagram geometry');
+function geometry(value, path, {length, pairs = false} = {}) {
+  if (typeof value !== 'string' || value.length > 16000 || !vectorNumbers.test(value) || /,\s*,/.test(value)) fail(path, 'Invalid diagram geometry');
   const parts = value.trim().split(/[\s,]+/);
-  if ((length && parts.length !== length) || parts.some(part => !number.test(part) || Math.abs(Number(part)) > 1e6)) {
+  if ((length && parts.length !== length) || (pairs && parts.length % 2 !== 0) || parts.some(part => !number.test(part) || Math.abs(Number(part)) > 1e6)) {
     fail(path, 'Invalid diagram geometry');
   }
   return value;
@@ -33,8 +33,9 @@ function valueFor(name, value, prefix, path, markerReferences) {
   if (numericNames.has(name) && number.test(value) && Math.abs(Number(value)) <= 1e6) return value;
   if (name === 'class' && value.trim().split(/\s+/).every(part => identifier.test(part))) return value;
   if (name === 'id' && identifier.test(value)) return prefix + value;
-  if (name === 'viewBox') return geometry(value, path, 4);
-  if (name === 'points' || name === 'stroke-dasharray') return geometry(value, path);
+  if (name === 'viewBox') return geometry(value, path, {length: 4});
+  if (name === 'points') return geometry(value, path, {pairs: true});
+  if (name === 'stroke-dasharray') return geometry(value, path);
   if (name === 'd' && /^[MmZzLlHhVvCcSsQqTtAa0-9.,+\-\s]+$/.test(value)) return value;
   if ((name === 'fill' || name === 'stroke') && /^(?:none|#[0-9a-f]{3}|#[0-9a-f]{6})$/i.test(value)) return value;
   if (name === 'font-size' && /^\d{1,3}(?:\.\d{1,3})?(?:px)?$/.test(value)) return value;
@@ -59,7 +60,7 @@ function valueFor(name, value, prefix, path, markerReferences) {
 export function diagramDrawing(component, path = '$.components[0]', index = 0) {
   const title = heading(component.title, `${path}.title`);
   const scene = record(component.scene, `${path}.scene`);
-  const bounds = geometry(scene.viewBox, `${path}.scene.viewBox`, 4);
+  const bounds = geometry(scene.viewBox, `${path}.scene.viewBox`, {length: 4});
   const [, , width, height] = bounds.trim().split(/[\s,]+/).map(Number);
   if (width < 1 || height < 1) fail(path, 'Expected a nonempty diagram viewport');
   const scope = `ts-vector-${index}`;

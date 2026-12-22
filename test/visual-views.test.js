@@ -78,6 +78,34 @@ test('diagram markers resolve uniquely within the same drawing', () => {
   assert.throws(() => diagramDrawing(withDrawing([definition, connector, definition])), /Duplicate diagram ID/);
 });
 
+test('diagram geometry keeps valid coordinate lists and rejects malformed separators or pairs', () => {
+  const [definition, connector, label] = element.scene.elements;
+  const drawing = (scene = {}) => ({...element, scene: {...element.scene, ...scene}});
+  const withMarkerViewport = viewBox => drawing({
+    elements: [{...definition, children: definition.children.map(marker =>
+      ({...marker, attrs: {...marker.attrs, viewBox}}))}, connector, label],
+  });
+  const withPoints = attrs => drawing({elements: [...element.scene.elements, {tag: 'polyline', attrs}]});
+
+  for (const model of [
+    drawing({viewBox: '0,,0 600 300'}),
+    drawing({viewBox: '0\u00a00 600 300'}),
+    withMarkerViewport('0, ,0 10 10'),
+    withPoints({points: '0,0 10,10 20'}),
+    withPoints({points: '0,,0 10,10'}),
+    withPoints({points: '0,0 10,10', 'stroke-dasharray': '3,,5'}),
+  ]) {
+    assert.throws(() => diagramDrawing(model), /Invalid diagram geometry/);
+    assert.throws(() => renderPage(view([model])), /Invalid diagram geometry/);
+  }
+
+  assert.match(diagramDrawing(drawing({viewBox: ' 0 , 0, 600 300 '})).svg, /viewBox=" 0 , 0, 600 300 "/);
+  assert.match(diagramDrawing(withMarkerViewport('0,0,10,10')).svg, /viewBox="0,0,10,10"/);
+  const {svg} = diagramDrawing(withPoints({points: '0,0 -10.5,10 20,-.5', 'stroke-dasharray': '1,2,3'}));
+  assert.match(svg, /points="0,0 -10\.5,10 20,-\.5"/);
+  assert.match(svg, /stroke-dasharray="1,2,3"/); // Dash lists need not contain point pairs.
+});
+
 test('visual tables retain all twelve columns while v1 keeps its own limit', () => {
   const columns = Array.from({length: 12}, (_, index) => `Field ${index + 1}`);
   const table = {type: 'table', title: 'All fields', columns, rows: [columns]};
