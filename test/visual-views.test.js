@@ -17,6 +17,21 @@ const element = {type: 'diagram', title: 'Process', scene: {
   ],
 }};
 
+test('print includes the exact values of an untouched chart disclosure', () => {
+  const chart = {type: 'bar', title: 'Print evidence', categories: ['Ceramics quality sample'],
+    series: [{label: 'Quality', values: [12.3456789]}]};
+  const html = renderPage(view([chart], {kind: 'report'}));
+  assert.match(html, /@media print\{\.ts-view-chart>details::details-content\{content-visibility:visible!important;display:block!important\}\}/u);
+  // Screen remains a native, closed disclosure; print uses CSS only.
+  assert.match(html, /<details><summary[^>]*>View values<\/summary>/u);
+  assert.doesNotMatch(html, /<details[^>]*\sopen(?:\s|=|>)/u);
+  assert.match(html, /<th scope="row">Ceramics quality sample<\/th><td>12\.3456789<\/td>/u);
+  assert.match(html, /class="ts-view-plot"/u);
+  assert.match(html, /class="ts-view-legend"/u);
+  const legacy = renderPage({version: 'tesserae/v1', kind: 'report', title: 'Legacy', components: []});
+  assert.doesNotMatch(legacy, /details::details-content/u);
+});
+
 test('chart views preserve series, values and row grouping', () => {
   const line = {...bar, type: 'line', title: 'Trend'};
   const html = renderPage(view([bar, line], {rowSizes: [2]}));
