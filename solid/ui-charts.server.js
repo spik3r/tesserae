@@ -165,7 +165,7 @@ function TimelinePlot(props) {
     get each() {
       return props.graph.ticks;
     },
-    children: tick => _$ssr(_tmpl$13, _$ssrHydrationKey(), _$ssrStyleProperty("inset-block-start:", `${_$escape(tick.percent, true)}%`), _$escape(props.formatValue == null ? tick.label : formatChartValue(tick.value, props.formatValue)))
+    children: tick => _$ssr(_tmpl$13, _$ssrHydrationKey(), _$ssrStyleProperty("inset-block-start:", `${_$escape(tick.percent, true)}%`), props.formatValue == null ? _$escape(tick.label) : _$escape(formatChartValue(tick.value, props.formatValue)))
   })), _$escape(_$createComponent(For, {
     get each() {
       return props.graph.ticks;
