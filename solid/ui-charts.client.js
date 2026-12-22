@@ -327,7 +327,10 @@ function TimelinePlot(props) {
       },
       children: tick => (() => {
         var _el$51 = _$getNextElement(_tmpl$13);
-        _$insert(_el$51, () => props.formatValue == null ? tick.label : formatChartValue(tick.value, props.formatValue));
+        _$insert(_el$51, (() => {
+          var _c$ = _$memo(() => props.formatValue == null);
+          return () => _c$() ? tick.label : formatChartValue(tick.value, props.formatValue);
+        })());
         _$effect(_$p => _$setStyleProperty(_el$51, "inset-block-start", `${tick.percent}%`));
         return _el$51;
       })()
