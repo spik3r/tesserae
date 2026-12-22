@@ -118,7 +118,12 @@ export function AppliedFilters({
     pendingFocus.current = restoreFilterFocus(pendingFocus.current, items);
   }, [items, onClear]);
   function cancelFocus(event) {
-    if (event.relatedTarget) pendingFocus.current = null;
+    // An intentional blur can have no related target (e.g. clicking the body).
+    // If the button is still mounted, conservatively cancel the request.
+    // Do not cancel a null-target blur after the requested DOM removal.
+    if (pendingFocus.current?.button === event.currentTarget && (event.relatedTarget || event.currentTarget.isConnected)) {
+      pendingFocus.current = null;
+    }
   }
   return h('div', {className: 'ts-applied-filters', role: 'group', 'aria-label': label, tabIndex: -1},
     items.length ? h('ul', null, items.map(item => h('li', {key: item.id},
