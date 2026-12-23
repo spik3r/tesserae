@@ -77,6 +77,14 @@ the checked Foundry bundle, the view JSON and the Tesserae HTML. Diagram
 comparisons show both full SVGs at the same width. Their folders also
 include the standalone Tesserae SVG.
 
+Open the Tesserae HTML to see the drawing fitted to its available width.
+For a wide or detailed diagram, select **Show actual size (scroll to inspect)**
+to restore one SVG coordinate unit per CSS pixel. The drawing can be scrolled
+within its focused, labelled region with the keyboard; the rest of the page
+does not need to scroll sideways. Clear the checkbox to return to the fitted
+overview. The control needs no JavaScript and is hidden in print, which always
+uses the fitted drawing. Standalone SVGs and the Foundry model remain unchanged.
+
 ## Choose a dashboard theme
 
 The gallery opens with **Tesserae dark**. Use **Foundry palette** on any
