@@ -72,6 +72,27 @@ test('diagram views keep labels, safe geometry and isolated local markers', () =
     styles: [{selector: '.connector', style: {fill: 'url(https://example.com)'}}]}}])), /diagram/);
 });
 
+test('diagram actual-size controls are native, isolated, labelled and print-safe', () => {
+  const wide = {...element, title: 'Wide & detailed', scene: {...element.scene, viewBox: '0 0 1892.5 796'}};
+  const html = renderPage(view([wide, element], {lang: 'ar', dir: 'rtl'}));
+  for (const [index, width, title] of [[0, '1892.5', 'Wide &amp; detailed'], [1, '600', 'Process']]) {
+    const id = `ts-diagram-size-${index}`;
+    assert.ok(html.includes(`<input type="checkbox" class="ts-view-diagram-size" id="${id}" aria-labelledby="${id}-label ${id}-title" aria-controls="${id}-viewport">`));
+    assert.ok(html.includes(`id="${id}-label" for="${id}" lang="en" dir="ltr">Show actual size (scroll to inspect)</label>`));
+    assert.ok(html.includes(`<span hidden id="${id}-title">${title}</span>`));
+    assert.ok(html.includes(`id="${id}-viewport" class="ts-view-scroll" style="--ts-diagram-width:${width}px" role="region" tabindex="0"`));
+  }
+  assert.equal((html.match(/<svg class="ts-view-diagram /g) ?? []).length, 2);
+  assert.ok(html.includes(diagramDrawing(wide).svg));
+  assert.doesNotMatch(html, /<script\b|<input[^>]*\schecked(?:\s|=|>)/u);
+  assert.match(html, /\.ts-view-diagram\{display:block;width:100%;min-width:0;height:auto\}/u);
+  assert.match(html, /@media screen\{\s*\.ts-view-diagram-size:checked~\.ts-view-scroll\{max-height:75vh\}/u);
+  assert.match(html, /\.ts-view-diagram-size:checked~\.ts-view-scroll>\.ts-view-diagram\{width:var\(--ts-diagram-width\);max-width:none\}/u);
+  assert.match(html, /@media print\{[^\n]*\.ts-view-diagram-size,\.ts-view-diagram-size-label\{display:none\}/u);
+  assert.throws(() => renderPage(view([{...wide, scene: {...wide.scene, viewBox: '0 0 1;display:none 796'}}])), /Invalid diagram geometry/);
+  assert.doesNotMatch(renderPage(view([bar])), /<input type="checkbox" class="ts-view-diagram-size"/u);
+});
+
 test('diagram markers resolve uniquely within the same drawing', () => {
   const [definition, connector, label] = element.scene.elements;
   const marked = {...connector, attrs: {...connector.attrs, 'marker-start': 'url(#arrow)'}};

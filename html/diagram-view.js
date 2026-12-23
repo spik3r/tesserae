@@ -110,10 +110,16 @@ export function diagramDrawing(component, path = '$.components[0]', index = 0) {
   }
   const description = escape(text(scene.alt, `${path}.scene.alt`));
   const svg = `<svg class="ts-view-diagram ${scope}" xmlns="http://www.w3.org/2000/svg" viewBox="${bounds}" width="${width}" height="${height}" font-family="Arial, Helvetica, sans-serif"${fontSize} role="img" aria-label="${escape(title)}"><title>${escape(title)}</title><desc>${description}</desc><style>${rules}</style>${elements}</svg>`;
-  return {svg, title};
+  return {svg, title, width};
 }
 
-export function renderDiagram(component, path, _escape, index) {
-  const {svg, title} = diagramDrawing(component, path, index);
-  return `<section class="ts-card ts-wide"><div class="ts-view-scroll" role="region" tabindex="0" aria-label="${escape(title)} diagram">${svg}</div></section>`;
+export function renderDiagram(component, path, _escape, index, english = '') {
+  const {svg, title, width} = diagramDrawing(component, path, index);
+  const control = `ts-diagram-size-${index}`;
+  const label = `${control}-label`;
+  const name = `${control}-title`;
+  const viewport = `${control}-viewport`;
+  // Native checkbox state controls presentation only; the scene remains a
+  // single inert SVG with its original geometry and local marker identities.
+  return `<section class="ts-card ts-wide"><input type="checkbox" class="ts-view-diagram-size" id="${control}" aria-labelledby="${label} ${name}" aria-controls="${viewport}"><label class="ts-view-diagram-size-label" id="${label}" for="${control}"${english}>Show actual size (scroll to inspect)</label><span hidden id="${name}">${escape(title)}</span><div id="${viewport}" class="ts-view-scroll" style="--ts-diagram-width:${width}px" role="region" tabindex="0" aria-label="${escape(title)} diagram">${svg}</div></section>`;
 }
