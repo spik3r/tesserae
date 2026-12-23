@@ -1,5 +1,6 @@
 import { heading, invalid, list, text } from '../common/validation.js';
 import { renderDiagram } from './diagram-view.js';
+import { renderActualSizeView } from './actual-size-view.js';
 
 const plot = { left: 64, top: 18, width: 540, height: 214 };
 const graphemes = new Intl.Segmenter(undefined, {granularity: 'grapheme'});
@@ -141,13 +142,15 @@ function chart(component, path, escape, index, english) {
   const plotID = `ts-chart-plot-${index}`;
   const kindID = `ts-chart-kind-${index}`;
   const valuesID = `ts-chart-values-${index}`;
-  const plotLabel = english ? `aria-labelledby="${headingID} ${plotID}"` : `aria-label="${escape(title)} plot"`;
   const svgLabel = english ? `aria-labelledby="${headingID} ${kindID}"` : `aria-label="${escape(title)} ${component.type} chart"`;
   const dataLabel = english ? `aria-labelledby="${headingID} ${valuesID}"` : `aria-label="${escape(title)} data"`;
   const headingAttrs = english ? ` id="${headingID}"` : '';
   const summaryAttrs = english ? ` id="${valuesID}"${english}` : '';
   const plotDescription = english ? `<span hidden id="${plotID}"${english}>plot</span><span hidden id="${kindID}"${english}>${component.type} chart</span>` : '';
-  return `<section class="ts-card ts-view-chart"><h2${headingAttrs}>${escape(title)}</h2>${plotDescription}<div class="ts-view-scroll" role="region" tabindex="0" ${plotLabel}><svg class="ts-view-plot" viewBox="0 0 ${width} 266" role="img" ${svgLabel}>${guides.join('')}${labels}${shapes.join('')}</svg></div><ul class="ts-view-legend">${legend}</ul><details><summary${summaryAttrs}>View values</summary><div class="ts-table-scroll" role="region" tabindex="0" ${dataLabel}><table><caption>${escape(title)}${captionSuffix}</caption><thead><tr><th scope="col"${english}>Category</th>${headers}</tr></thead><tbody>${rows}</tbody></table></div></details></section>`;
+  const svg = `<svg class="ts-view-plot" viewBox="0 0 ${width} 266" role="img" ${svgLabel}>${guides.join('')}${labels}${shapes.join('')}</svg>`;
+  const plotView = renderActualSizeView({kind: 'chart', title, width, svg, index, english,
+    regionLabel: `${title} plot`, labelledBy: english ? `${headingID} ${plotID}` : undefined});
+  return `<section class="ts-card ts-view-chart"><h2${headingAttrs}>${escape(title)}</h2>${plotDescription}${plotView}<ul class="ts-view-legend">${legend}</ul><details><summary${summaryAttrs}>View values</summary><div class="ts-table-scroll" role="region" tabindex="0" ${dataLabel}><table><caption>${escape(title)}${captionSuffix}</caption><thead><tr><th scope="col"${english}>Category</th>${headers}</tr></thead><tbody>${rows}</tbody></table></div></details></section>`;
 }
 
 function displayStat(component, path, escape) {

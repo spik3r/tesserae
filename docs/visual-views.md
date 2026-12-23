@@ -12,7 +12,11 @@ render with Node 22+ and no dependencies.
 ### Operations dashboard
 
 A headline metric, grouped bars, a daily line chart and a detail table.
-Each chart opens an exact-value table under **View values**.
+Each chart opens an exact-value table under **View values**. Graphs fit the
+available width by default. Select **Show actual size (scroll to inspect)** to
+read the full-size plot within its own keyboard-scrollable region. Each graph
+has its own control, independent of **View values**. Print always fits the
+plots, includes the exact-value tables, and hides the size controls.
 
 ![Weekly operations dashboard with a metric, grouped bars, a line chart and daily detail in Tesserae dark](images/operations-dark.png)
 

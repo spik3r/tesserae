@@ -80,17 +80,46 @@ test('diagram actual-size controls are native, isolated, labelled and print-safe
     assert.ok(html.includes(`<input type="checkbox" class="ts-view-diagram-size" id="${id}" aria-labelledby="${id}-label ${id}-title" aria-controls="${id}-viewport">`));
     assert.ok(html.includes(`id="${id}-label" for="${id}" lang="en" dir="ltr">Show actual size (scroll to inspect)</label>`));
     assert.ok(html.includes(`<span hidden id="${id}-title">${title}</span>`));
-    assert.ok(html.includes(`id="${id}-viewport" class="ts-view-scroll" style="--ts-diagram-width:${width}px" role="region" tabindex="0"`));
+    assert.ok(html.includes(`id="${id}-viewport" class="ts-view-scroll" style="--ts-view-width:${width}px" role="region" tabindex="0"`));
   }
   assert.equal((html.match(/<svg class="ts-view-diagram /g) ?? []).length, 2);
   assert.ok(html.includes(diagramDrawing(wide).svg));
   assert.doesNotMatch(html, /<script\b|<input[^>]*\schecked(?:\s|=|>)/u);
   assert.match(html, /\.ts-view-diagram\{display:block;width:100%;min-width:0;height:auto\}/u);
-  assert.match(html, /@media screen\{\s*\.ts-view-diagram-size:checked~\.ts-view-scroll\{max-height:75vh\}/u);
-  assert.match(html, /\.ts-view-diagram-size:checked~\.ts-view-scroll>\.ts-view-diagram\{width:var\(--ts-diagram-width\);max-width:none\}/u);
-  assert.match(html, /@media print\{[^\n]*\.ts-view-diagram-size,\.ts-view-diagram-size-label\{display:none\}/u);
+  assert.match(html, /@media screen\{\s*:is\(\.ts-view-diagram-size,\.ts-view-chart-size\):checked~\.ts-view-scroll\{max-height:75vh\}/u);
+  assert.match(html, /:is\(\.ts-view-diagram-size,\.ts-view-chart-size\):checked~\.ts-view-scroll>:is\(\.ts-view-diagram,\.ts-view-plot\)\{width:var\(--ts-view-width\);max-width:none\}/u);
+  assert.match(html, /@media print\{[^\n]*\.ts-view-diagram-size,\.ts-view-diagram-size-label,\.ts-view-chart-size,\.ts-view-chart-size-label\{display:none\}/u);
   assert.throws(() => renderPage(view([{...wide, scene: {...wide.scene, viewBox: '0 0 1;display:none 796'}}])), /Invalid diagram geometry/);
   assert.doesNotMatch(renderPage(view([bar])), /<input type="checkbox" class="ts-view-diagram-size"/u);
+});
+
+test('bar and line actual-size controls share the native view and use computed plot widths', () => {
+  const close = {type: 'line', title: 'Close & large', categories: ['A','B','C'],
+    series: [{label: 'Count', values: [99999999999, 99999999999.0001, 99999999999.0002]}]};
+  const html = renderPage(view([bar, element, close], {lang:'ar',dir:'rtl'}));
+  for (const [index,title] of [[0,'Totals &lt;review&gt;'],[2,'Close &amp; large']]) {
+    const id = `ts-chart-size-${index}`;
+    assert.ok(html.includes(`<input type="checkbox" class="ts-view-chart-size" id="${id}" aria-labelledby="${id}-label ${id}-title" aria-controls="${id}-viewport">`));
+    assert.ok(html.includes(`id="${id}-label" for="${id}" lang="en" dir="ltr">Show actual size (scroll to inspect)</label>`));
+    assert.ok(html.includes(`<span hidden id="${id}-title">${title}</span>`));
+    const width = svgWidth(html, id);
+    assert.ok(html.includes(`id="${id}-viewport" class="ts-view-scroll" style="--ts-view-width:${width}px" role="region" tabindex="0" aria-labelledby="ts-chart-title-${index} ts-chart-plot-${index}"`));
+  }
+  function svgWidth(markup, id) {
+    const start = markup.indexOf(`id="${id}-viewport"`);
+    return Number(/<svg class="ts-view-plot" viewBox="0 0 (\d+) 266"/u.exec(markup.slice(start))[1]);
+  }
+  assert.equal(svgWidth(html,'ts-chart-size-0'),640);
+  assert.ok(svgWidth(html,'ts-chart-size-2')>640, 'actual size must include the expanded tick gutter');
+  assert.equal((html.match(/<svg class="ts-view-plot"/g) ?? []).length,2);
+  assert.equal((html.match(/<svg class="ts-view-diagram /g) ?? []).length,1);
+  assert.equal((html.match(/<details><summary/g) ?? []).length,2);
+  assert.match(html, /<th scope="row">&lt;script&gt;<\/th><td>-3<\/td><td>2<\/td>/u);
+  assert.match(html, /<th scope="row">A<\/th><td>99999999999<\/td>/u);
+  assert.match(html, /<th scope="row">B<\/th><td>99999999999\.0001<\/td>/u);
+  assert.doesNotMatch(html, /<script\b|<input[^>]*\schecked(?:\s|=|>)/u);
+  assert.ok(html.includes(diagramDrawing(element,'$.components[1]',1).svg));
+  assert.doesNotMatch(renderPage({version:'tesserae/v1',title:'Legacy',components:[]}), /ts-view-chart-size/u);
 });
 
 test('diagram markers resolve uniquely within the same drawing', () => {
