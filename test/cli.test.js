@@ -221,7 +221,7 @@ test('CLI keeps missing assets and unexpected renderer exceptions generic', t =>
   const cwd=directory(t);
   writeFileSync(join(cwd,'package.json'),'{"type":"module"}');
   for (const part of ['bin','html','common']) mkdirSync(join(cwd,part));
-  for (const path of ['bin/tesserae.js','html/index.js','html/escape.js','html/validation.js','html/tesserae.css','html/views.js','html/views.css','html/diagram-view.js','common/options.js','common/dashboard.js','common/report.js','common/validation.js','common/ui-charts.js']) {
+  for (const path of ['bin/tesserae.js','html/index.js','html/escape.js','html/validation.js','html/tesserae.css','html/views.js','html/views.css','html/diagram-view.js','html/actual-size-view.js','common/options.js','common/dashboard.js','common/report.js','common/validation.js','common/ui-charts.js']) {
     copyFileSync(new URL(`../${path}`,import.meta.url),join(cwd,path));
   }
   const invoke=()=>spawnSync(process.execPath,[join(cwd,'bin/tesserae.js'),'-'],{input,encoding:'utf8',timeout:10000});

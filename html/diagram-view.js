@@ -1,5 +1,6 @@
 import { heading, invalid, list, text } from '../common/validation.js';
 import { escape } from './escape.js';
+import { renderActualSizeView } from './actual-size-view.js';
 
 const tagNames = new Set(['g', 'rect', 'line', 'circle', 'ellipse', 'path', 'polygon', 'polyline', 'text', 'tspan', 'defs', 'marker', 'title', 'desc']);
 const numericNames = new Set(['x', 'y', 'x1', 'y1', 'x2', 'y2', 'width', 'height', 'cx', 'cy', 'r', 'rx', 'ry', 'refX', 'refY', 'markerWidth', 'markerHeight', 'stroke-width']);
@@ -115,11 +116,6 @@ export function diagramDrawing(component, path = '$.components[0]', index = 0) {
 
 export function renderDiagram(component, path, _escape, index, english = '') {
   const {svg, title, width} = diagramDrawing(component, path, index);
-  const control = `ts-diagram-size-${index}`;
-  const label = `${control}-label`;
-  const name = `${control}-title`;
-  const viewport = `${control}-viewport`;
-  // Native checkbox state controls presentation only; the scene remains a
-  // single inert SVG with its original geometry and local marker identities.
-  return `<section class="ts-card ts-wide"><input type="checkbox" class="ts-view-diagram-size" id="${control}" aria-labelledby="${label} ${name}" aria-controls="${viewport}"><label class="ts-view-diagram-size-label" id="${label}" for="${control}"${english}>Show actual size (scroll to inspect)</label><span hidden id="${name}">${escape(title)}</span><div id="${viewport}" class="ts-view-scroll" style="--ts-diagram-width:${width}px" role="region" tabindex="0" aria-label="${escape(title)} diagram">${svg}</div></section>`;
+  const view = renderActualSizeView({kind: 'diagram', title, width, svg, index, english, regionLabel: `${title} diagram`});
+  return `<section class="ts-card ts-wide">${view}</section>`;
 }
