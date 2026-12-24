@@ -18,6 +18,13 @@ read the full-size plot within its own keyboard-scrollable region. Each graph
 has its own control, independent of **View values**. Print always fits the
 plots, includes the exact-value tables, and hides the size controls.
 
+If shortened category labels would look identical, the plot uses distinct
+literal category endings where they fit and identify a unique category.
+Otherwise the plot uses one-based row positions and **View values** includes a
+matching Position column. The numbers refer to the original data rows, even
+when some axis ticks are omitted. The full category names and exact values
+remain in the table, including in print.
+
 ![Weekly operations dashboard with a metric, grouped bars, a line chart and daily detail in Tesserae dark](images/operations-dark.png)
 
 [Dark HTML](../examples/generated/foundry-chart-dark.html) ·
