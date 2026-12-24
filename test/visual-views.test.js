@@ -297,3 +297,69 @@ test('wide categories shorten whole graphemes to fit their chart slots', () => {
   assert.deepEqual(labels, [...'ABCDEFG'].map(letter => letter + '…'));
   assert.match(html, new RegExp(categories[0]));
 });
+
+test('colliding prefixes use unique literal suffixes and keep exact category rows', () => {
+  const categories = Array.from({length: 7}, (_, i) => `2026-12-0${i + 1}`);
+  const chart = {type: 'bar', title: 'Dated totals', categories,
+    series: [{label: 'Count', values: [-7, -3, 0, 1, 2, 3, 4]}]};
+  const html = renderPage(view([chart, {...chart, type: 'line'}]));
+  const labels = [...html.matchAll(/text-anchor="middle">([^<]*)<\/text>/g)].map(match => match[1]);
+  const suffixes = categories.map(category => '…' + category.slice(-3));
+  assert.deepEqual(labels, [...suffixes, ...suffixes]);
+  assert.match(html, /role="img" aria-label="Dated totals bar chart" aria-describedby="ts-chart-axis-note-0"/);
+  assert.match(html, /id="ts-chart-axis-note-0">To distinguish otherwise identical labels, some labels show category endings\. View values lists full categories\.<\/p>/);
+  assert.match(html, /aria-describedby="ts-chart-axis-note-1"/);
+  assert.doesNotMatch(html, /<th scope="col">Position<\/th>/);
+  categories.forEach((category, i) => assert.ok(html.includes(`<th scope="row">${category}</th><td>${chart.series[0].values[i]}</td>`)));
+  const rtl = renderPage(view([chart], {lang:'ar',dir:'rtl'}));
+  assert.deepEqual([...rtl.matchAll(/direction="ltr" text-anchor="middle">([^<]*)<\/text>/g)].map(match => match[1]),suffixes);
+  assert.match(rtl, /id="ts-chart-axis-note-0" lang="en" dir="ltr">To distinguish/);
+  const mixed = renderPage(view([{...chart,categories:[...categories.slice(0,2),'Wed','Thu','Fri','Sat','Sun']}], {lang:'ar',dir:'rtl'}));
+  assert.deepEqual([...mixed.matchAll(/direction="ltr" text-anchor="middle">([^<]*)<\/text>/g)].map(match => match[1]),suffixes.slice(0,2));
+  assert.deepEqual([...mixed.matchAll(/y="254" text-anchor="middle">([^<]*)<\/text>/g)].map(match => match[1]),['Wed','Thu','Fri','Sat','Sun']);
+});
+
+test('suffix collision with a full literal, repeated or blank categories uses exact positions', () => {
+  const sets = [
+    ['2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04', '2026-12-05', '2026-12-06', '…-01'],
+    ['common-prefix-one-tail', 'common-prefix-two-tail', 'common-prefix-one-tail', 'Mon', 'Tue', 'Wed', 'Thu'],
+    ['same', 'same', 'same', 'same', 'same', 'same', 'same'],
+    ['', ' ', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri'],
+    Array.from({length: 7}, (_, i) => `تقرير طويل للغاية رقم ${i+1} 👩‍🚀`),
+  ];
+  for (const categories of sets) {
+    const chart = {type: 'line', title: 'Ambiguous labels', categories,
+      series: [{label: 'Count', values: [1, 2, 3, 4, 5, 6, 7]}]};
+    const html = renderPage(view([chart], {lang: 'ar', dir: 'rtl'}));
+    const labels = [...html.matchAll(/direction="ltr" text-anchor="middle">([^<]*)<\/text>/g)].map(match => match[1]);
+    assert.deepEqual(labels, ['1','2','3','4','5','6','7']);
+    assert.match(html, /aria-describedby="ts-chart-axis-note-0"/);
+    assert.match(html, /id="ts-chart-axis-note-0" lang="en" dir="ltr">Axis numbers match the Position column in View values\.<\/p>/);
+    assert.match(html, /<th scope="col" lang="en" dir="ltr">Position<\/th>/);
+    categories.forEach((category, i) => assert.ok(html.includes(`<th scope="row">${category}</th><td>${i+1}</td><td>${i+1}</td>`)));
+  }
+});
+
+test('skipped categories still constrain suffix uniqueness, ordinals use true input positions', () => {
+  const categories = Array.from({length: 60}, (_, i) => `shared-prefix-unique-${String(i+1).padStart(2,'0')}`);
+  // Tick positions 1 and 10 have a unique ending among ticks but not among
+  // all rows. The 2nd row is skipped and ends identically to the first.
+  categories[1] = 'another-prefix-unique-01';
+  const chart = {type: 'line', title: 'Sixty entries', categories,
+    series: [{label: 'Count', values: categories.map((_, i) => i - 30)}]};
+  const html = renderPage(view([chart]));
+  const labels = [...html.matchAll(/direction="ltr" text-anchor="middle">([^<]*)<\/text>/g)].map(match => match[1]);
+  assert.deepEqual(labels, ['1','10','19','28','37','46','55']);
+  assert.match(html, /<th scope="col">Position<\/th>/);
+  categories.forEach((category, i) => assert.ok(html.includes(`<th scope="row">${category}</th><td>${i+1}</td><td>${i-30}</td>`)));
+});
+
+test('unique shortened labels retain the existing axis and data layout', () => {
+  const categories = ['Alpha', 'Bravo', 'Charlie', 'Delta', 'Echo', 'Foxtrot', 'Golf'];
+  const chart = {type:'bar', title:'Ordinary labels', categories,
+    series:[{label:'Count',values:[1,2,3,4,5,6,7]}]};
+  const html = renderPage(view([chart]));
+  assert.doesNotMatch(html, /ts-chart-axis-note-|<th scope="col">Position<\/th>/);
+  assert.deepEqual([...html.matchAll(/text-anchor="middle">([^<]*)<\/text>/g)].map(match => match[1]),
+    ['Alp…', 'Bra…', 'Cha…', 'Del…', 'Echo', 'Fox…', 'Golf']);
+});

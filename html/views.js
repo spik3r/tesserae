@@ -106,14 +106,18 @@ function pointsFor(categories, series, kind) {
   return {x, guides, shapes, width};
 }
 
+function categoryPartWidth(segment) {
+  return segment === ' ' ? 6 : /^[a-z0-9]$/.test(segment) && !'mw'.includes(segment)
+    ? 12 : Math.max(18, [...segment].length * 12);
+}
+
 function shortCategory(value, availableWidth) {
   const segments = Array.from(graphemes.segment(value), part => part.segment);
   let label = '';
   let used = 0;
   for (const [index, segment] of segments.entries()) {
     const more = index + 1 < segments.length;
-    const estimatedWidth = segment === ' ' ? 6 : /^[a-z0-9]$/.test(segment) && !'mw'.includes(segment)
-      ? 12 : Math.max(18, [...segment].length * 12);
+    const estimatedWidth = categoryPartWidth(segment);
     if (used + estimatedWidth + (more ? 18 : 0) > availableWidth || (more && index === 9)) {
       return label + '…';
     }
@@ -123,20 +127,74 @@ function shortCategory(value, availableWidth) {
   return label;
 }
 
+// A suffix is useful only when it fits and identifies exactly one authored
+// category, including categories whose tick is skipped. Do not infer dates or
+// interpret category text.
+function suffixCategory(value, availableWidth) {
+  const segments = Array.from(graphemes.segment(value), part => part.segment);
+  let suffix = '';
+  let used = 18; // leading ellipsis
+  for (let index = segments.length - 1; index > 0 && index >= segments.length - 9; index--) {
+    const part = segments[index];
+    const size = categoryPartWidth(part);
+    if (used + size > availableWidth) break;
+    suffix = part + suffix;
+    used += size;
+  }
+  return suffix;
+}
+
+// SVG text collapses whitespace. Compare the visible labels, not merely their
+// raw string bytes. Full category values remain untouched in the data table.
+function visibleCategory(value) {
+  return value.replace(/\s+/gu, ' ').trim().normalize('NFC');
+}
+
+function chartCategories(categories, x, width) {
+  const skip = Math.ceil(categories.length / 7);
+  const spacing = plot.width / categories.length * skip;
+  const ticks = [];
+  for (let index = 0; index < categories.length; index += skip) {
+    const center = x(index);
+    const available = Math.min(spacing - 8, 2 * (center - 4), 2 * (width - center - 4));
+    ticks.push({index, center, available, label: shortCategory(categories[index], available)});
+  }
+  const distinct = values => values.every(Boolean) && new Set(values).size === values.length;
+  const keys = ticks.map(tick => visibleCategory(tick.label));
+  if (distinct(keys)) return {ticks, mode: 'default'};
+
+  const fullKeys = categories.map(visibleCategory);
+  const alternatives = ticks.map((tick, i) => {
+    const value = categories[tick.index];
+    if (keys[i] && keys.filter(key => key === keys[i]).length === 1) return tick.label;
+    if (!keys[i]) return null;
+    if (value === tick.label) return tick.label;
+    const suffix = suffixCategory(value, tick.available);
+    const key = visibleCategory(suffix);
+    if (key && fullKeys.filter(full => full.endsWith(key)).length === 1) return '…' + suffix;
+    return null;
+  });
+  if (alternatives.every(label => label !== null) && distinct(alternatives.map(visibleCategory))) {
+    return {ticks: ticks.map((tick, i) => ({...tick, label: alternatives[i], suffix: alternatives[i] !== tick.label})), mode: 'suffix'};
+  }
+  // An ordinal is a row position, not a reinterpreted category or tick index.
+  return {ticks: ticks.map(tick => ({...tick, label: String(tick.index + 1)})), mode: 'position'};
+}
+
 function chart(component, path, escape, index, english) {
   const { title, categories, series } = chartData(component, path);
   const { x, guides, shapes, width } = pointsFor(categories, series, component.type);
-  const skip = Math.ceil(categories.length / 7);
-  const spacing = plot.width / categories.length * skip;
-  const labels = categories.map((value, index) => {
-    if (index % skip !== 0) return '';
-    const center = x(index);
-    const availableWidth = Math.min(spacing - 8, 2 * (center - 4), 2 * (width - center - 4));
-    return `<text x="${center}" y="254" text-anchor="middle">${escape(shortCategory(value, availableWidth))}</text>`;
+  const axis = chartCategories(categories, x, width);
+  const position = axis.mode === 'position';
+  const labels = axis.ticks.map(tick => {
+    // An ASCII suffix (including its new ellipsis) keeps the literal
+    // left-to-right order in RTL pages; other category text keeps its bidi context.
+    const literalLTR = position || (tick.suffix && /^[\x20-\x7e…]+$/u.test(tick.label));
+    return `<text x="${tick.center}" y="254"${literalLTR ? ' direction="ltr"' : ''} text-anchor="middle">${escape(tick.label)}</text>`;
   }).join('');
   const legend = series.map((item, index) => `<li><span class="ts-view-series-${index}" aria-hidden="true"></span>${escape(item.label)}</li>`).join('');
   const headers = series.map(item => `<th scope="col">${escape(item.label)}</th>`).join('');
-  const rows = categories.map((value, index) => `<tr><th scope="row">${escape(value)}</th>${series.map(item => `<td>${item.values[index]}</td>`).join('')}</tr>`).join('');
+  const rows = categories.map((value, index) => `<tr><th scope="row">${escape(value)}</th>${position ? `<td>${index + 1}</td>` : ''}${series.map(item => `<td>${item.values[index]}</td>`).join('')}</tr>`).join('');
   const captionSuffix = english ? ` <span${english}>values</span>` : ' values';
   const headingID = `ts-chart-title-${index}`;
   const plotID = `ts-chart-plot-${index}`;
@@ -147,10 +205,15 @@ function chart(component, path, escape, index, english) {
   const headingAttrs = english ? ` id="${headingID}"` : '';
   const summaryAttrs = english ? ` id="${valuesID}"${english}` : '';
   const plotDescription = english ? `<span hidden id="${plotID}"${english}>plot</span><span hidden id="${kindID}"${english}>${component.type} chart</span>` : '';
-  const svg = `<svg class="ts-view-plot" viewBox="0 0 ${width} 266" role="img" ${svgLabel}>${guides.join('')}${labels}${shapes.join('')}</svg>`;
+  const noteID = `ts-chart-axis-note-${index}`;
+  const note = position ? 'Axis numbers match the Position column in View values.'
+    : axis.mode === 'suffix' ? 'To distinguish otherwise identical labels, some labels show category endings. View values lists full categories.' : '';
+  const axisNote = note ? `<p id="${noteID}"${english}>${note}</p>` : '';
+  const describedBy = note ? ` aria-describedby="${noteID}"` : '';
+  const svg = `<svg class="ts-view-plot" viewBox="0 0 ${width} 266" role="img" ${svgLabel}${describedBy}>${guides.join('')}${labels}${shapes.join('')}</svg>`;
   const plotView = renderActualSizeView({kind: 'chart', title, width, svg, index, english,
     regionLabel: `${title} plot`, labelledBy: english ? `${headingID} ${plotID}` : undefined});
-  return `<section class="ts-card ts-view-chart"><h2${headingAttrs}>${escape(title)}</h2>${plotDescription}${plotView}<ul class="ts-view-legend">${legend}</ul><details><summary${summaryAttrs}>View values</summary><div class="ts-table-scroll" role="region" tabindex="0" ${dataLabel}><table><caption>${escape(title)}${captionSuffix}</caption><thead><tr><th scope="col"${english}>Category</th>${headers}</tr></thead><tbody>${rows}</tbody></table></div></details></section>`;
+  return `<section class="ts-card ts-view-chart"><h2${headingAttrs}>${escape(title)}</h2>${plotDescription}${plotView}${axisNote}<ul class="ts-view-legend">${legend}</ul><details><summary${summaryAttrs}>View values</summary><div class="ts-table-scroll" role="region" tabindex="0" ${dataLabel}><table><caption>${escape(title)}${captionSuffix}</caption><thead><tr><th scope="col"${english}>Category</th>${position ? `<th scope="col"${english}>Position</th>` : ''}${headers}</tr></thead><tbody>${rows}</tbody></table></div></details></section>`;
 }
 
 function displayStat(component, path, escape) {
