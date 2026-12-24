@@ -363,3 +363,35 @@ test('unique shortened labels retain the existing axis and data layout', () => {
   assert.deepEqual([...html.matchAll(/text-anchor="middle">([^<]*)<\/text>/g)].map(match => match[1]),
     ['Alp…', 'Bra…', 'Cha…', 'Del…', 'Echo', 'Fox…', 'Golf']);
 });
+
+test('multi-series line legend samples share plot strokes and keep native labels', () => {
+  const series = [
+    {label: 'InvoiceSubmissionReconciliationStatusForTheCustomerSupportQueue', values: [1, 2, 3]},
+    {label: 'Delivery <review>', values: [3, 2, 1]},
+    {label: 'Backlog & follow-up', values: [0, -2, 1]},
+    {label: 'Cancelled', values: [4, 3, 2]},
+  ];
+  const chart = {type: 'line', title: 'Daily work', categories: ['A', 'B', 'C'], series};
+  const html = renderPage(view([chart], {theme:'foundry',mode:'dark',lang:'ar',dir:'rtl'}));
+  const legend = /<ul class="ts-view-legend">(.*?)<\/ul>/u.exec(html)[1];
+  const labels = ['InvoiceSubmissionReconciliationStatusForTheCustomerSupportQueue', 'Delivery &lt;review&gt;', 'Backlog &amp; follow-up', 'Cancelled'];
+  assert.equal(legend, labels.map((label, i) =>
+    `<li><svg class="ts-view-legend-sample" viewBox="0 0 44 12" aria-hidden="true" focusable="false"><polyline class="ts-view-series-${i}" points="1.5,6 42.5,6"/></svg>${label}</li>`).join(''));
+  assert.match(html, /\.ts-view-legend-sample\{display:block;flex:none;width:2\.75rem;height:\.85rem\}/u);
+  assert.match(html, /\.ts-view-legend span\{flex:none;width:\.85rem;height:\.85rem;/u);
+  const stroke = /:is\(\.ts-view-plot,\.ts-view-legend-sample\) polyline\{stroke:var\(--series-color\);stroke-width:2\.5;fill:none\}/u;
+  assert.match(html,stroke);
+  for (const [index, pattern] of [[1,'6 4'],[2,'3 3'],[3,'9 3 2 3']]) {
+    assert.ok(html.includes(`:is(.ts-view-plot,.ts-view-legend-sample) polyline.ts-view-series-${index}{stroke-dasharray:${pattern}}`));
+  }
+  assert.equal([...html.matchAll(/<svg class="ts-view-plot"/g)].length,1);
+  assert.match(html, /<th scope="row">A<\/th><td>1<\/td><td>3<\/td><td>0<\/td><td>4<\/td>/u);
+  assert.doesNotMatch(legend, /<button|<a\s|tabindex|<input|<script/u);
+
+  for (const ordinary of [{...chart,type:'bar'}, {...chart,series:[series[0]]}]) {
+    const output = renderPage(view([ordinary]));
+    const ordinaryLegend = /<ul class="ts-view-legend">(.*?)<\/ul>/u.exec(output)[1];
+    assert.equal(ordinaryLegend, labels.slice(0,ordinary.series.length).map((label,index) =>
+      `<li><span class="ts-view-series-${index}" aria-hidden="true"></span>${label}</li>`).join(''));
+  }
+});
