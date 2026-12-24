@@ -18,6 +18,11 @@ read the full-size plot within its own keyboard-scrollable region. Each graph
 has its own control, independent of **View values**. Print always fits the
 plots, includes the exact-value tables, and hides the size controls.
 
+The legend keeps its color swatches readable when series names wrap. When a
+line chart contains multiple series, its legend also shows each line's stroke
+pattern so readers can match dashed and solid lines without relying on color
+alone.
+
 If shortened category labels would look identical, the plot uses distinct
 literal category endings where they fit and identify a unique category.
 Otherwise the plot uses one-based row positions and **View values** includes a

@@ -192,7 +192,15 @@ function chart(component, path, escape, index, english) {
     const literalLTR = position || (tick.suffix && /^[\x20-\x7e…]+$/u.test(tick.label));
     return `<text x="${tick.center}" y="254"${literalLTR ? ' direction="ltr"' : ''} text-anchor="middle">${escape(tick.label)}</text>`;
   }).join('');
-  const legend = series.map((item, index) => `<li><span class="ts-view-series-${index}" aria-hidden="true"></span>${escape(item.label)}</li>`).join('');
+  const lineSamples = component.type === 'line' && series.length > 1;
+  const legend = series.map((item, index) => {
+    const name = `ts-view-series-${index}`;
+    // Match the plot's existing series stroke, including its dash pattern.
+    const swatch = lineSamples
+      ? `<svg class="ts-view-legend-sample" viewBox="0 0 44 12" aria-hidden="true" focusable="false"><polyline class="${name}" points="1.5,6 42.5,6"/></svg>`
+      : `<span class="${name}" aria-hidden="true"></span>`;
+    return `<li>${swatch}${escape(item.label)}</li>`;
+  }).join('');
   const headers = series.map(item => `<th scope="col">${escape(item.label)}</th>`).join('');
   const rows = categories.map((value, index) => `<tr><th scope="row">${escape(value)}</th>${position ? `<td>${index + 1}</td>` : ''}${series.map(item => `<td>${item.values[index]}</td>`).join('')}</tr>`).join('');
   const captionSuffix = english ? ` <span${english}>values</span>` : ' values';

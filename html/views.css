@@ -17,16 +17,17 @@
 }
 .ts-view-legend{list-style:none;display:flex;flex-wrap:wrap;gap:.5rem 1rem;padding:0;margin:.6rem 0}
 .ts-view-legend li{display:inline-flex;align-items:center;gap:.35rem}
-.ts-view-legend span{width:.85rem;height:.85rem;border-radius:.18rem;background:var(--series-color)}
+.ts-view-legend span{flex:none;width:.85rem;height:.85rem;border-radius:.18rem;background:var(--series-color)}
+.ts-view-legend-sample{display:block;flex:none;width:2.75rem;height:.85rem}
 .ts-view-series-0{--series-color:var(--ts-accent)}
 .ts-view-series-1{--series-color:var(--ts-warning)}
 .ts-view-series-2{--series-color:var(--ts-positive)}
 .ts-view-series-3{--series-color:var(--ts-negative)}
 .ts-view-plot :is(rect,circle){fill:var(--series-color)}
-.ts-view-plot polyline{stroke:var(--series-color);stroke-width:2.5;fill:none}
-.ts-view-plot polyline.ts-view-series-1{stroke-dasharray:6 4}
-.ts-view-plot polyline.ts-view-series-2{stroke-dasharray:3 3}
-.ts-view-plot polyline.ts-view-series-3{stroke-dasharray:9 3 2 3}
+:is(.ts-view-plot,.ts-view-legend-sample) polyline{stroke:var(--series-color);stroke-width:2.5;fill:none}
+:is(.ts-view-plot,.ts-view-legend-sample) polyline.ts-view-series-1{stroke-dasharray:6 4}
+:is(.ts-view-plot,.ts-view-legend-sample) polyline.ts-view-series-2{stroke-dasharray:3 3}
+:is(.ts-view-plot,.ts-view-legend-sample) polyline.ts-view-series-3{stroke-dasharray:9 3 2 3}
 .ts-view-chart summary{cursor:pointer;font-weight:600}
 @media(max-width:42rem){.ts-view-row{grid-template-columns:1fr}}
 @media print{.ts-view-row{display:block}.ts-view-scroll{overflow:visible}.ts-view-plot,.ts-view-diagram{width:100%;min-width:0}.ts-view-diagram-size,.ts-view-diagram-size-label,.ts-view-chart-size,.ts-view-chart-size-label{display:none}}
