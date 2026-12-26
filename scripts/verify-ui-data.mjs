@@ -552,6 +552,25 @@ if (process.argv.includes('--client')) {
     a.window.close();
     b.window.close();
   }
+  const catalog = {
+    id: 'catalog', caption: 'Acquisitions', getRowId: row => row.id,
+    rows: ['', '  ', null, 'Print', 0, false].map((name, index) => ({id: `MS-${41 + index}`, name})),
+    columns: [columns[0], {id: 'accession', label: 'Accession', value: row => row.id}],
+    selection: {selectedIds: [], onChange() {}}, getRowDetail: row => row.id,
+    getRowActions: (_, label) => `Review ${label}`,
+  };
+  for (const html of [renderReact(h(react.DataTable, catalog)),
+    renderToString(() => createComponent(solid.DataTable, catalog))]) {
+    const dom = domFor(html);
+    const {document} = dom.window;
+    const labels = ['MS-41', 'MS-42', 'MS-43', 'Print', '0', 'false'];
+    assert.deepEqual([...document.querySelectorAll('tbody input, tbody button')].map(node => node.getAttribute('aria-label')),
+      labels.flatMap(label => [`Select ${label}`, `Details: ${label}`]));
+    assert.deepEqual([...document.querySelectorAll('td.ts-data-table-actions')].map(node => node.textContent),
+      labels.map(label => `Review ${label}`));
+    assert.deepEqual(rowNames(document), ['', '  ', '', 'Print', '0', 'false']);
+    dom.window.close();
+  }
   const controlledHTML = renderToString(() => createComponent(solid.DataTable, {
     ...controlledProps, onSearchChange() {}, onSortChange() {},
   }));

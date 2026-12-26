@@ -23,7 +23,9 @@ export function tableEntries(rows, columns, getRowId, getRowGroup) {
     if (typeof id !== 'string' || !id || ids.has(id)) throw new TypeError('DataTable requires unique non-empty row IDs');
     ids.add(id);
     const values = columns.map(column => comparable(column.value(row)));
-    return {id, index, row, values, label: values[rowHeader] ?? id, group: getRowGroup?.(row)};
+    const header = values[rowHeader];
+    const label = typeof header === 'string' && !header.trim() ? id : header ?? id;
+    return {id, index, row, values, label, group: getRowGroup?.(row)};
   });
 }
 
