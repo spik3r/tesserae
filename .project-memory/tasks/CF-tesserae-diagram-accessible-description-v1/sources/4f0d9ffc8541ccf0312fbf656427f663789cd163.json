@@ -1,0 +1,20 @@
+{
+  "sourceVersion": 1,
+  "repository": "spik3r/tesserae",
+  "revision": "4f0d9ffc8541ccf0312fbf656427f663789cd163",
+  "id": "CF-tesserae-diagram-accessible-description-v1",
+  "path": "tasks/CF-tesserae-diagram-accessible-description-v1-scope.md",
+  "blob": "35ad4aaca2c221174426de873655c2f08bae592c",
+  "record": "---\nid: CF-tesserae-diagram-accessible-description-v1\nstatus: in-progress\nowner: Kai Tait\nrepositories: [spik3r/tesserae]\n---\n\n# Associate diagram titles and descriptions with SVGs\n\n## Implementation claim\n\nUpdate only `html/diagram-view.js`, `test/visual-views.test.js` and\n`examples/generated/foundry-process-view.html` to associate the existing required diagram title and `scene.alt` description\nwith each rendered SVG image using unique title and description IDs. Avoid\ncollisions with IDs already supplied by the diagram model, preserve escaping,\nand retain the current model and adapter contracts. Test multiple diagrams,\nmodel ID collisions and hostile-looking title/description text. Regenerate only the named checked-in example so it matches the renderer. Do not\nchange Foundry, other examples or documentation, React/Solid adapters, view models, or other\nrenderers. Run the relevant Tesserae tests on available Node versions and\nreport any unavailable toolchain or browser checks. This slice does not claim\naccessibility conformance.\n\nWritable files are this task record, `html/diagram-view.js`,\n`test/visual-views.test.js`, `examples/generated/foundry-process-view.html`, and new immutable Project Memory source and event\nfiles under `.project-memory/tasks/CF-tesserae-diagram-accessible-description-v1/`.\nNo other paths are in scope.\n",
+  "identityEvidence": {
+    "canonicals": [
+      {
+        "path": "tasks/CF-tesserae-diagram-accessible-description-v1-scope.md",
+        "id": "CF-tesserae-diagram-accessible-description-v1",
+        "blob": "35ad4aaca2c221174426de873655c2f08bae592c",
+        "status": "in-progress"
+      }
+    ],
+    "redirects": []
+  }
+}

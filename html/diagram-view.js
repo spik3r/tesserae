@@ -110,7 +110,17 @@ export function diagramDrawing(component, path = '$.components[0]', index = 0) {
     if (ids.get(target) !== 'marker') fail(path, 'Expected a local diagram marker target');
   }
   const description = escape(text(scene.alt, `${path}.scene.alt`));
-  const svg = `<svg class="ts-view-diagram ${scope}" xmlns="http://www.w3.org/2000/svg" viewBox="${bounds}" width="${width}" height="${height}" font-family="Arial, Helvetica, sans-serif"${fontSize} role="img" aria-label="${escape(title)}"><title>${escape(title)}</title><desc>${description}</desc><style>${rules}</style>${elements}</svg>`;
+  const accessibilityId = name => {
+    const base = `${prefix}a11y-${name}`;
+    let id = base;
+    let suffix = 1;
+    while (ids.has(id)) id = `${base}-${suffix++}`;
+    ids.set(id, 'a11y');
+    return id;
+  };
+  const titleId = accessibilityId('title');
+  const descriptionId = accessibilityId('description');
+  const svg = `<svg class="ts-view-diagram ${scope}" xmlns="http://www.w3.org/2000/svg" viewBox="${bounds}" width="${width}" height="${height}" font-family="Arial, Helvetica, sans-serif"${fontSize} role="img" aria-labelledby="${titleId}" aria-describedby="${descriptionId}"><title id="${titleId}">${escape(title)}</title><desc id="${descriptionId}">${description}</desc><style>${rules}</style>${elements}</svg>`;
   return {svg, title, width};
 }
 
