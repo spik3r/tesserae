@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { createElement } from 'react';
 import { renderToString as renderReact } from 'react-dom/server';
 import { createComponent } from 'solid-js';
@@ -29,6 +30,25 @@ function collection(api, render) {
       ]}),
     ],
   });
+}
+
+const styles = readFileSync(new URL(import.meta.resolve('tesserae/framework.css')), 'utf8');
+function nestedGroups(api, render) {
+  return render(api.RecordGroup, {title: 'Inspection', defaultOpen: true,
+    children: render(api.RecordGroup, {title: 'Photographs', expandLabel: 'View photos', collapseLabel: 'Hide photos'})});
+}
+for (const html of [renderReact(nestedGroups(react, createElement)), renderSolid(() => nestedGroups(solid, createComponent))]) {
+  const document = documentFor(`<style>${styles}</style><main class="ts-scope">${html}</main>`);
+  const cues = () => [...document.querySelectorAll('.ts-record-toggle-label > span')]
+    .filter(node => document.defaultView.getComputedStyle(node).display !== 'none')
+    .map(node => node.textContent);
+  const inner = document.querySelector('details details');
+  assert.deepEqual(cues(), ['Collapse', 'View photos']);
+  inner.open = true;
+  assert.deepEqual(cues(), ['Collapse', 'Hide photos']);
+  inner.open = false;
+  assert.deepEqual(cues(), ['Collapse', 'View photos']);
+  document.defaultView.close();
 }
 
 const reactHtml = renderReact(collection(react, createElement));
