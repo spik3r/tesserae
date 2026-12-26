@@ -1,0 +1,30 @@
+{
+  "formatVersion": 2,
+  "eventId": "bcd5c3d8-6eaa-4605-9ff0-da9122f1e1f1",
+  "runId": "3dff744e-3f77-4c61-87f4-4621b353f137",
+  "kind": "start",
+  "parents": [],
+  "sequence": 0,
+  "task": {
+    "repository": "spik3r/tesserae",
+    "id": "CF-tesserae-diagram-accessible-description-v1",
+    "path": "tasks/CF-tesserae-diagram-accessible-description-v1-scope.md",
+    "revision": "e07d58089f1d207d9e2cda936103fa784fc5c0e0",
+    "blob": "0b93e1804c2b69c3bad82cf0db3f48b6e095fa35",
+    "claim": {
+      "heading": "Implementation claim",
+      "digest": "159199d2ed41316ce1cf7d0502f33daf539bdf7cc67cb9f10a701a26fab7c6f8"
+    }
+  },
+  "repository": "spik3r/tesserae",
+  "branch": "codex/diagram-accessible-description-v1",
+  "pullRequest": null,
+  "at": "2026-12-25T06:10:59.832Z",
+  "summary": "Link each existing diagram SVG title and alt description through unique accessible IDs",
+  "next": "Implement collision-safe SVG title/description references and focused tests, then validate with available Node versions",
+  "files": [
+    "html/diagram-view.js",
+    "test/visual-views.test.js",
+    "tasks/CF-tesserae-diagram-accessible-description-v1-scope.md"
+  ]
+}

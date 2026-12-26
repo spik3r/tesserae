@@ -72,6 +72,22 @@ test('diagram views keep labels, safe geometry and isolated local markers', () =
     styles: [{selector: '.connector', style: {fill: 'url(https://example.com)'}}]}}])), /diagram/);
 });
 
+test('diagram SVG titles and descriptions use unique escaped references', () => {
+  const collision = {...element, title: 'Process & <return>', scene: {...element.scene,
+    alt: 'Borrow <book> & return',
+    elements: [...element.scene.elements, {tag: 'g', attrs: {id: 'a11y-title'}},
+      {tag: 'g', attrs: {id: 'a11y-description'}}],
+  }};
+  const html = renderPage(view([collision, element]));
+  assert.match(html, /role="img" aria-labelledby="ts-vector-0-a11y-title-1" aria-describedby="ts-vector-0-a11y-description-1"/u);
+  assert.match(html, /<title id="ts-vector-0-a11y-title-1">Process &amp; &lt;return&gt;<\/title><desc id="ts-vector-0-a11y-description-1">Borrow &lt;book&gt; &amp; return<\/desc>/u);
+  assert.match(html, /role="img" aria-labelledby="ts-vector-1-a11y-title" aria-describedby="ts-vector-1-a11y-description"/u);
+  for (const id of ['ts-vector-0-a11y-title-1', 'ts-vector-0-a11y-description-1',
+    'ts-vector-1-a11y-title', 'ts-vector-1-a11y-description']) {
+    assert.equal((html.match(new RegExp(`id="${id}"`, 'gu')) ?? []).length, 1);
+  }
+});
+
 test('diagram actual-size controls are native, isolated, labelled and print-safe', () => {
   const wide = {...element, title: 'Wide & detailed', scene: {...element.scene, viewBox: '0 0 1892.5 796'}};
   const html = renderPage(view([wide, element], {lang: 'ar', dir: 'rtl'}));

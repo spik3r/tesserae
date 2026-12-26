@@ -1,0 +1,34 @@
+{
+  "formatVersion": 2,
+  "eventId": "99faac4d-8a7f-4623-9c5b-4c583219f9aa",
+  "runId": "184ba300-7cbf-40c9-bbf1-16ca44625b58",
+  "kind": "start",
+  "parents": [
+    "aebf037e-3cc7-4312-8951-d22d550a0adc"
+  ],
+  "sequence": 0,
+  "task": {
+    "repository": "spik3r/tesserae",
+    "id": "CF-tesserae-diagram-accessible-description-v1",
+    "path": "tasks/CF-tesserae-diagram-accessible-description-v1-scope.md",
+    "revision": "ba91629901f69fa61e2f096b33cbeffec43cc077",
+    "blob": "1f09b01ab0682e489114c566abaf556257dd75ed",
+    "claim": {
+      "heading": "Implementation claim",
+      "digest": "1dd021ef5bb2b25e378741a1bb01de9ac73e8314ed03de97858dbb2d35112706"
+    }
+  },
+  "repository": "spik3r/tesserae",
+  "branch": "codex/diagram-accessible-description-v1",
+  "pullRequest": null,
+  "at": "2026-12-26T00:25:58.013Z",
+  "summary": "Associate each diagram image with a collision-safe title and description",
+  "next": "Implement tested SVG references, regenerate both checked-in diagram outputs, and validate all available gates",
+  "files": [
+    "html/diagram-view.js",
+    "test/visual-views.test.js",
+    "examples/generated/foundry-process-view.html",
+    "examples/generated/foundry-swimlane.svg",
+    "tasks/CF-tesserae-diagram-accessible-description-v1-scope.md"
+  ]
+}

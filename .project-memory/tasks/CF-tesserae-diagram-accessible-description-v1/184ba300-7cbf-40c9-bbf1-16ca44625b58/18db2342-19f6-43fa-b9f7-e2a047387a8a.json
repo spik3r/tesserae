@@ -1,0 +1,57 @@
+{
+  "formatVersion": 2,
+  "eventId": "18db2342-19f6-43fa-b9f7-e2a047387a8a",
+  "runId": "184ba300-7cbf-40c9-bbf1-16ca44625b58",
+  "kind": "complete",
+  "parents": [
+    "99faac4d-8a7f-4623-9c5b-4c583219f9aa"
+  ],
+  "sequence": 1,
+  "task": {
+    "repository": "spik3r/tesserae",
+    "id": "CF-tesserae-diagram-accessible-description-v1",
+    "path": "tasks/CF-tesserae-diagram-accessible-description-v1-scope.md",
+    "revision": "ba91629901f69fa61e2f096b33cbeffec43cc077",
+    "blob": "1f09b01ab0682e489114c566abaf556257dd75ed",
+    "claim": {
+      "heading": "Implementation claim",
+      "digest": "1dd021ef5bb2b25e378741a1bb01de9ac73e8314ed03de97858dbb2d35112706"
+    }
+  },
+  "repository": "spik3r/tesserae",
+  "branch": "codex/diagram-accessible-description-v1",
+  "pullRequest": null,
+  "at": "2026-12-26T00:39:45.923Z",
+  "summary": "Associated each diagram SVG with collision-safe title and description IDs and regenerated checked outputs",
+  "next": "Commit the implementation and immutable Project Memory evidence, obtain independent exact-diff review, then publish a draft PR",
+  "files": [
+    "html/diagram-view.js",
+    "test/visual-views.test.js",
+    "examples/generated/foundry-process-view.html",
+    "examples/generated/foundry-swimlane.svg",
+    "tasks/CF-tesserae-diagram-accessible-description-v1-scope.md"
+  ],
+  "validation": "npm test passed 135/135 under Node v26.13.0; focused node --test test/visual-views.test.js passed 23/23. scripts/check-examples.js reported exact inventory and bytes. Node 22/24 executables are unavailable; sandboxed full test attempt initially could not create temp directories, then passed with escalation. git diff --check passed.",
+  "snapshot": {
+    "html/diagram-view.js": {
+      "blob": "fdaea710a0179680e539ae39439e3daa51e52d34",
+      "mode": "100644"
+    },
+    "test/visual-views.test.js": {
+      "blob": "c7352559a0cd6b2df32ee489d7cfd99f91b0b271",
+      "mode": "100644"
+    },
+    "examples/generated/foundry-process-view.html": {
+      "blob": "1597d0653bd616add0b930c99c437d79aa56a980",
+      "mode": "100644"
+    },
+    "examples/generated/foundry-swimlane.svg": {
+      "blob": "f8ee12d6b8744919659ace1015d5d744563808a1",
+      "mode": "100644"
+    },
+    "tasks/CF-tesserae-diagram-accessible-description-v1-scope.md": {
+      "blob": "1f09b01ab0682e489114c566abaf556257dd75ed",
+      "mode": "100644"
+    }
+  }
+}

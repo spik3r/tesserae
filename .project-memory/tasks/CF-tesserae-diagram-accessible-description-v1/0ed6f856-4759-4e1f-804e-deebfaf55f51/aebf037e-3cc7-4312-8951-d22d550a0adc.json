@@ -1,0 +1,33 @@
+{
+  "formatVersion": 2,
+  "eventId": "aebf037e-3cc7-4312-8951-d22d550a0adc",
+  "runId": "0ed6f856-4759-4e1f-804e-deebfaf55f51",
+  "kind": "abandon",
+  "parents": [
+    "396895e6-5235-4d68-84eb-7ed216093c75"
+  ],
+  "sequence": 1,
+  "task": {
+    "repository": "spik3r/tesserae",
+    "id": "CF-tesserae-diagram-accessible-description-v1",
+    "path": "tasks/CF-tesserae-diagram-accessible-description-v1-scope.md",
+    "revision": "4f0d9ffc8541ccf0312fbf656427f663789cd163",
+    "blob": "35ad4aaca2c221174426de873655c2f08bae592c",
+    "claim": {
+      "heading": "Implementation claim",
+      "digest": "e87a16b2af449e26c813499f291ea5bff940a7012cd0258b01fa3db0420cb48c"
+    }
+  },
+  "repository": "spik3r/tesserae",
+  "branch": "codex/diagram-accessible-description-v1",
+  "pullRequest": null,
+  "at": "2026-12-25T09:52:38.361Z",
+  "summary": "Regeneration also changes the checked-in swimlane SVG, so the active claim still omits a required output",
+  "next": "Register both diagram-generated outputs in the replacement scope before reapplying renderer and test edits",
+  "files": [
+    "html/diagram-view.js",
+    "test/visual-views.test.js",
+    "examples/generated/foundry-process-view.html",
+    "tasks/CF-tesserae-diagram-accessible-description-v1-scope.md"
+  ]
+}
