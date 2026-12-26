@@ -424,7 +424,8 @@
   font-size: .85rem;
   font-weight: 500;
 }
-:where(.ts-scope, .ts-page) :is(.ts-record-group[open] .ts-record-expand, .ts-record-group:not([open]) .ts-record-collapse) {
+:where(.ts-scope, .ts-page) .ts-record-group[open] > .ts-record-summary .ts-record-expand,
+:where(.ts-scope, .ts-page) .ts-record-group:not([open]) > .ts-record-summary .ts-record-collapse {
   display: none;
 }
 :where(.ts-scope, .ts-page) .ts-action-menu-list[data-floating]:popover-open {
