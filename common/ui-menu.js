@@ -8,6 +8,44 @@ export function focusMenuItem(menu, item) {
   else if (rect.bottom > bottom) menu.scrollTop += rect.bottom - bottom;
 }
 
+export function watchMenuFocus(root, menu, trigger, dismiss) {
+  const document = root.ownerDocument;
+  let focusedItem;
+  let mounted = true;
+
+  function settleFocus() {
+    if (!mounted || root.contains(document.activeElement)) return;
+    // A removed item can leave focus on the body without a focusout event.
+    if (focusedItem && !menu.contains(focusedItem) && document.activeElement === document.body && !trigger.disabled) {
+      trigger.focus({preventScroll: true});
+    }
+    dismiss();
+  }
+
+  function focusIn(event) {
+    focusedItem = menu.contains(event.target) ? event.target : undefined;
+  }
+
+  function focusOut(event) {
+    if (root.contains(event.relatedTarget)) return;
+    if (event.relatedTarget) dismiss();
+    else queueMicrotask(settleFocus);
+  }
+
+  root.addEventListener('focusin', focusIn);
+  root.addEventListener('focusout', focusOut);
+  const observer = new document.defaultView.MutationObserver(() => {
+    if (focusedItem && !menu.contains(focusedItem)) settleFocus();
+  });
+  observer.observe(menu, {childList: true, subtree: true});
+  return () => {
+    mounted = false;
+    observer.disconnect();
+    root.removeEventListener('focusin', focusIn);
+    root.removeEventListener('focusout', focusOut);
+  };
+}
+
 export function mountFloatingMenu(menu, trigger, dismiss) {
   if (typeof menu.showPopover !== 'function') return;
   const view = trigger.ownerDocument.defaultView;

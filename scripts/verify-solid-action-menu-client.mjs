@@ -63,6 +63,16 @@ async function verifyRefresh() {
     key(details, 'Escape');
     assert.equal(menu.hidden, true);
     assert.equal(document.activeElement, trigger);
+
+    setItems([enabled, refreshed[0]]);
+    key(trigger, 'ArrowDown');
+    assert.equal(document.activeElement, details);
+    setItems([refreshed[0]]);
+    await new Promise(resolve => window.queueMicrotask(resolve));
+    assert.deepEqual(buttons().map(button => button.textContent), ['Overview']);
+    assert.equal(trigger.getAttribute('aria-expanded'), 'false');
+    assert.equal(menu.hidden, true);
+    assert.equal(document.activeElement, trigger, 'removing the focused action returns focus to the trigger');
   } finally {
     dispose();
     window.close();

@@ -22,7 +22,7 @@ var _tmpl$ = /*#__PURE__*/_$template(`<dialog><header class=ts-overlay-header><h
   _tmpl$6 = /*#__PURE__*/_$template(`<button type=button role=tab class=ts-tab>`),
   _tmpl$7 = /*#__PURE__*/_$template(`<div role=tabpanel class=ts-tab-panel tabindex=0>`),
   _tmpl$8 = /*#__PURE__*/_$template(`<span class=ts-tooltip><button type=button class=ts-tooltip-trigger></button><span role=tooltip class=ts-tooltip-content>`);
-import { focusMenuItem, mountFloatingMenu } from '../common/ui-menu.js';
+import { focusMenuItem, mountFloatingMenu, watchMenuFocus } from '../common/ui-menu.js';
 import { mountAnchoredPlacement, mountPopoverPlacement } from '../common/ui-placement.js';
 import { createEffect, createMemo, createSignal, createUniqueId, For, onCleanup } from 'solid-js';
 function Modal(props) {
@@ -99,6 +99,7 @@ export function ActionMenu(props) {
       dismissOffscreen: () => setOpen(false)
     });
     if (!props.floating && !unmount) return;
+    const stopFocusWatch = watchMenuFocus(root, menu, trigger, () => setOpen(false));
     const options = targets();
     focusItem(startAtEnd ? options.at(-1) : options[0]);
     const document = root.ownerDocument;
@@ -107,6 +108,7 @@ export function ActionMenu(props) {
     }
     document.addEventListener('pointerdown', dismiss, true);
     onCleanup(() => {
+      stopFocusWatch();
       document.removeEventListener('pointerdown', dismiss, true);
       unmount?.();
     });
@@ -177,9 +179,6 @@ export function ActionMenu(props) {
     var _el$6 = _$getNextElement(_tmpl$2),
       _el$7 = _el$6.firstChild,
       _el$8 = _el$7.nextSibling;
-    _$addEventListener(_el$6, "focusout", event => {
-      if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
-    });
     var _ref$2 = root;
     typeof _ref$2 === "function" ? _$use(_ref$2, _el$6) : root = _el$6;
     _el$7.$$contextmenu = event => {
