@@ -79,7 +79,7 @@ export function Pagination({
   const current = model?.current;
   const pendingFocus = useRef(null);
   useLayoutEffect(() => {
-    pendingFocus.current = restorePaginationFocus(pendingFocus.current, current);
+    pendingFocus.current = restorePaginationFocus(pendingFocus.current, current, totalPages);
   }, [current, totalPages]);
   if (!model) return null;
 

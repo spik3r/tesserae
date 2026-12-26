@@ -25,7 +25,7 @@ async function verifyFocus(root, host, interact) {
   const next = root.querySelector('li:last-child button');
   const outside = document.createElement('button');
   root.after(outside);
-  const commit = page => interact(() => host.setPage(page));
+  const commit = (page, totalPages) => interact(() => host.setPage(page, totalPages));
   const activate = button => interact(() => {
     button.focus();
     button.click();
@@ -62,6 +62,16 @@ async function verifyFocus(root, host, interact) {
     assert.equal(document.activeElement, current());
     assert.equal(current().textContent, '3');
 
+    for (const totalPages of [1, 2]) {
+      await commit(initialPage);
+      await activate(next);
+      assert.equal(host.requested, 3);
+      await commit(totalPages, totalPages);
+      assert.equal(next.disabled, true);
+      assert.equal(current().textContent, String(totalPages));
+      assert.ok(document.activeElement === current(), 'a clamped response moves focus off the disabled Next button');
+    }
+
     await commit(initialPage);
     await activate(previous);
     assert.equal(current().textContent, '2');
@@ -83,7 +93,7 @@ async function verifyFocus(root, host, interact) {
     await activate(first);
     assert.equal(document.activeElement, first);
     assert.equal(current(), first);
-    assert.deepEqual(focusOptions, Array(3).fill({preventScroll: true}));
+    assert.deepEqual(focusOptions, Array(5).fill({preventScroll: true}));
   } finally {
     HTMLButtonElement.prototype.focus = focus;
   }
@@ -97,10 +107,11 @@ if (process.argv.includes('--client')) {
   const {hydrate} = await import('solid-js/web');
   const {Pagination} = await import('tesserae/solid/ui');
   const host = createHost();
-  const [page, setPage] = createSignal(initialPage);
-  host.setPage = setPage;
+  const [result, setResult] = createSignal(options);
+  host.setPage = (page, totalPages = options.totalPages) => setResult({page, totalPages});
   const dispose = hydrate(() => createComponent(Pagination, {
-    ...options, get page() {return page();}, onPageChange: next => host.submit(next),
+    ...options, get page() {return result().page;}, get totalPages() {return result().totalPages;},
+    onPageChange: next => host.submit(next),
   }), root);
   try {
     assert.equal(root.firstElementChild, existing);
@@ -122,9 +133,9 @@ if (process.argv.includes('--client')) {
   const errors = [];
   const interact = action => act(async () => action());
   function App() {
-    const [page, setPage] = useState(initialPage);
-    host.setPage = setPage;
-    return h(Pagination, {...options, page, onPageChange: next => host.submit(next)});
+    const [result, setResult] = useState(options);
+    host.setPage = (page, totalPages = options.totalPages) => setResult({page, totalPages});
+    return h(Pagination, {...options, ...result, onPageChange: next => host.submit(next)});
   }
   let app;
   try {
