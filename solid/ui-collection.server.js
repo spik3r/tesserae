@@ -139,7 +139,7 @@ export function Pagination(props) {
   const model = createMemo(() => paginationPages(props.page, props.totalPages));
   let pendingFocus;
   createEffect(() => {
-    pendingFocus = restorePaginationFocus(pendingFocus, model()?.current);
+    pendingFocus = restorePaginationFocus(pendingFocus, model()?.current, props.totalPages);
   });
   function select(destination) {
     if (destination !== model().current) props.onPageChange(destination);
