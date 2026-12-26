@@ -65,6 +65,7 @@
   margin: 0;
   list-style: none;
 }
+:where(.ts-scope, .ts-page) .ts-navigation[data-variant="rail"] { overflow-wrap: anywhere; }
 :where(.ts-scope, .ts-page) .ts-navigation[data-variant="rail"] ul { flex-direction: column; }
 :where(.ts-scope, .ts-page) .ts-navigation-group + .ts-navigation-group { margin-block-start: .75rem; }
 :where(.ts-scope, .ts-page) .ts-navigation-group-title { color: var(--ts-muted); font-weight: 700; margin-block: .25rem; }
