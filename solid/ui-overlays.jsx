@@ -1,4 +1,4 @@
-import { focusMenuItem, mountFloatingMenu } from '../common/ui-menu.js';
+import { focusMenuItem, mountFloatingMenu, watchMenuFocus } from '../common/ui-menu.js';
 import { mountAnchoredPlacement, mountPopoverPlacement } from '../common/ui-placement.js';
 import {createEffect, createMemo, createSignal, createUniqueId, For, onCleanup} from 'solid-js';
 
@@ -58,6 +58,7 @@ export function ActionMenu(props) {
     const unmount = props.floating ? mountFloatingMenu(menu, trigger, () => setOpen(false))
       : mountAnchoredPlacement(menu, trigger, {dismissOffscreen: () => setOpen(false)});
     if (!props.floating && !unmount) return;
+    const stopFocusWatch = watchMenuFocus(root, menu, trigger, () => setOpen(false));
     const options = targets();
     focusItem(startAtEnd ? options.at(-1) : options[0]);
     const document = root.ownerDocument;
@@ -66,6 +67,7 @@ export function ActionMenu(props) {
     }
     document.addEventListener('pointerdown', dismiss, true);
     onCleanup(() => {
+      stopFocusWatch();
       document.removeEventListener('pointerdown', dismiss, true);
       unmount?.();
     });
@@ -130,9 +132,7 @@ export function ActionMenu(props) {
   }
 
   return (
-    <div ref={root} class="ts-action-menu" on:focusout={event => {
-      if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
-    }}>
+    <div ref={root} class="ts-action-menu">
       <button ref={trigger} id={triggerId} type="button" class="ts-action-menu-trigger" aria-label={props.accessibleLabel}
         disabled={props.items.length === 0} aria-haspopup="menu" aria-expanded={open()} aria-controls={menuId}
         onClick={() => open() ? setOpen(false) : openMenu()} onKeyDown={triggerKey}

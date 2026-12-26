@@ -14,7 +14,7 @@ var _tmpl$ = ["<dialog", "><header class=\"ts-overlay-header\"><h2", ">", "</h2>
   _tmpl$6 = ["<button", " type=\"button\" role=\"tab\" class=\"ts-tab\"", "", ">", "</button>"],
   _tmpl$7 = ["<div", " role=\"tabpanel\" class=\"ts-tab-panel\"", "", " tabindex=\"0\">", "</div>"],
   _tmpl$8 = ["<span", " class=\"ts-tooltip\"><button type=\"button\" class=\"ts-tooltip-trigger\"", ">", "</button><span", " role=\"tooltip\" class=\"ts-tooltip-content\"", ">", "</span></span>"];
-import { focusMenuItem, mountFloatingMenu } from '../common/ui-menu.js';
+import { focusMenuItem, mountFloatingMenu, watchMenuFocus } from '../common/ui-menu.js';
 import { mountAnchoredPlacement, mountPopoverPlacement } from '../common/ui-placement.js';
 import { createEffect, createMemo, createSignal, createUniqueId, For, onCleanup } from 'solid-js';
 function Modal(props) {
@@ -60,6 +60,7 @@ export function ActionMenu(props) {
       dismissOffscreen: () => setOpen(false)
     });
     if (!props.floating && !unmount) return;
+    const stopFocusWatch = watchMenuFocus(root, menu, trigger, () => setOpen(false));
     const options = targets();
     focusItem(startAtEnd ? options.at(-1) : options[0]);
     const document = root.ownerDocument;
@@ -68,6 +69,7 @@ export function ActionMenu(props) {
     }
     document.addEventListener('pointerdown', dismiss, true);
     onCleanup(() => {
+      stopFocusWatch();
       document.removeEventListener('pointerdown', dismiss, true);
       unmount?.();
     });

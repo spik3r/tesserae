@@ -1,4 +1,4 @@
-import { focusMenuItem, mountFloatingMenu } from '../common/ui-menu.js';
+import { focusMenuItem, mountFloatingMenu, watchMenuFocus } from '../common/ui-menu.js';
 import { mountAnchoredPlacement, mountPopoverPlacement } from '../common/ui-placement.js';
 import {createElement as h, useEffect, useId, useLayoutEffect, useRef, useState} from 'react';
 
@@ -54,6 +54,7 @@ export function ActionMenu({label, items, accessibleLabel, floating = false}) {
     const unmount = floating ? mountFloatingMenu(menu.current, trigger.current, () => setOpen(false))
       : mountAnchoredPlacement(menu.current, trigger.current, {dismissOffscreen: () => setOpen(false)});
     if (!floating && !unmount) return;
+    const stopFocusWatch = watchMenuFocus(root.current, menu.current, trigger.current, () => setOpen(false));
     const options = targets();
     focusItem(startAtEnd.current ? options.at(-1) : options[0]);
     const document = root.current.ownerDocument;
@@ -62,6 +63,7 @@ export function ActionMenu({label, items, accessibleLabel, floating = false}) {
     }
     document.addEventListener('pointerdown', dismiss, true);
     return () => {
+      stopFocusWatch();
       document.removeEventListener('pointerdown', dismiss, true);
       unmount?.();
     };
@@ -125,9 +127,7 @@ export function ActionMenu({label, items, accessibleLabel, floating = false}) {
     }
   }
 
-  return h('div', {ref: root, className: 'ts-action-menu', onBlur: event => {
-    if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
-  }},
+  return h('div', {ref: root, className: 'ts-action-menu'},
   h('button', {
     ref: trigger, id: triggerId, type: 'button', className: 'ts-action-menu-trigger', 'aria-label': accessibleLabel,
     disabled: items.length === 0, 'aria-haspopup': 'menu', 'aria-expanded': open, 'aria-controls': menuId,
