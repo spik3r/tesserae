@@ -232,8 +232,9 @@ function Choices(props) {
   const checked = option => multiple() ? props.value.includes(option.value) : props.value === option.value;
   function changed(event, option) {
     const input = event.currentTarget;
-    props.onValueChange(multiple() ? toggleChoice(props.value, option.value, input.checked) : option.value);
+    // The host may synchronously remove this option during onValueChange.
     const group = input.closest('fieldset');
+    props.onValueChange(multiple() ? toggleChoice(props.value, option.value, input.checked) : option.value);
     for (const choice of group.elements) {
       choice.checked = multiple() ? props.value.includes(choice.value) : props.value === choice.value;
     }

@@ -32,11 +32,13 @@ async function verifyRefresh() {
   const [alpha, beta, gamma, mirror] = inputs();
   const requests = [];
   let accept = false;
+  let removeRequested = false;
   const component = () => createComponent(controls[payload.kind], {
     ...fixture, get options() {return currentOptions();}, get value() {return value();}, get required() {return required();},
     onValueChange(next) {
       requests.push(next);
-      if (accept) setValue(next);
+      if (removeRequested) setOptions(currentOptions().filter(option => option.value !== 'c'));
+      else if (accept) setValue(next);
     },
   });
   beta.click();
@@ -104,6 +106,18 @@ async function verifyRefresh() {
     assert.ok(inputs()[2] === gamma);
     assert.equal(mirror.isConnected, false);
     assert.deepEqual(data(), multiple ? [] : ['b']);
+
+    // A host can reject an unavailable choice by removing it immediately.
+    removeRequested = true;
+    const errors = [];
+    window.addEventListener('error', event => errors.push(event.message));
+    for (const target of [form, mounted]) {
+      setOptions(fixture.options.slice(0, 3));
+      target.querySelector('input[value=c]').click();
+      assert.deepEqual(errors, []);
+      assert.equal(target.querySelector('input[value=c]'), null);
+      assert.deepEqual(data(target), multiple ? [] : ['b'], 'remaining inputs reflect the host selection');
+    }
   } finally {
     disposeMount();
     dispose();
