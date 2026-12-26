@@ -123,7 +123,8 @@ APIs take the primary pane percentage and report changes to the host.
 Pass unique row and column IDs to `DataTable`. Its search matches the
 display-independent column values. Sortable columns use stable input-order
 ties, including within named row groups. A detail slot can expose additional
-content in a full-width row.
+content in a full-width row. See [Name row controls](#name-row-controls)
+for how to distinguish records with similar titles.
 
 The existing `tesserae/react` and `tesserae/solid` report entries continue
 to accept the deterministic presentation model. The app entries take
@@ -364,6 +365,34 @@ Ready”. Removing a filter calls the host with its ID. After keyboard
 removal, focus moves to an adjacent filter if one exists. Add `onClear`
 to show a Clear all button. Reset or clamp the page when a query or filter
 changes the result count.
+
+### Name row controls
+
+`DataTable` takes the row label from `value(row)` on the first column with
+`rowHeader: true`. A custom `render(row)` does not change that label.
+The label names the default selection checkbox and Details button.
+Pass the label from `getRowActions(row, rowLabel)` to `RowActionMenu`
+to identify the same job in the menu button’s accessible name.
+
+If two jobs both say “Retry”, include the job number in the heading so a
+reader can distinguish “Select Retry — job A17” from “Select Retry — job B42”.
+The table keeps repeated labels as supplied.
+
+```jsx
+<DataTable id="jobs" caption="Job queue" rows={jobs}
+  getRowId={job => job.id}
+  columns={[{id: 'task', label: 'Task', rowHeader: true,
+    value: job => `${job.task} — ${job.id}`}]}
+  selection={{selectedIds, onChange: setSelectedIds}}
+  getRowDetail={job => job.notes}
+  getRowActions={(job, rowLabel) => <RowActionMenu rowLabel={rowLabel}
+    items={[{id: 'review', label: 'Review', onSelect: () => review(job)}]} />} />
+```
+
+Use a stable, unique, nonblank string for each ID, such as `"job A17"`.
+Choose one that makes sense when read aloud. If there is no row header or
+its value is missing, empty or all whitespace, the controls use the row ID.
+The fallback leaves the visible cell unchanged.
 
 ### Row selection
 
