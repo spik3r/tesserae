@@ -193,6 +193,8 @@
   color: var(--ts-text);
   font: inherit;
 }
+/* Keep a long option from setting the minimum width of the field grid. */
+:where(.ts-scope, .ts-page) select.ts-input { min-inline-size: 0; }
 :where(.ts-scope, .ts-page) .ts-input[aria-invalid="true"] { border-color: var(--ts-negative); }
 :where(.ts-scope, .ts-page) textarea.ts-input { min-block-size: 5rem; resize: vertical; }
 :where(.ts-scope, .ts-page) .ts-input:where([type="range"], [type="color"], [type="file"]) {
