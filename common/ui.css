@@ -129,7 +129,7 @@
 }
 :where(.ts-scope, .ts-page) :is(.ts-field-help, .ts-field-error) { font-size: .9rem; margin: 0; }
 :where(.ts-scope, .ts-page) .ts-field-help { color: var(--ts-muted); }
-:where(.ts-scope, .ts-page) .ts-field-error { color: var(--ts-negative); font-weight: 600; }
+:where(.ts-scope, .ts-page) .ts-field-error { color: var(--ts-negative); font-weight: 600; overflow-wrap: anywhere; }
 :where(.ts-scope, .ts-page) .ts-choices { border: 1px solid var(--ts-border); border-radius: .4rem; min-inline-size: 0; }
 :where(.ts-scope, .ts-page) .ts-choice-list { display: flex; flex-wrap: wrap; gap: .35rem .8rem; }
 :where(.ts-scope, .ts-page) .ts-choice {
