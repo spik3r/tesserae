@@ -15,8 +15,11 @@ A headline metric, grouped bars, a daily line chart and a detail table.
 Each chart opens an exact-value table under **View values**. Graphs fit the
 available width by default. Select **Show actual size (scroll to inspect)** to
 read the full-size plot within its own keyboard-scrollable region. Each graph
-has its own control, independent of **View values**. Print always fits the
-plots, includes the exact-value tables, and hides the size controls.
+has its own control, independent of **View values**. Print fits the plots and
+hides the size controls. In Chromium 156, the exact-value table printed with
+**View values** closed. Other browsers may omit the table. Before printing,
+open **View values** for each chart and check that print preview shows the
+full labels and exact values.
 
 The legend keeps its color swatches readable when series names wrap. When a
 line chart contains multiple series, its legend also shows each line's stroke
@@ -28,7 +31,8 @@ literal category endings where they fit and identify a unique category.
 Otherwise the plot uses one-based row positions and **View values** includes a
 matching Position column. The numbers refer to the original data rows, even
 when some axis ticks are omitted. The full category names and exact values
-remain in the table, including in print.
+remain in the table. Follow the print-preview guidance above to check they
+appear in the printed output.
 
 ![Weekly operations dashboard with a metric, grouped bars, a line chart and daily detail in Tesserae dark](images/operations-dark.png)
 
